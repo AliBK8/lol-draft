@@ -11,7 +11,7 @@ namespace LolDraft.Api.Hubs;
 
 /// <summary>
 /// Canlı draft (DESIGN.md §8.7). İstemci sadece niyet gönderir (Ready, Ban, SkipBan, Pick, SwapRoles, LockLineup, ChoosePlan,
-/// Decide; Preview hamle değil);
+/// UnlockPlan, Decide; Preview hamle değil);
 /// kurallar Domain'de, sonuç sunucunun. Her bağlantı lobisinin grubundadır; başarılı hamleden sonra
 /// yeni durum gruptaki herkese <see cref="LobbyUpdated"/> ile gider, hamleyi yapan ayrıca cevap alır.
 /// </summary>
@@ -112,6 +112,10 @@ internal sealed class DraftHub(LobbyCommands commands) : Hub
 
         return Run(actionId, (who, action, ct) => commands.ChoosePlan(who, action, parsed, ct));
     }
+
+    /// <summary>Plan kilidini açar (§8.58): rakip henüz seçmemişken, süre içinde. Seçilmemişse plan_not_chosen.</summary>
+    public Task<HubResultDto> UnlockPlan(Guid actionId) =>
+        Run(actionId, (who, action, ct) => commands.UnlockPlan(who, action, ct));
 
     /// <summary>
     /// Karar anında seçim (DESIGN.md §4.10 ②): objektifte "fight" (savaş) ya da "trade" (takas), geç oyunda "split" ya da

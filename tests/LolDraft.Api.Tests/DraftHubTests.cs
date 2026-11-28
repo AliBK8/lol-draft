@@ -251,6 +251,16 @@ public sealed class DraftHubTests : IAsyncDisposable
 
         await Task.Delay(220);
         Assert.Equal("invalid_plan", (await red.Invoke("ChoosePlan", "yokboyle")).Error);
+
+        // Kilidi açıp değiştirme (§8.58): önce erken baskı, kilidi aç (rakip "seçiyor"a dönüşü görür), sonra ejder & late.
+        Assert.True((await blue.Invoke("ChoosePlan", "earlyPressure")).Ok);
+        await guest.Until(s => s.GetProperty("draft").GetProperty("bluePlanChosen").GetBoolean());
+        await Task.Delay(220);
+        Assert.True((await blue.Invoke("UnlockPlan")).Ok);
+        await guest.Until(s => !s.GetProperty("draft").GetProperty("bluePlanChosen").GetBoolean());
+        await Task.Delay(220);
+        Assert.Equal("plan_not_chosen", (await blue.Invoke("UnlockPlan")).Error);
+        await Task.Delay(220);
         Assert.True((await blue.Invoke("ChoosePlan", "dragonLate")).Ok);
 
         // Gizli: rakip sadece "seçti"yi görür, hangi plan olduğu durumun hiçbir yerinde yok.

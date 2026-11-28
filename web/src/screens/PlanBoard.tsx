@@ -6,8 +6,8 @@ import { teamLabel, type SeriesHeader } from '../live/seriesHeader'
 import type { ActionResult, HubMethod } from '../live/useLobbyConnection'
 import { StepTimer } from './DraftBoard'
 
-/** Plan fazının süresi (Domain DraftTimings.Default.Plan): süre çubuğu bunun ne kadarının kaldığını gösterir. */
-const PLAN_SECONDS = 20
+/** Plan fazının süresi (Domain DraftTimings.Default.Plan, §8.58): süre çubuğu bunun ne kadarının kaldığını gösterir. */
+const PLAN_SECONDS = 45
 
 interface Props {
   draft: DraftState
@@ -18,10 +18,10 @@ interface Props {
   header?: SeriesHeader
 }
 
-// Oyun planı (DESIGN.md §4.10, §8.35, görünüm §8.43): swap'tan sonra 20 sn, iki takım gizlice ve aynı anda seçer.
+// Oyun planı (DESIGN.md §4.10, §8.35, görünüm §8.43): swap'tan sonra 45 sn, iki takım gizlice ve aynı anda seçer.
 // Rakip sadece "seçti"yi görür; hangi plan olduğu maç sonunda karnede. Uyum rozeti sunucudan (motor): uyumlu kazanç
-// ×1,25 ve bedel ×0,75, uymayan tersi. Kart seç, sonra kilitle (tek tıkla seçilmesin); seçim tek seferlik. Süre
-// dolarsa Dengeli. Kartlarda kısa kazanç/bedel; tam açıklama üstüne gelince.
+// ×1,25 ve bedel ×0,75, uymayan tersi. Kart seç, sonra kilitle (tek tıkla seçilmesin). Rakip henüz seçmediyse kilit
+// açılıp başka plan seçilebilir (§8.58); ikisi de kilitleyince maç başlar. Süre dolarsa seçmeyen Dengeli. Kartlarda kısa kazanç/bedel; tam açıklama üstüne gelince.
 export function PlanBoard({ draft, me, offsetMs, act, header }: Props) {
   const [selected, setSelected] = useState<PlanId>('balanced')
   // Sunucu planı gizli tutar (kendine de söylemez): seçtiğin plan bu ekranın hafızasında. Sayfa yenilenirse sadece
@@ -34,6 +34,16 @@ export function PlanBoard({ draft, me, offsetMs, act, header }: Props) {
   async function lock() {
     const result = await act('ChoosePlan', selected)
     if (result.ok) setChosen(selected)
+    setError(result.ok ? null : result.message)
+  }
+
+  // Kilidi aç (§8.58): seçili kart kilitlediğin plan olarak kalır, istersen değiştirip yeniden kilitlersin.
+  async function unlock() {
+    const result = await act('UnlockPlan')
+    if (result.ok) {
+      if (chosen) setSelected(chosen)
+      setChosen(null)
+    }
     setError(result.ok ? null : result.message)
   }
 
@@ -96,6 +106,7 @@ export function PlanBoard({ draft, me, offsetMs, act, header }: Props) {
         <button className="primary" disabled={locked} onClick={lock}>
           {locked ? (chosen ? `Planın: ${planName(chosen)}` : 'Planını seçtin') : `Planı kilitle: ${planName(selected)}`}
         </button>
+        {locked && <button onClick={unlock}>Kilidi aç</button>}
       </div>
       {error && <p className="error">{error}</p>}
     </div>

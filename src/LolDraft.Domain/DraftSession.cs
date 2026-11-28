@@ -155,8 +155,8 @@ public sealed class DraftSession
     }
 
     /// <summary>
-    /// Oyun planı (DESIGN.md §4.10): takım planını seçer. Tek seferlik (seçim kilittir); iki takım da seçince draft
-    /// biter. Rakip sadece "seçti" görür; hangi plan olduğu maç bitince replay'de açılır.
+    /// Oyun planı (DESIGN.md §4.10): takım planını seçer (kilitler); değiştirmek için önce <see cref="UnlockPlan"/>.
+    /// İki takım da seçince draft biter. Rakip sadece "seçti" görür; hangi plan olduğu maç bitince replay'de açılır.
     /// </summary>
     internal Result ChoosePlan(Side side, MatchPlan plan, Instant now)
     {
@@ -174,6 +174,24 @@ public sealed class DraftSession
         _plans[side] = plan;
         if (_plans.Count == 2)
             Complete();
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Plan kilidini açar (§8.58): takım seçtiği planı geri alır, süre içinde başka bir plan seçebilir. Sadece rakip
+    /// henüz seçmemişken mümkün: iki takım da seçtiği an draft biter (faz kapanır). Rakip "seçti"nin "seçiyor"a
+    /// döndüğünü görür; hangi planın geri alındığını görmez.
+    /// </summary>
+    internal Result UnlockPlan(Side side, Instant now)
+    {
+        ThrowIfUnknown(side);
+
+        if (Phase != DraftPhase.Plan)
+            return Result.Fail(DraftErrors.PhaseClosed);
+        if (now >= Deadline)
+            return Result.Fail(DraftErrors.TurnExpired);
+        if (!_plans.Remove(side))
+            return Result.Fail(DraftErrors.PlanNotChosen);
         return Result.Ok();
     }
 

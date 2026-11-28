@@ -35,6 +35,10 @@ public sealed class LobbyCommands(
     public Task<Result<LobbyUpdate>> ChoosePlan(GuestIdentity who, ActionId action, MatchPlan plan, CancellationToken ct) =>
         Run(who, (lobby, now) => lobby.ChoosePlan(who.Player, action, plan, now), ct);
 
+    /// <summary>Plan kilidini açar (§8.58).</summary>
+    public Task<Result<LobbyUpdate>> UnlockPlan(GuestIdentity who, ActionId action, CancellationToken ct) =>
+        Run(who, (lobby, now) => lobby.UnlockPlan(who.Player, action, now), ct);
+
     /// <summary>Karar anında seçim (DESIGN.md §4.10 ②). İkinci seçim kararı kapatır: maç aynı kilidin altında sürer.</summary>
     public Task<Result<LobbyUpdate>> Decide(GuestIdentity who, ActionId action, MatchDecisionOption option, CancellationToken ct) =>
         Run(who, (lobby, now) => lobby.Decide(who.Player, action, option, now), ct);

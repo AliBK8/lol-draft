@@ -92,9 +92,14 @@ export function DraftBoard({ draft, me, champions, offsetMs, act, opponentPrevie
   }
 
   const next = DRAFT_ORDER[draft.actions.length]
-  // Takım plakası: sırası olanınki parlar (ad tam opak). Ban önizlemesi sadece sırası olanın yuvasında.
+  // Takım plakası: sırası olanınki parlar (ad tam opak). Ban sırası onundaysa bütün plaka yavaşça nabız atar
+  // (§8.57: küçük ban yuvası gözden kaçıyordu). Ban önizlemesi sadece sırası olanın yuvasında.
   const plate = (side: Side) => (
-    <div className={`hud-team draft-plate ${side}${draft.turn === side ? ' active' : ''}`}>
+    <div
+      className={`hud-team draft-plate ${side}${draft.turn === side ? ' active' : ''}${
+        draft.turn === side && next?.kind === 'ban' ? ' banning' : ''
+      }`}
+    >
       <span className="hud-id draft-team">
         <span className="hud-name">
           <span className="hud-label draft-team-label">{teamLabel(side, header)}</span>
@@ -234,7 +239,7 @@ function BanFlash({ champion, name, side }: { champion: string; name: string; si
 }
 
 /** Kalan süre: büyük sayı ve sıradakinin renginde boşalan çubuk (son 5 sn kırmızı, nabız). Plan fazı da kullanır
- *  (§8.43: 20 sn, renksiz çubuk). */
+ *  (§8.43: 45 sn, renksiz çubuk). */
 export function StepTimer({
   deadline,
   offsetMs,

@@ -9,10 +9,11 @@ public sealed record DraftAction(int Step, Side Side, DraftActionKind Kind, Cham
 /// </summary>
 public sealed record DraftPreview(Side Side, int Step, ChampionId? Champion);
 
-/// <summary>Adım süreleri (DESIGN.md §2: her adım 30 sn; §4.10: plan 20 sn).</summary>
+/// <summary>Adım süreleri (DESIGN.md §2: her adım 30 sn; §4.10: plan 45 sn, §8.58).</summary>
 public sealed record DraftTimings
 {
-    private static readonly TimeSpan DefaultPlan = TimeSpan.FromSeconds(20);
+    // Plan 45 sn (§8.58, kullanıcı notu: 20 sn yedi kartı okuyup seçmeye yetmiyordu).
+    private static readonly TimeSpan DefaultPlan = TimeSpan.FromSeconds(45);
 
     public DraftTimings(TimeSpan turn, TimeSpan swap)
         : this(turn, swap, DefaultPlan)

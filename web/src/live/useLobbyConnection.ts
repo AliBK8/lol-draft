@@ -18,7 +18,16 @@ export interface ActionResult {
 }
 
 
-export type HubMethod = 'Ready' | 'Ban' | 'SkipBan' | 'Pick' | 'SwapRoles' | 'LockLineup' | 'ChoosePlan' | 'Decide'
+export type HubMethod =
+  | 'Ready'
+  | 'Ban'
+  | 'SkipBan'
+  | 'Pick'
+  | 'SwapRoles'
+  | 'LockLineup'
+  | 'ChoosePlan'
+  | 'UnlockPlan'
+  | 'Decide'
 
 // Kopunca yeniden dene: hükmen süresi (2 dk) boyunca sık, sonra seyrek; 10 dk sonra vazgeç.
 // Varsayılan politika 4 denemede (~30 sn) bırakıyordu: kısa bir Wi-Fi kopması seriyi kaybettirebilirdi.

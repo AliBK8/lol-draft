@@ -256,6 +256,10 @@ public sealed class Lobby
     public Result ChoosePlan(PlayerId player, ActionId action, MatchPlan plan, Instant now) =>
         OnDraft(player, action, now, (draft, side) => draft.ChoosePlan(side, plan, now));
 
+    /// <summary>Plan kilidini açar (§8.58): rakip seçmeden önce, süre içinde başka plan seçilebilsin.</summary>
+    public Result UnlockPlan(PlayerId player, ActionId action, Instant now) =>
+        OnDraft(player, action, now, (draft, side) => draft.UnlockPlan(side, now));
+
     /// <summary>
     /// Draft'ı biten maç karar anlarıyla oynanmaya başlar (DESIGN.md §4.10 ②). Simülasyonu dışarısı yapar; Domain sadece
     /// seed'i, cevaplanmış kararları ve bekleyen kararı tutar.

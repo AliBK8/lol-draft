@@ -99,7 +99,7 @@ public sealed class LobbyClockTests : IAsyncDisposable
         await WaitFor(updates, s => s.GetProperty("draft") is { ValueKind: JsonValueKind.Object } d
                                     && d.GetProperty("phase").GetString() == "plan");
 
-        _clock.Advance(TimeSpan.FromSeconds(21));   // plan süresi → maç karar anlarıyla oynanır (DESIGN.md §4.10 ②)
+        _clock.Advance(TimeSpan.FromSeconds(46));   // plan süresi (45 sn) → maç karar anlarıyla oynanır (DESIGN.md §4.10 ②)
 
         // Kimse seçmezse her kararın süresi dolar (en geç oynatma süresi + 17 sn), seçmeyen planını oynar (Dengeli: savaş).
         // Her turda saat bir kararın süresinden fazla ilerler, saatin tiki (250 ms) işleyene kadar beklenir.

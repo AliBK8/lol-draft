@@ -6,9 +6,6 @@ export function Layout() {
       <header className="top">
         <div className="top-inner">
           <Link to="/" className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              LD
-            </span>
             <span className="brand-name">
               LoL <span>Draft</span>
             </span>

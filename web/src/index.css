@@ -115,19 +115,6 @@ body {
   text-decoration: none;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-grad);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 800;
-  box-shadow: 0 4px 14px rgba(124, 92, 246, 0.45);
-}
-
 .brand-name span {
   color: var(--accent);
 }
@@ -311,14 +298,6 @@ input:focus-visible {
   color: var(--fg);
 }
 
-.draft-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
 .turn.blue {
   color: var(--blue);
 }
@@ -428,6 +407,12 @@ input:focus-visible {
   gap: 12px;
   align-items: center;
   margin-top: 10px;
+}
+
+/* Swap (§8.56): tabela draft ve plandaki gibi; nasıl yapılacağı altında tek satır. */
+.swap-hint {
+  margin: 10px 0 12px;
+  text-align: center;
 }
 
 .swap-main {
@@ -941,8 +926,42 @@ a {
   animation: ban-in 0.35s ease-out;
 }
 
-.ban-slot.active {
-  animation: glow 1.4s ease-in-out infinite;
+/* Sıradaki ban yuvasının kendi işareti yok (§8.57): nabız bütün plakada (aşağıda); şeftali çerçeve de kalktı
+   (kullanıcı: güzel durmuyordu). Ön izleme yine yuvada soluk portreyle görünür. */
+
+/* Ban sırası olan takımın plakası: içinde takım renginde hafif bir ışık katmanı yavaşça dolar ve söner (2,4 sn,
+   en fazla %16). Dış parıltı olmaz: plakanın clip-path'i kırpar. z-index -1: clip-path plakayı ayrı katman
+   yaptığı için ışık zeminin üstünde, yazıların ve portrelerin altında kalır. */
+.draft-plate.banning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  animation: plate-turn 2.4s ease-in-out infinite;
+}
+
+/* Mavi daha güçlü ve açık tonda: lacivert zeminde aynı oranlı mavi kayboluyordu (kullanıcı, 2026-11-28), kırmızı
+   zeminden kendiliğinden ayrışıyor. Alt kenarda takım renginde 2 px çizgi de birlikte yanar: renkten bağımsız
+   "sıra burada" işareti (iç gölge: clip-path'te kırpılmaz). */
+.draft-plate.blue.banning::after {
+  background: linear-gradient(180deg, rgba(96, 165, 250, 0.3), rgba(96, 165, 250, 0.08));
+  box-shadow: inset 0 -2px 0 rgba(96, 165, 250, 0.9);
+}
+
+.draft-plate.red.banning::after {
+  background: linear-gradient(180deg, rgba(226, 86, 74, 0.16), rgba(226, 86, 74, 0.04));
+  box-shadow: inset 0 -2px 0 rgba(226, 86, 74, 0.9);
+}
+
+@keyframes plate-turn {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .ban-slot.preview .champ {
@@ -1092,16 +1111,6 @@ a {
   box-shadow: 0 6px 20px rgba(229, 72, 77, 0.3);
 }
 
-@keyframes glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(167, 139, 250, 0);
-  }
-  50% {
-    box-shadow: 0 0 14px 2px rgba(167, 139, 250, 0.6);
-  }
-}
-
 @keyframes pick-in {
   from {
     filter: brightness(2.2);
@@ -1134,6 +1143,7 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .pick-card,
   .ban-slot,
+  .draft-plate.banning::after,
   .draft-clock.urgent {
     animation: none !important;
   }

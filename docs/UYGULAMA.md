@@ -828,3 +828,39 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 | JS ölçümleri | — | Tek ölçüm altın grafiğinde ve orantı (`clientX - left) / width`): zoom'dan etkilenmez. |
 
 **Kontrol:** web 72 test, tsc, build; tünel üzerinden headless Chrome ekran görüntüleri: 1366 × 768 eskisiyle aynı, 1920 × 950 ana sayfa 1,25, 2560 × 1440 maç ekranı 1,5 (harita ve kadrolar ekrana sığıyor). Draft ekranı canlı lobi gerektirdiği için gözle denenmedi.
+
+### 8.56 Uygulama: swap tabelası, logosuz üst şerit
+
+**Kavram:** swap fazı draft ve plan gibi kendi tabelasında (kullanıcı notu: üst bant tabela dilinde değildi). Ayrı ince seri bandı ve düz "Yuva değişimi · süre · açıklama" satırı yerine aynı yayın tabelası: iki takım plakası (ad, seri noktaları, "Sen", bağlantı), altında "Düzenliyor…" / "Kilitledi ✓"; ortada seri rozetleri, "Yuva değişimi" ve 30 sn'lik süre çubuğu. Nasıl yapılacağı tabelanın altında tek satır. Ayrıca üst şeritteki mor "LD" kutusu kalktı, sadece "LoL Draft" yazısı.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Tabela | `SwapBoard.tsx` | `PlanBoard`'un plakası ve `StepTimer` (varsayılan 30 sn = swap süresi, Domain `DraftTimings.Default`); stil ortak (`draft-hud`, `plan-status`). Kilit durumu plakada; kadro başlığındaki "· kilitledi / · düzenliyor" kalktı (iki yerde aynı bilgi). |
+| Seri bandı | `LobbyScreen.tsx` | Swap da `ownBand`: seri bilgisi tabelada (`seriesHeader`), ince seri bandı artık draft boyunca hiç çıkmaz. |
+| Silinen | `index.css`, `Layout.tsx` | `.brand-mark` ve kullanılmayan `.draft-bar`. |
+
+**Kontrol:** web 72 test, tsc, build, oxlint; gateway tek başına güncellendi (`--no-deps`: API ve lobiler yeniden başlamadı); üst şeridin ekran görüntüsü. Swap tabelası canlı lobi gerektirdiği için gözle denenmedi (parçalar plan tabelasıyla aynı).
+
+### 8.57 Uygulama: ban sırası plakada, rol temizliği (kullanıcı notları, 2026-11-28)
+
+**Kavram:** arkadaşla ilk oyundan notlar. (1) Ban sırasının kimde olduğu net değildi: yanıp sönen sadece küçük ban yuvasıydı. Artık sırası olan takımın büyük plakası takım renginde yavaşça dolup söner (rahatsız etmeyen ışık: kırmızı %16; mavi daha açık tonda %30, çünkü lacivert zeminde aynı oranlı mavi kayboluyordu, kullanıcı) ve alt kenarında takım renginde 2 px çizgi birlikte yanar; yuvanın kendi işareti yok (önce ince şeftali çerçeve vardı, kullanıcı: güzel durmuyordu, kalktı). (2) Bazı şampiyonlar o rolde "alakasız" duruyordu: rolleri veriden çıkarıldı (kullanıcı isteği = veri onayı). O rolde seçilirse artık rol dışı (cezalı, oynak).
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Plaka nabzı | `DraftBoard.tsx` (`banning`), `index.css` (`plate-turn`) | Sadece ban sırasında (pick'te yuva zaten nabız atıyor; plan/swap'ta iki plaka birden "aktif" olabilir, ikisi birden yanıp sönmesin). Dış parıltı değil iç katman: plakanın `clip-path`'i dış gölgeyi kırpar; `::after` z-index −1 (clip-path ayrı katman yapar: ışık zeminin üstünde, yazı ve portrelerin altında). Hareket hassasiyetinde kapalı. Kullanılmayan `glow` animasyonu silindi. |
+| Roller | `data/champions.json` | Hwei: mid (sup çıktı) · Heimerdinger: top, mid (sup çıktı) · Cho'Gath: top · Jayce: top · Pantheon: sup, top (mid çıktı) · Ryze: mid (top çıktı). Havuz: top 50, mid 46, sup 36. |
+
+**Kontrol:** web 72, .NET (Domain 156, motor 246, Gateway 51, Api 105); canlı draft'ta ekran görüntüsü (tarayıcı CDP ile lobiye katıldı, ban sırası kırmızıda: plaka iki karede farklı parlaklıkta). Denge: DENGE.md, rol temizliği. Not: rol verisi API'de; sunucuya geçmesi için API yeniden başlamalı (açık lobiler kapanır).
+
+### 8.58 Uygulama: plan süresi 45 sn, kilidi açıp değiştirme
+
+**Kavram:** kullanıcı notu: 20 sn yedi kartı okuyup seçmeye yetmiyordu; bir de kilitledikten sonra (rakip henüz seçmemişken) fikir değişirse geri dönülemiyordu. Süre 45 sn; kilitleyen "Kilidi aç"la planını geri alır, başka kart seçip yeniden kilitler. İki takım da kilitlediği an draft biter (eskisi gibi): kilit açma bu yüzden kendiliğinden "rakip seçmeden önce" ile sınırlı. Örnek: Mavi Erken baskı'yı kilitler, Kırmızı hâlâ seçiyor; Mavi kilidi açar, Kırmızı'nın tabelasında Mavi "Seçti ✓"den "Seçiyor…"ya döner (hangi plandan döndüğü görünmez), Mavi Ejder & late'i kilitler.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Süre | Domain `DraftTimings` (`DefaultPlan` 45 sn), web `PLAN_SECONDS` | 60 sn uzun bekletirdi (iki taraf hızlı seçince zaten erken biter, süre sadece kararsızı bekler). |
+| Kilit açma | `DraftSession.UnlockPlan`, `Lobby.UnlockPlan` (`Once` ile tekrar korumalı), `LobbyCommands`, hub `UnlockPlan(actionId)` | Sadece plan fazında, süre içinde, seçilmişse; yoksa `plan_not_chosen` (yeni hata kodu). `plan_chosen` mesajı "değiştirmek için önce kilidi aç". Hamle kovasından (§8.5). Gizlilik: durumda yine sadece seçti/seçmedi bayrağı. |
+| Ekran | `PlanBoard.tsx` | Kilitliyken ana düğmenin yanında "Kilidi aç"; açılınca seçili kart kilitlenen plan olarak kalır. |
+| Geliştirme rakibi | `rakip.mjs` | Değişmedi (bir kez seçer). |
+
+**Testler:** Domain 2 yeni (kilit açılınca başka plan, sonuçta son seçim; seçilmemiş / süre dolmuş / draft bitmiş kilit açılamaz) + süre testi 45 sn; Api hub testi (kilitle → aç → rakip "seçiyor"u görür → ikinci açma `plan_not_chosen` → yeniden kilitle), saat testi 46 sn; web 2 yeni (`plan.test.tsx`). Toplam: Domain 158, Api 105, web 74.

@@ -66,11 +66,12 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
   const pending = revealed < lobby.games.length ? revealed : null
   const viewing = draft ? null : (watching ?? pending)
   // Ban/pick ve maç ekranında ayrı seri bandı yok: adlar, seri skoru ve bağlantı o ekranın kendi bandında (§8.37).
-  // Plan fazı da kendi tabelasında (§8.43). Swap fazında kendi bandı yok; seri bandı ince hâliyle kalır.
+  // Swap (§8.56) ve plan fazı (§8.43) da kendi tabelasında.
   const banPick = draft !== null && draft.phase !== 'swap' && draft.phase !== 'plan' && draft.phase !== 'completed'
   // Oynanmakta olan maç (§4.10 ②): karar anına kadarki belge (MatchProgress) bu maçınsa oynatılır.
   const liveTape = lobby.live && live?.gameNumber === lobby.live.gameNumber ? live : null
-  const ownBand = banPick || draft?.phase === 'plan' || viewing !== null || lobby.live !== null
+  const ownBand =
+    banPick || draft?.phase === 'swap' || draft?.phase === 'plan' || viewing !== null || lobby.live !== null
 
   return (
     <section className="lobby">
@@ -103,7 +104,14 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
         />
       )}
       {draft?.phase === 'swap' && (
-        <SwapBoard draft={draft} me={me} champions={champions} offsetMs={offsetMs} act={act} />
+        <SwapBoard
+          draft={draft}
+          me={me}
+          champions={champions}
+          offsetMs={offsetMs}
+          act={act}
+          header={seriesHeader(lobby, lobby.blueTeam, score, offsetMs)}
+        />
       )}
       {draft?.phase === 'plan' && (
         <PlanBoard
