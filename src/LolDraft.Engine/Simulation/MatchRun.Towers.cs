@@ -65,12 +65,13 @@ internal sealed partial class MatchRun
     // Kuleyi yıkar: sıradaki kule (dış → iç → inhibitör).
     // scored: koridor fırsatı kendi puanını getirir (koridor kategorisine +4, inhibitör +6). Savaş sonrası kule ise
     // kazanılan savaşın görünür sonucudur; puanı objektif değerinde zaten var, ayrıca eklenmez (kartopunu büyütmesin).
-    private void TakeTower(TeamSide side, Lane lane, double t, string text, bool scored)
+    // takers: kuleyi yıkan grup (takas, §8.59); verilmezse koridorun oyuncuları.
+    private void TakeTower(TeamSide side, Lane lane, double t, string text, bool scored, IReadOnlyList<ChampionProfile>? takers = null)
     {
         var tier = _towersDestroyed[(int)side, (int)lane]++;
         if (scored)
             _scores.Add(LaneCategory(lane), side.Sign() * (tier == 2 ? InhibitorValue : TowerValue));
-        GiveTowerGold(side, lane);
+        GiveTowerGold(side, lane, takers);
         _events.Add(new TowerEvent(t, $"{text} {TowerName(tier)} yıktı", side, lane, tier));
     }
 

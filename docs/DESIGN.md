@@ -301,10 +301,10 @@ Draft biter → ① oyun planı (iki oyuncu gizli, eşzamanlı)
 
 | Mavi ↓ / Kırmızı → | Savaş | Takas |
 |---|---|---|
-| **Savaş** | Takım savaşı (bugünkü kural, bit bit aynı) | Mavi ejderi rakipsiz alır ve 12 sn sonra alt koridoru iter; Kırmızı üst koridorda (kulesi kalmadıysa orta) grup baskısı |
+| **Savaş** | Takım savaşı (bugünkü kural, bit bit aynı) | Mavi ejderi rakipsiz alır ve 12 sn sonra alt koridoru iter; Kırmızı bölünüp üstte ve ortada kule dener (4-1 ya da 3-2; §8.59) |
 | **Takas** | Tersi | İkisi de bırakır: herkese 3 CS güvenli farm, ejder 1 dk sonra kararsız savaşla |
 
-- İtişler kule baskısının kuralıyla (boş koridorda 5 kişi: dış %60, iç %30, inhibitör %21); kule düşmezse takas eden dalgaları toplar (3 CS). Takas eden karar anında kule koridorunda Grup düzenine geçer (ekranda bir dakika yürür), objektif dakikasına kadar düzenini korur; takasta çukurda pusu yok.
+- İtişler kule baskısının kuralıyla (boş koridorda 5 kişi: dış %60, iç %30, inhibitör %21). Takas eden (§8.59, kullanıcı 2026-11-28: beşi birden üste gidip çoğu zaman kule alamıyordu) uzak yanda ve ortada kule varsa bölünür: yazı-tura ile 4-1 (dördü uzak yanda, midci ortada) ya da 3-2 (midci ve support ortada); her grup kendi kişi sayısıyla kule dener (4-1 dış kulelerde %60 + %20, 3-2 %50 + %35), kule düşmeyen grup dalgaları toplar (3 CS). Sadece bir koridorda kule kaldıysa beşi oraya. Kule altını bir kule altını: herkese 50, yıkan gruba kalan 200 (toplam 450; iki kule iki kule altını, fark ancak o kadar kapanır). Ortadaki grup ejder anına kadar meşgul (ortadaki kuleyi takasın zarı belirler, anlatıcının koridor fırsatı aynı dakikayı ikinci kez ödüllendirmez). Takas eden karar anında düzenine geçer (ekranda bir dakika yürür), objektif dakikasına kadar korur; takasta çukurda pusu yok.
 - Seçmeyenin cevabı planından: Split takas, diğerleri savaş (Hızlı bitir'de de takastı, planı %53,1'e çıkardı; DENGE.md).
 - Ölçüm (`--decisions`, yazı-tura): baskın seçenek yok, her hücre ±1 puan; geride olan için takas hafif iyi. Kararın maç sonucuna etkisi küçük (tek ejderin bu motordaki ağırlığı); ağırlığı F3'te mini savaşla yeniden ölçülecek.
 

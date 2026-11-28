@@ -346,3 +346,22 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 **Rol temizliği (2026-11-28, kullanıcı isteği, §8.57)**
 - Değişen: Hwei sup, Heimerdinger sup, Cho'Gath / Jayce / Pantheon mid, Ryze top rolden çıktı.
 - 60.000 draft: genel değerler F3 sonuyla aynı (Mavi %50,1, kill 27,1, kuşatma %48,9, 15. dk 3.000-4.999 %68,6, 5.000+ %79,0, ruhu alan %64,5). Şampiyonlar: Hwei %54,7, Cho'Gath %51,0, Heimerdinger %48,2, Pantheon %47,3, Jayce %46,7, Ryze %45,5 (±1,0-1,4; hepsi bantta, Ryze ve Hwei kenara yakın, izlenecek).
+
+**Kullanıcı maçları ve tank sorusu (2026-11-28, analiz; değişiklik yok)**
+- Kullanıcı ile arkadaşının 7 maçı (4 lobi, her lobiyi tek koltuk süpürdü: kullanıcının "hepsini ben kazandım"ı tutarlı). Kazanan 10. dk'da 7 maçın 6'sında, 15. dk'da 6'sında altında öndeydi; objektifte 6'sında önde (biri eşit). Sadece bir taraf draft'a uyan plan seçtiğinde (diğeri Dengeli: muhtemelen 20 sn'de seçemedi) uyan taraf 3/3 kazandı. Tank sayısı belirleyici değil: kazananın tankı 2 maçta fazla, 3'ünde az, 2'sinde eşit; iki maçta kazanan frontline eksik cezası (K10) yedi. Son savaş zarı %54-72: kazanan çoğu zaman öndeyken bile yazı-turadan biraz iyi.
+- 120.000 maçta (rol temizliği ölçümü): sınıf ortalaması tank %51,9 · enchanter 50,3 · fighter 50,2 · mage 49,5 · marksman 49,3 · assassin 48,4; ilk 12 şampiyonun 7'si tank (Sejuani, Alistar, K'Sante, Nautilus, Zac, J4, Maokai; Thresh yarı). `fl` etiketi 0/1/2/3 → %49,3 / 50,1 / 51,0 / 52,5. Kimlik: Engage %53,7 en üstte (Poke'a karşı %56,1). Kural etkisi: K10 (frontline eksik, savaş başına −4,7-5 puan) ve K5 (engage) en güçlü takım kuralları; kural farkı büyüdükçe %51 → %65.
+- Okuma: tank / frontline hafif fazla ödüllü (ceza K10 sabit ve büyük, engage K5 de tanklarda), ama oyunun kaderini asıl belirleyen erken altın: koridor kuralları (K1-K4) + ilk savaşlar, sonra kartopu (15. dk 5.000+ → %79). Açık: tank / K10 ayarı kullanıcı onayıyla; geride olanın dönüş yolları (§8.57 sırası: ejder takası split, kuşatma tipleri).
+
+**Ejder takasında bölünme (2026-11-28, kullanıcı isteği, §8.59)**
+- Aynı seed; `--decisions` 10.000 draft, `--plans` 20.000 draft. Eski motor tabanı: takas başına kule 0,38 (hiç %61,6, bir %38,4); ejder matrisi önde savaş / takas %62,6 / %62,9, başa baş %49,7 / %50,3, geride %36,5 / %38,0; Split planı %51,8.
+
+  | Tur | Takas başına kule (0 / 1 / 2+) | Önde S / T | Geride S / T | Split planı |
+  |---|---|---|---|---|
+  | Bölünme, tam ihtimal | 0,54 (%53 / 41 / 6) | %62,7 / %63,8 | %35,4 / %38,1 | %53,8 |
+  | + takas kulesi ×0,8 | 0,43 (%61 / 35 / 4) | %63,2 / %64,9 | %35,5 / %36,5 | %53,7 |
+  | Tam ihtimal + bütün takım meşgul (teşhis) | 0,60 | %65,2 / %61,7 | %37,4 / %35,7 | %44,3 |
+  | **Seçilen:** tam ihtimal + ortadaki grup meşgul | 0,55 (%52 / 41 / 7) | %63,3 / %63,9 | %35,8 / %37,0 | %51,4 |
+
+- Teşhis: Split'i şişiren takas anındaki kule değildi (×0,8'le kule eskiye indi, Split yine %53,7): takas eden takımın karar ile ejder arasındaki iki dakikada aldığı kule eskisine göre +0,15'ti, 0,04'ü takas anında; kalanı ortadaki grubun boş ortada anlatıcının koridor fırsatlarından. Ortadaki grup ejder anına kadar meşgul sayılınca kayboldu. Bütün takımı meşgul saymak farmı da kesti (aşırı).
+- Puansız takas kulesi de denendi: sonuç bit bit aynı (puan v2'den beri karara girmiyor, sadece dökümde); geri alındı.
+- Sonuç: takas daha çok kule getiriyor ve iki koridorda şansı var, altın farkı kule altınından fazla kapanmıyor; baskın seçenek yok (hücreler eskisiyle ±1).

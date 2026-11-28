@@ -864,3 +864,19 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 | Geliştirme rakibi | `rakip.mjs` | Değişmedi (bir kez seçer). |
 
 **Testler:** Domain 2 yeni (kilit açılınca başka plan, sonuçta son seçim; seçilmemiş / süre dolmuş / draft bitmiş kilit açılamaz) + süre testi 45 sn; Api hub testi (kilitle → aç → rakip "seçiyor"u görür → ikinci açma `plan_not_chosen` → yeniden kilitle), saat testi 46 sn; web 2 yeni (`plan.test.tsx`). Toplam: Domain 158, Api 105, web 74.
+
+### 8.59 Uygulama: ejder takasında bölünme (4-1 / 3-2), kule altını
+
+**Kavram:** kullanıcı notu: ejderi bırakan takım beşi birden üste gidiyor, çoğu zaman bir kule bile alamıyor; bırakmak hiçbir şeye yaramıyor. İstenen: 4-1, 3-2 gibi bölünmeler, iki koridorda kule şansı; ama altın farkı aşırı kapanmasın, bir kule gerçekte ne kadarsa o kadar. Örnek: Kırmızı ejderi bırakır, 4-1'e bölünür: dördü üstte dış kuleyi yıkar (%60), midci ortada dış kuleyi yıkamaz (%20 tutmadı, dalgaları toplar). Takıma 450 altın: üsttekilere 100'er, midciye 50 + 60 farm.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Diziliş | `MatchRun.Decisions.cs` `TradePosts` | Uzak yanda (ejderde üst) ve ortada kule varsa yazı-tura ile 4-1 ya da 3-2 (midci ortada; 3-2'de support da); sadece birinde kule varsa beşi oraya (eski kural); ikisinde de yoksa alacak kule yok. Zar kule akışından ve sadece takas seçildiyse: karardan önceki olaylar etkilenmez, Dengeli×Dengeli parmak izi aynı. Düzen etiketi bölünmüşte `OneFour` (ekran yuva koridorlarından çizer; kuşatmanın "Grup ise grubun koridoru" kuralına girmez). |
+| Kule | `PlayTradePush`, `TryGroupPush(group)` | Her grup kendi koridorunda, kendi kişi sayısıyla `TowerChance` (savunan çukurda); kule düşmeyen grup 3 CS. |
+| Altın | `MatchRun.Gold.cs` `GiveTowerGold(takers)` | Takasta toplam yine bir kule: herkese 50, yıkan gruba kalan 200 (4-1: 100'er; 3-2 ortada: 100'er; bütün grup: 40'ar). Eskiden 250 koridorun asıl oyuncusuna gidiyordu (gruba değil). |
+| Çift ödül | `PlayObjectiveDecision` | Ortadaki grup ejder anına kadar meşgul (`MarkAway`): meşgul değilken anlatıcının koridor fırsatları boş ortayı aynı dakikada ikinci kez ödüllendiriyordu (Split planı %53,7). Bütün takım meşgul sayılınca farmı da kesildi, takas her durumda kötü oldu (Split %44,3): sadece orta. |
+| Ölçüm | `DecisionBalance.cs` | `--decisions` raporuna takas başına kule satırı. |
+
+**Ölçüm** (DENGE.md, ejder takasında bölünme): takas başına kule 0,38 → 0,55 (hiç kule %62 → %52, iki kule %0 → %7); karar matrisi ve planlar eskisiyle aynı yerde (Split %51,4).
+
+**Testler:** motor 247 (1 yeni: takas kulesi bir kule altını, defter olaylarla tutarlı; takas testi bölünmüş dizilişe göre: midci ortada, kule grubun koridorunda, en fazla grup sayısı kadar kule).

@@ -36,9 +36,10 @@ internal sealed partial class MatchRun
     private int _decisionCount;
     private DecisionPoint? _pending;
 
-    // Objektif dakikası → kararın cevabı; takas eden takımın kule koridoru; kararsız (yeniden açılan) objektif dakikaları.
+    // Objektif dakikası → kararın cevabı; takas eden takımın dizilişi (yuva sırasıyla koridor; null: alınacak kule yok);
+    // kararsız (yeniden açılan) objektif dakikaları.
     private readonly Dictionary<int, DecisionAnswer> _calls = [];
-    private readonly Lane?[] _tradeLane = new Lane?[2];
+    private readonly Lane?[]?[] _tradePosts = new Lane?[]?[2];
     private readonly HashSet<int> _noDecision = [];
 
     private void ScheduleDecision(int minute)
@@ -117,9 +118,20 @@ internal sealed partial class MatchRun
                 continue;
             }
 
-            var lane = TradeLane(side, objective);
-            _tradeLane[(int)side] = lane;
-            SetLayout(side, MapLayout.Group, [.. Enumerable.Repeat<Lane?>(lane ?? FarSide(objective), 5)], t);
+            var posts = TradePosts(side, objective);
+            _tradePosts[(int)side] = posts;
+            if (posts is null)
+                SetLayout(side, MapLayout.Group, [.. Enumerable.Repeat<Lane?>(FarSide(objective), 5)], t);
+            else
+            {
+                SetLayout(side, posts.Distinct().Count() == 1 ? MapLayout.Group : MapLayout.OneFour, posts, t);
+                // Bölünmüş takasta ortadaki grup ejder anına kadar takasın işinde (meşgul): ortadaki kuleyi takasın zarı
+                // belirler. Meşgul sayılmayınca anlatıcının koridor fırsatları boş ortayı aynı dakikada ikinci kez
+                // ödüllendiriyordu (Split planı %53,7). Bütün takım meşgul sayılınca da farmı kesildi, takas her durumda
+                // kötü oldu (Split %44,3). Uzak koridordaki grup eskiden olduğu gibi oynar (DENGE.md).
+                if (posts.Distinct().Count() > 1)
+                    MarkAway(Team(side).Champions.Where((c, slot) => posts[slot] == Lane.Mid && _deaths.IsAlive(c, t)), fightT);
+            }
         }
     }
 
@@ -128,15 +140,26 @@ internal sealed partial class MatchRun
 
     private static Lane FarSide(Objective objective) => objective == Objective.Baron ? Lane.Bot : Lane.Top;
 
-    // Takasın koridoru: çukurdan uzak yan, kulesi kalmadıysa orta. İkisinde de kule yoksa null (gider ama alacak kule yok).
-    private Lane? TradeLane(TeamSide side, Objective objective)
+    // Takasın dizilişi (§8.59, kullanıcı notu: beşi birden üste gidip çoğu zaman kule bile alamıyordu): çukurdan uzak
+    // yanda ve ortada kule varsa takım bölünür, yazı-tura ile 4-1 (dördü uzak yanda, midci ortada) ya da 3-2 (top,
+    // ormancı, adc uzak yanda; midci ve support ortada). Her grup kendi koridorunda kendi kişi sayısıyla kule dener
+    // (TowerChance): 4-1 dış kulelerde %60 + %20, 3-2 %50 + %35. Sadece birinde kule kaldıysa beşi oraya (eski kural);
+    // ikisinde de yoksa null (gider ama alacak kule yok). Yuva sırası: top, orman, mid, adc, support.
+    // Zar: kule akışından, sadece takas seçildiyse (karardan önceki olaylar etkilenmez).
+    private Lane?[]? TradePosts(TeamSide side, Objective objective)
     {
-        foreach (var lane in (Lane[])[FarSide(objective), Lane.Mid])
+        var far = FarSide(objective);
+        var farOpen = _towersDestroyed[(int)side, (int)far] < TowersPerLane;
+        var midOpen = _towersDestroyed[(int)side, (int)Lane.Mid] < TowersPerLane;
+        if (farOpen && midOpen)
         {
-            if (_towersDestroyed[(int)side, (int)lane] < TowersPerLane)
-                return lane;
+            return TowerRng.NextDouble() < 0.5
+                ? [far, far, Lane.Mid, far, far]
+                : [far, far, Lane.Mid, far, Lane.Mid];
         }
 
+        if (farOpen || midOpen)
+            return [.. Enumerable.Repeat<Lane?>(farOpen ? far : Lane.Mid, 5)];
         return null;
     }
 
@@ -197,34 +220,41 @@ internal sealed partial class MatchRun
         return true;
     }
 
-    // Takas: boş koridorda grup baskısı, kule baskısının kuralıyla (MatchRun.Towers.cs TowerChance; savunan çukurda,
-    // karşıda kimse yok): 5 kişi dış kuleye %60, iç %30, inhibitöre %21. Kule düşmezse dalgaları toplar (güvenli farm).
-    // Kesin kule ilk denemede takası baskın yapıyordu: kule kapıyı açıp kuşatmayı öne çekiyordu, önde olan bile
-    // savaşmak yerine takası seçmeliydi (DENGE.md, ejder kararı).
+    // Takas: her grup kendi koridorunda boş koridor baskısı, kule baskısının kuralıyla (MatchRun.Towers.cs TowerChance;
+    // savunan çukurda, karşıda kimse yok). Kule altını bir kule altını (MatchRun.Gold.cs): herkese 50, yıkan gruba
+    // kalan 200 (toplam 450); iki kule iki kule altını: fark ancak o kadar kapanır.
+    // Kule düşmeyen grup dalgaları toplar (güvenli farm). Kesin kule ilk denemede takası baskın yapıyordu (kule kapıyı
+    // açıp kuşatmayı öne çekiyordu, önde olan bile savaşmak yerine takası seçmeliydi; DENGE.md, ejder kararı): kule
+    // yine zarla.
     private void PlayTradePush(TeamSide trader, Objective objective, double t)
     {
-        if (_tradeLane[(int)trader] is not { } lane
-            || TryGroupPush(trader, lane, t,
-                $"{trader.DisplayName()} {Accusative(objective)} bırakıp takasta {LaneName(lane)} koridorda"))
+        if (_tradePosts[(int)trader] is not { } posts)
             return;
 
-        var alive = AliveAt(trader, t);
-        foreach (var champion in alive)
-            AddFarm(champion, TradeFarmCs);
-        if (alive.Count > 0)
+        var team = Team(trader).Champions;
+        foreach (var lane in posts.Distinct().OfType<Lane>())
+        {
+            var group = team.Where((c, slot) => posts[slot] == lane && _deaths.IsAlive(c, t)).ToList();
+            if (group.Count == 0
+                || TryGroupPush(trader, lane, t, $"{trader.DisplayName()} {Accusative(objective)} bırakıp takasta {LaneName(lane)} koridorda", group))
+                continue;
+
+            foreach (var champion in group)
+                AddFarm(champion, TradeFarmCs);
             _events.Add(new CsEvent(t, $"{trader.DisplayName()} takasta {LaneName(lane)} koridorda dalgaları topladı", trader, lane));
+        }
     }
 
-    // Boş koridorda grup baskısı: yaşayan herkes, karşıda kimse yok. Kule düştüyse true.
-    // Zar sırası: kule (kule akışından; sadece kule ve yaşayan varsa).
-    private bool TryGroupPush(TeamSide side, Lane lane, double t, string text)
+    // Boş koridorda grup baskısı: yaşayan herkes (ya da verilen grup), karşıda kimse yok. Kule düştüyse true.
+    // Zar sırası: kule (kule akışından; sadece kule ve yaşayan varsa). Grup verildiyse kule altını o grubun.
+    private bool TryGroupPush(TeamSide side, Lane lane, double t, string text, IReadOnlyList<ChampionProfile>? group = null)
     {
-        var alive = AliveAt(side, t).Count;
+        var count = group?.Count ?? AliveAt(side, t).Count;
         var tier = _towersDestroyed[(int)side, (int)lane];
-        if (alive == 0 || tier >= TowersPerLane || TowerRng.NextDouble() >= TowerChance(alive, 0, tier))
+        if (count == 0 || tier >= TowersPerLane || TowerRng.NextDouble() >= TowerChance(count, 0, tier))
             return false;
 
-        TakeTower(side, lane, t, text, scored: true);
+        TakeTower(side, lane, t, text, scored: true, group);
         return true;
     }
 

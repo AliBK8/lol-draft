@@ -55,8 +55,18 @@ internal sealed partial class MatchRun
     }
 
     // Kule: 250 koridorculara eşit bölünür (bot'ta adc ve support 125'er), takımın kalanına kişi başı 50.
-    private void GiveTowerGold(TeamSide side, Lane lane)
+    // takers verildiyse (takasta kuleyi yıkan grup, §8.59) toplam yine bir kule (450): herkes 50, yıkan grup kalan
+    // 200'ü paylaşır. Örnek: 4-1 takasında dört kişi üst dış kuleyi yıkar: dördüne 100, midciye 50.
+    private void GiveTowerGold(TeamSide side, Lane lane, IReadOnlyList<ChampionProfile>? takers = null)
     {
+        if (takers is { Count: > 0 })
+        {
+            var share = (TowerLaneGold - TowerTeamGold) / takers.Count;
+            foreach (var champion in Team(side).Champions)
+                _gold.Earn(champion, GoldSource.Tower, TowerTeamGold + (takers.Contains(champion) ? share : 0));
+            return;
+        }
+
         var laners = LaneChampions(side, lane);
         foreach (var champion in Team(side).Champions)
         {

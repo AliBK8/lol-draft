@@ -1,4 +1,5 @@
 using LolDraft.Engine;
+using LolDraft.Engine.Events;
 
 namespace LolDraft.Balance;
 
@@ -19,6 +20,8 @@ internal sealed class DecisionStats
     private readonly int[,,,] _games = new int[Kinds.Length, 3, 2, 2];
     private readonly int[,,,] _wins = new int[Kinds.Length, 3, 2, 2];
     private readonly int[] _decisions = new int[Kinds.Length];
+    // Tek taraflı ejder takası (biri savaş, biri takas): takas eden takımın o saniyede aldığı kule sayısı → kaç kez (§8.59).
+    private readonly int[] _tradeTowers = new int[4];
     private int _matches;
     private double _minuteSum;
 
@@ -28,6 +31,7 @@ internal sealed class DecisionStats
         var answers = new List<DecisionAnswer>();
         var leads = new List<double>();
         var kinds = new List<DecisionKind>();
+        var fightTimes = new List<double>();
         var progress = simulator.Play(input);
         while (progress.Pending is not null)
         {
@@ -37,6 +41,7 @@ internal sealed class DecisionStats
             var options = Decisions.Options(progress.Pending.Kind);
             answers.Add(new DecisionAnswer(options[random.Next(options.Count)], options[random.Next(options.Count)]));
             kinds.Add(progress.Pending.Kind);
+            fightTimes.Add(progress.Pending.FightT);
             progress = simulator.Play(new MatchInput(input.Blue, input.Red, input.Seed, input.BluePlan, input.RedPlan, answers));
         }
 
@@ -47,6 +52,14 @@ internal sealed class DecisionStats
             Record(kinds[i], leads[i], answers[i].Blue, answers[i].Red, blueWon);
             Record(kinds[i], -leads[i], answers[i].Red, answers[i].Blue, !blueWon);
             _decisions[(int)kinds[i]]++;
+
+            if (kinds[i] == DecisionKind.Dragon && answers[i].Blue != answers[i].Red && fightTimes[i] < result.End.Minute * 60)
+            {
+                var trader = answers[i].Blue == DecisionOption.Trade ? TeamSide.Blue : TeamSide.Red;
+                var t = fightTimes[i];
+                var towers = result.Events.OfType<TowerEvent>().Count(e => e.T == t && e.Side == trader && e.Text.Contains("takasta"));
+                _tradeTowers[Math.Min(towers, _tradeTowers.Length - 1)]++;
+            }
         }
 
         _matches++;
@@ -94,6 +107,14 @@ internal sealed class DecisionStats
                     w.WriteLine($"      {Name(options[m]),-8} {Cell(0),-22} {Cell(1),-22} {BalanceReport.Pct(wins, games)}");
                 }
             }
+        }
+
+        var trades = _tradeTowers.Sum();
+        if (trades > 0)
+        {
+            var mean = (double)_tradeTowers.Select((n, towers) => n * towers).Sum() / trades;
+            w.WriteLine($"  Tek taraflı ejder takası ({trades}): takas başına kule {mean:0.00} · 0 kule {BalanceReport.Pct(_tradeTowers[0], trades)}"
+                + $" · 1 {BalanceReport.Pct(_tradeTowers[1], trades)} · 2+ {BalanceReport.Pct(_tradeTowers[2] + _tradeTowers[3], trades)}");
         }
 
         w.WriteLine("  hedef: baskın seçenek yok; doğru seçim duruma bağlı (okuma ödüllenir)");

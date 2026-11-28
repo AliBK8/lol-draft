@@ -1,4 +1,5 @@
 using LolDraft.Engine.Events;
+using LolDraft.Engine.Simulation;
 
 namespace LolDraft.Engine.Tests;
 
@@ -103,7 +104,7 @@ public sealed class DecisionTests
     [Fact]
     public void Savas_takas_rakipsiz_objektif_ve_takas_kulesi()
     {
-        var (uncontested, towers) = (0, 0);
+        var (uncontested, towers, split) = (0, 0, 0);
         foreach (var input in Inputs())
         {
             var first = _simulator.Play(input);
@@ -115,8 +116,15 @@ public sealed class DecisionTests
             if (result.End.Minute * 60 < pending.FightT)
                 continue;
 
+            // Takas eden ya tek grup (tek koridorda kule kaldıysa) ya da bölünmüş: 4-1 / 3-2 (§8.59), midci ortada.
             var layout = events.OfType<LayoutEvent>().Single(l => l.T == pending.T && l.Side == TeamSide.Red);
-            Assert.Equal(MapLayout.Group, layout.Layout);
+            Assert.Contains(layout.Layout, (MapLayout[])[MapLayout.Group, MapLayout.OneFour]);
+            if (layout.Layout == MapLayout.OneFour)
+            {
+                Assert.Equal(Lane.Mid, layout.Posts[2]);
+                Assert.Contains(layout.Posts.Count(p => p == Lane.Mid), (int[])[1, 2]);
+                split++;
+            }
             var objective = events.OfType<ObjectiveEvent>().SingleOrDefault(o => o.T == pending.FightT);
             if (objective is not null)
             {
@@ -126,16 +134,18 @@ public sealed class DecisionTests
             }
 
             Assert.DoesNotContain(events.OfType<KillEvent>(), k => k.T > pending.FightT && k.T <= pending.FightT + 8 && k.Text.Contains("Takım savaşında"));
-            var tower = events.OfType<TowerEvent>().SingleOrDefault(w => w.T == pending.FightT && w.Side == TeamSide.Red);
-            if (tower is not null)
+            // Bölünmüş takasta iki grup ayrı kule dener: o saniyede en fazla iki kule, her biri bir grubun koridorunda.
+            var traded = events.OfType<TowerEvent>().Where(w => w.T == pending.FightT && w.Side == TeamSide.Red).ToList();
+            Assert.True(traded.Count <= layout.Posts.Distinct().Count());
+            foreach (var tower in traded)
             {
-                Assert.Equal(layout.Posts[0], tower.Lane);
+                Assert.Contains((Lane?)tower.Lane, layout.Posts);
                 Assert.Contains("takasta", tower.Text);
                 towers++;
             }
         }
 
-        Assert.True(uncontested > 0 && towers > 0, $"rakipsiz {uncontested}, takas kulesi {towers}");
+        Assert.True(uncontested > 0 && towers > 0 && split > 0, $"rakipsiz {uncontested}, takas kulesi {towers}, bölünmüş {split}");
     }
 
     // Takas × takas: o saniyede objektif yok; objektif bir dakika (ya da ilk boş dakika) sonra kararsız savaşla açılır.
@@ -228,6 +238,28 @@ public sealed class DecisionTests
     {
         var options = Decisions.Options(kind);
         return options.SelectMany(b => options.Select(r => new DecisionAnswer(b, r)));
+    }
+
+    // Takas kulesi gerçek bir kule altını (§8.59): kuleyi yıkan grup kaç kişi olursa olsun takıma toplam 450 (herkese 50,
+    // yıkanlara kalan 200); bot'taki objektif sonrası itiş eski kuralla 400. Defter olaylarla tutarlı kalır.
+    [Fact]
+    public void Takas_kulesi_bir_kule_altini_getirir()
+    {
+        var traded = 0;
+        foreach (var input in Inputs())
+        {
+            var first = _simulator.Play(input);
+            if (first.Pending is not { Kind: DecisionKind.Dragon })
+                continue;
+
+            var run = new MatchRun(With(input, new DecisionAnswer(DecisionOption.Fight, DecisionOption.Trade)), interactive: false);
+            var events = run.Play().Result!.Events;
+            traded += events.OfType<TowerEvent>().Count(e => e.Side == TeamSide.Red && e.Text.Contains("takasta"));
+            var towerGold = events.OfType<TowerEvent>().Where(e => e.Side == TeamSide.Red).Sum(e => e.Lane == Lane.Bot ? 400.0 : 450.0);
+            Assert.Equal(towerGold, input.Red.Champions.Sum(c => run.Gold.Earned(c, GoldSource.Tower)), 6);
+        }
+
+        Assert.True(traded > 0);
     }
 
     private static MatchInput With(MatchInput input, params DecisionAnswer[] answers) =>
