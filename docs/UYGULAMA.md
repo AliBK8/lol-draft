@@ -164,7 +164,7 @@ Kalan: rejoin (ertelendi). Yedekleme (SQLite `.backup` cron'u) Docker adımında
 | Rol dışı ceza | `Engine/MatchEngine.OffRolePenalty` | Tablo motorda tek kaynak (`OffRole`, internal); istemciye hesaplanmış değer gider, kopya tablo yok. Yeni public tip eklenmedi (mimari listesi aynı). |
 | İstemci dosyaları | `Gateway/WebClient.cs` | `wwwroot`'tan statik dosya; yönlendirmeden ve rate limiter'dan **sonra** (her dosya isteği genel IP limitinden geçer), JWT'den önce. Önbellek: `index.html` no-cache, `/assets/*` (içerik hash'li) bir yıl `immutable`, diğerleri (portreler) bir gün. |
 | SPA yönlendirmesi | `WebClient.IsClientRoute` | Rota eşleşmediyse ve yol GET/HEAD, uzantısız, `/api` ve `/hubs` dışı ise `index.html`. Catch-all fallback **rotası** denendi, reddedildi: aday rota olarak 405'i bozuyordu (`GET /api/lobbies` 404 oluyordu). Beyaz liste korunur: listede olmayan `/api/...` 404 kalır, HTML dönmez; olmayan `app.js` da 404 (HTML'i script diye yüklemez). |
-| Şampiyon portreleri | `web/scripts/fetch-champion-icons.mjs` → `web/public/champions/{id}.png` | Data Dragon'dan bir kez (`npm run icons`), repoda (40 × ~30 KB). Kimlik ↔ Riot anahtarı ada göre eşlenir; eşleşmeyen varsa betik durur. Kaynak sürüm `SOURCE.txt`'de (şu an 16.22.1). Sayfa altında Riot'un fan projesi notu (`Layout.tsx`). Karar §1. |
+| Şampiyon portreleri | `web/scripts/fetch-champion-icons.mjs` → `web/public/champions/{id}.png` (§8.67'den beri `.webp`) | Data Dragon'dan bir kez (`npm run icons`), repoda (40 × ~30 KB). Kimlik ↔ Riot anahtarı ada göre eşlenir; eşleşmeyen varsa betik durur. Kaynak sürüm `SOURCE.txt`'de (şu an 16.22.1). Sayfa altında Riot'un fan projesi notu (`Layout.tsx`). Karar §1. |
 | İstemci yığını | `web/` | Vite 8 + React 19 + TypeScript 7, `react-router-dom`, `@microsoft/signalr` (5b). Stil düz CSS (`index.css`); Tailwind sonradan eklenebilir, mevcut stili bozmaz. Build satır içi script üretmez: CSP `script-src 'self'` değişmedi. |
 | Token | `web/src/session.ts` | Lobi koduna göre `sessionStorage`: yenilenen sekme aynı koltuğa döner, sekme kapanınca silinir (localStorage'da iki sekme aynı koltuğu açardı). 401/404'te silinir. Rejoin sonradan geldi (§8.24). |
 | Hata gösterimi | `web/src/api/http.ts` | Gövde `{error, message}` ise sunucunun Türkçe mesajı; gövdesizse (gateway 429) duruma göre Türkçe metin. |
@@ -960,3 +960,27 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Ölçüm:** DENGE.md, kapıda 1 ölü yeter (scale comp kurtarıyor %37,8 → %36,0, erken comp 35'ten önce bitiriyor %26,7 → %28,9, 15. dk 3.000-4.999 önde %66,1 → %67,0; planlar ve kararlar bantta).
 
 **Testler:** motor 253 (`SiegeTests` kapıdan Nexus'ta en az 1 ölü savunan; parmak izi yenilendi), Domain 159, Api 105, Gateway 51.
+
+### 8.66 Uygulama: statik dosyalara ayrı rate limit kovası
+
+**Kavram:** kullanıcı tünelde "ban / pick'te şampiyon resimleri geç geliyor" dedi. Draft ekranı açılışta ~170 portre ister; gateway'in global sınırı IP başına 10 sn'de 100 istek. 170 portrenin ~62'si 429 alıyordu (tarayıcı gibi aynı anda çeken ölçüm, tünel üzerinden). Statik dosya diskten ve durum tutmaz; API'nin sınırını yemesi yanlıştı. Artık statik dosyalar ayrı kovada (10 sn'de 1.000), API'nin 100'ü aynen. Örnek: oyuncu draft'ı açar, 170 portre statik kovadan 170 jeton harcar; hemen ardından lobi isteği API kovasındaki 100 jetonun tamamını bulur.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Kova | `RateLimiting/GatewayRateLimiting.cs` (`StaticTokens` 1.000, `ApiTokens` 100), `WebClient.IsStaticFile` | Statik = GET/HEAD, uzantılı, `/api` ve `/hubs` dışı (istemci yolu tanımının tersi). Bölüm anahtarı `static|<ip>`. Sınırsız değil: dosya isteğiyle gateway'i yormak yine kapalı. |
+| Tünelde yavaşlık | — | 429 gidince de 170 portre tünel üzerinden ~30 sn (headless Chrome, h2, hata yok). Docker ağı içinden aynı istekler 0,47 sn: darboğaz quick tunnel / ev bağlantısının yükleme hızı (~100 KB/s ölçüldü), kodumuz değil. Portreler tarayıcıda 1 gün önbellekte: sadece ilk draft yavaş. |
+
+**Testler:** Gateway 52 (yeni: 300 statik istek 429 almaz, ardından 100 API isteği geçer; düzeltme geri alınınca düşer). **Canlı:** tünelde 170 portre: önce 108 × 200 + 62 × 429, sonra 170 × 200.
+
+### 8.67 Uygulama: portreler WebP (kalite 95)
+
+**Kavram:** §8.66'dan sonra da tünelde draft portreleri ilk açılışta ~30 sn sürüyordu (170 × ~28 KB PNG). Portreler aynı boyutta (128×128) WebP kalite 95'e çevrildi: 4,6 MB → 1,1 MB. Kayıplı ama ortalama piksel farkı ~4 / 255; kullanıcı 3 kat büyütülmüş karşılaştırmayı (PNG / kalite 95 / kalite 90) gördü ve "netlik kesin kalmalı" şartıyla kalite 95'i seçti (kayıpsız WebP sadece %23 küçültüyordu).
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Üretim | `web/scripts/fetch-champion-icons.mjs` | Data Dragon PNG'si sharp ile `webp({ quality: 95, effort: 6 })` → `{id}.webp`. Mevcut 170 portre aynı ayarla çevrildi, PNG'ler silindi. Splash / hero zaten JPEG, dokunulmadı. |
+| Yollar | `ChampionIcon`, `EventLog`, `MapView`, `MatchReport`, `ScoreBand` | `/champions/{id}.webp`. Gateway `.webp`'yi `image/webp` olarak sunar (test). |
+
+**Ölçüm (tünel, headless Chrome, h2, 170 portre aynı anda):** ~30 sn → ~20 sn, hata yok. Süre boyutla orantılı düşmedi: quick tunnel istek başına da yavaş. Docker ağı içinden 0,47 sn. Kalıcı çözüm gerçek sunucu (§8.20); portreler tarayıcıda 1 gün önbellekte.
+
+**Testler:** web 76, tsc, lint, build; Gateway 52 (`WebClientTests` webp ile). **Canlı:** iki geliştirme rakibi tünel üzerinden bo1, maç kaydı ekranında kadro, harita ve log portreleri webp'den geliyor (headless Chrome).

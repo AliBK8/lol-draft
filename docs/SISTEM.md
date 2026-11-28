@@ -162,7 +162,7 @@ Kayıt yok ama her istek bir kimliğe bağlı.
 
 | Politika | Uygulandığı yer | Bölümleme | Limit |
 |---|---|---|---|
-| `global` | tüm rotalar | IP | token bucket, 10 sn'de 100 istek |
+| `global` | tüm rotalar | IP | token bucket, 10 sn'de 100 istek; statik dosyalar (GET, uzantılı, `/api` ve `/hubs` dışı) ayrı kovada, 10 sn'de 1.000 (§8.66: draft ekranı ~170 portre ister) |
 | `lobby-create` | `POST /api/lobbies` | IP | sabit pencere, dakikada 5 |
 | `lobby-join` | `POST /api/lobbies/{code}/join` | IP | dakikada 10 |
 | `replay` | `GET /api/matches/{id}` | IP | dakikada 60 |

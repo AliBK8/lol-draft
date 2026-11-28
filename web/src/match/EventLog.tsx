@@ -10,7 +10,7 @@ const OBJECTIVE_ICON = { dragon: 'dragon', elder: 'dragon_elder', herald: 'rifth
 /** Olayın ikonu: kill'de iki portre (öldüren ⚔ ölen), canavarlarda oyunun ikonu, diğerlerinde küçük işaret. */
 function EventIcon({ e, champions }: { e: MatchEvent; champions: Map<string, Champion> }) {
   const portrait = (id: string) => (
-    <img className="log-portrait" src={`/champions/${id}.png`} alt={champions.get(id)?.name ?? id} width={24} height={24} />
+    <img className="log-portrait" src={`/champions/${id}.webp`} alt={champions.get(id)?.name ?? id} width={24} height={24} />
   )
   const icon = (name: string, label: string) => <img className="log-icon" src={`/map/${name}.png`} alt={label} width={22} height={22} />
   switch (e.type) {

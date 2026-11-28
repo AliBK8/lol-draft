@@ -38,6 +38,14 @@ internal static class WebClient
         });
     }
 
+    // Statik dosya: GET/HEAD, uzantılı, /api ve /hubs dışı (wwwroot'tan: resim, js, css, font). Rate limiting'de ayrı
+    // kova (GatewayRateLimiting). Olmayan dosya da buraya sayılır (404, yine diskten ucuz).
+    public static bool IsStaticFile(HttpRequest request) =>
+        (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
+        && !request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        && !request.Path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase)
+        && Path.HasExtension(request.Path.Value);
+
     // İstemci yolu: GET/HEAD, uzantısız (olmayan app.js 404 kalır, HTML'i script diye yüklemez), /api ve /hubs dışı
     // (beyaz listede olmayan API yolu index.html ile "başarılı" görünmemeli; büyük/küçük harf fark etmez).
     private static bool IsClientRoute(HttpRequest request) =>

@@ -107,7 +107,7 @@ export function MapView({ state, events, placements, champions }: Props) {
           <clipPath id={`clip-${id}`}>
             <circle r="13" />
           </clipPath>
-          <image href={`/champions/${id}.png`} x="-13" y="-13" width="26" height="26" clipPath={`url(#clip-${id})`}>
+          <image href={`/champions/${id}.webp`} x="-13" y="-13" width="26" height="26" clipPath={`url(#clip-${id})`}>
             <title>{champions.get(id)?.name ?? id}</title>
           </image>
           <circle r="13" className={`map-ring ${side}`} />

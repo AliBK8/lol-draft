@@ -92,7 +92,7 @@ export function MatchReport({ replay, champions, you }: { replay: Replay; champi
               <ul className="report-list">
                 {report.carries.map((c) => (
                   <li key={`${c.side}${c.champion}`} className={c.side}>
-                    <img src={`/champions/${c.champion}.png`} alt="" width={32} height={32} />
+                    <img src={`/champions/${c.champion}.webp`} alt="" width={32} height={32} />
                     <span>{c.text}</span>
                   </li>
                 ))}
@@ -106,7 +106,7 @@ export function MatchReport({ replay, champions, you }: { replay: Replay; champi
               <ul className="report-list">
                 {report.offRoles.map((o) => (
                   <li key={`${o.side}${o.champion}`} className={o.side}>
-                    <img src={`/champions/${o.champion}.png`} alt="" width={32} height={32} />
+                    <img src={`/champions/${o.champion}.webp`} alt="" width={32} height={32} />
                     <span>
                       {o.text}
                       <span className="muted small">

@@ -16,19 +16,30 @@ internal static class GatewayRateLimiting
     public const string Replay = "replay";
     public const string HubConnect = "hub-connect";
 
+    // Global kovaların 10 sn'lik jetonu: API (ve istemci yolları) / statik dosyalar.
+    private const int ApiTokens = 100;
+    private const int StaticTokens = 1000;
+
     public static IServiceCollection AddGatewayRateLimiting(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
             // Global: her IP'ye token bucket, 100 jeton, 10 sn'de bir dolar. Her istek önce buradan geçer; patlama
             // (sayfa açılışı, birkaç hızlı istek) serbest, sürekli yüksek hız değil.
+            // Statik dosyalar (resim, js, font) ayrı kovada, 1.000 jeton: draft ekranı açılışta ~170 portre ister, aynı
+            // kovada 100'ü aşıp 429 alıyordu (resimler geç geliyordu, 2026-11-28). Statik dosya diskten, durum tutmaz;
+            // ayrı kova API'nin 100'lük sınırını yemez, yine de sınırsız değil.
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                RateLimitPartition.GetTokenBucketLimiter(ClientIp(context), _ => new TokenBucketRateLimiterOptions
+            {
+                var tokens = WebClient.IsStaticFile(context.Request) ? StaticTokens : ApiTokens;
+                var key = tokens == StaticTokens ? "static|" + ClientIp(context) : ClientIp(context);
+                return RateLimitPartition.GetTokenBucketLimiter(key, _ => new TokenBucketRateLimiterOptions
                 {
-                    TokenLimit = 100,
-                    TokensPerPeriod = 100,
+                    TokenLimit = tokens,
+                    TokensPerPeriod = tokens,
                     ReplenishmentPeriod = TimeSpan.FromSeconds(10),
                     QueueLimit = 0,
-                }));
+                });
+            });
 
             // Lobi oluşturma: dakikada 5. Her lobi sunucuda durum tutar; sınırsız olsa bellek doldurulabilir.
             options.AddPolicy(LobbyCreate, context => FixedWindow(context, permits: 5));

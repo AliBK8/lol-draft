@@ -100,7 +100,7 @@ export function TeamRoster({ lines, side, champions }: { lines: ChampionLine[]; 
       {lines.map((c) => (
         <li key={c.id} className={c.respawnIn !== null ? 'dead' : ''}>
           <span className="roster-portrait">
-            <img src={`/champions/${c.id}.png`} alt="" width={40} height={40} />
+            <img src={`/champions/${c.id}.webp`} alt="" width={40} height={40} />
             {c.respawnIn !== null && <span className="respawn">{c.respawnIn}</span>}
           </span>
           <span className="roster-info">

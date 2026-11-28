@@ -1,4 +1,4 @@
-// Şampiyon portrelerini Riot Data Dragon'dan bir kez indirir: web/public/champions/{id}.png (DESIGN.md §8.17).
+// Şampiyon portrelerini Riot Data Dragon'dan bir kez indirir: web/public/champions/{id}.webp (DESIGN.md §8.17).
 // Kendi sunucumuzdan sunulur: oyuncunun tarayıcısı Riot'a istek atmaz, CSP değişmez, sürüm sabit kalır.
 // Çalıştırma: npm run icons  (şampiyon listesi değişince; sonuç repoya girer). Yama sabitlemek için:
 // npm run icons -- 16.22.1 (verilmezse en son yama; mevcut dosyaları yeni yamaya taşımadan ekleme yapmak için).
@@ -89,7 +89,10 @@ for (const champion of champions) {
   const key = keyOf(champion)
   const response = await fetchRetry(`${DDRAGON}/cdn/${version}/img/champion/${key}.png`)
   if (!response.ok) throw new Error(`${champion.id} (${key}): ${response.status}`)
-  await writeFile(join(out, `${champion.id}.png`), Buffer.from(await response.arrayBuffer()))
+  // Portre WebP kalite 95 (§8.67): boyut aynı (Data Dragon'un 128×128'i), 170 portre PNG 4,6 MB → 1,1 MB; ortalama
+  // piksel farkı ~4 / 255, gözle ayırt edilmiyor (kullanıcı karşılaştırmayı gördü, kalite 95'i seçti).
+  const portrait = await sharp(Buffer.from(await response.arrayBuffer())).webp({ quality: 95, effort: 6 }).toBuffer()
+  await writeFile(join(out, `${champion.id}.webp`), portrait)
   const splash = await fetchRetry(splashUrl(key))
   if (!splash.ok) throw new Error(`${champion.id} (${key}) splash: ${splash.status}`)
   // Kart en fazla ~240×76 (2x ekranda 480 genişlik): 640×360 yeter. Tam boy 170 tane 18 MB, küçülmüş ~5-7 MB.
