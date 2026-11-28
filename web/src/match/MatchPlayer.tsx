@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Champion, Seat, Side } from '../api/types'
 import { AnnounceBanner } from './AnnounceBanner'
 import { EventLog } from './EventLog'
@@ -10,14 +10,24 @@ import { scoreboard } from './scoreboard'
 import type { SeriesHeader } from '../live/seriesHeader'
 import { ScoreBand, TeamRoster } from './ScoreBand'
 import { Scrubber } from './Scrubber'
-import { endTime, GAME_SECONDS_PER_SECOND, roster, stateAt } from './timeline'
-import type { MatchEvent, Replay } from './types'
+import { endTime, GAME_SECONDS_PER_SECOND, roster, stateAt, type MatchState } from './timeline'
+import type { LiveReplay, MatchEvent, Replay } from './types'
 
 /** Haritanın altındaki şeritte görünen son olay sayısı (§8.39). */
 const TICKER_SIZE = 3
 
+/**
+ * Karar anında durma (DESIGN.md §4.10 ②): oynatma t'de durur, oraya varınca render'ın çizdiği panel haritanın üstünde.
+ * Maç sürerken belge karar anına kadardır (LiveReplay); kararlar verilince yeni belge gelir, oynatma kaldığı yerden sürer.
+ */
+export interface Hold {
+  t: number
+  render: (state: MatchState) => ReactNode
+}
+
 interface Props {
-  replay: Replay
+  /** Bitmiş maç ya da (karar beklerken) karar anına kadarki kısmı. */
+  replay: Replay | LiveReplay
   champions: Map<string, Champion>
   /** Oyuncunun koltuğu (lobide); paylaşım sayfasında yok. */
   you?: Seat
@@ -27,24 +37,30 @@ interface Props {
   header?: SeriesHeader
   /** Lobide oynatıcıyı kapatır (zaman çizelgesinin sağında). */
   onClose?: () => void
+  /** Maç bir karar anında bekliyor: oynatma orada durur. */
+  hold?: Hold
 }
 
 // Maç oynatıcısı (DESIGN.md §7, §8.19): tek değişken oyun saati T; her karede T ilerler, ekran stateAt(T)'den çizilir.
 // Duraklat / hız / sona atla yok (kullanıcı, 2026-11-24): maç hep 1x akar, bitince durur; zaman çizelgesinden
 // geri sarılınca kendiliğinden yeniden akar. Atlamak isteyen çizelgeyi kullanır.
-export function MatchPlayer({ replay, champions, you, onFinished, header, onClose }: Props) {
-  const end = useMemo(() => endTime(replay), [replay])
+export function MatchPlayer({ replay, champions, you, onFinished, header, onClose, hold }: Props) {
+  // Karar bekliyorsa oynatmanın sonu karar anı; maç bitmiş sayılmaz (karne yok, skor açılmaz).
+  const holdT = hold?.t
+  const end = useMemo(() => holdT ?? endTime(replay), [replay, holdT])
   const players = useMemo(() => roster(replay), [replay])
   const [t, setT] = useState(0)
   const [showMath, setShowMath] = useState(false)
   const finishedRef = useRef(false)
 
   const state = useMemo(() => stateAt(replay, t), [replay, t])
+  const finished = holdT === undefined && state.finished
+  const atEnd = t >= end
 
-  // Oynatma döngüsü: gerçek geçen süre × 20 oyun sn; maç bitmediyse döner. Sekme arkadayken tarayıcı kareyi
-  // durdurur; dönünce büyük sıçrama olmasın diye kare başına en fazla 0,1 sn sayılır.
+  // Oynatma döngüsü: gerçek geçen süre × 20 oyun sn; sona (ya da karar anına) varmadıysa döner. Sekme arkadayken
+  // tarayıcı kareyi durdurur; dönünce büyük sıçrama olmasın diye kare başına en fazla 0,1 sn sayılır.
   useEffect(() => {
-    if (state.finished) return
+    if (atEnd) return
     let last: number | null = null
     let frame = requestAnimationFrame(function tick(now) {
       const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000)
@@ -53,14 +69,14 @@ export function MatchPlayer({ replay, champions, you, onFinished, header, onClos
       frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
-  }, [state.finished, end])
+  }, [atEnd, end])
 
   useEffect(() => {
-    if (state.finished && !finishedRef.current) {
+    if (finished && !finishedRef.current) {
       finishedRef.current = true
       onFinished?.()
     }
-  }, [state.finished, onFinished])
+  }, [finished, onFinished])
 
   // Güzergâhlar maç başına bir kez (movement.ts: hedeflere yürüyüş); her karede sadece T'nin noktası okunur.
   const tracks = useMemo(() => buildTracks(replay), [replay])
@@ -97,6 +113,7 @@ export function MatchPlayer({ replay, champions, you, onFinished, header, onClos
         <div className="map-stage">
           <MapView state={state} events={replay.events} placements={placements} champions={champions} />
           {announcement && <AnnounceBanner key={announcement.index} announcement={announcement} />}
+          {hold && atEnd && hold.render(state)}
         </div>
         <TeamRoster lines={board.champions.filter((c) => c.side === 'red')} side="red" champions={champions} />
         <div className="ticker" aria-live="polite">
@@ -113,7 +130,7 @@ export function MatchPlayer({ replay, champions, you, onFinished, header, onClos
         )}
       </div>
 
-      {state.finished && <MatchReport replay={replay} champions={champions} you={you} />}
+      {finished && 'report' in replay && <MatchReport replay={replay} champions={champions} you={you} />}
 
       <section className="full-log" aria-label="Maçın tüm olayları">
         <label className="check small">

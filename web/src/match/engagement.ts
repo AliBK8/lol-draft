@@ -77,6 +77,8 @@ export function engagement(
         }
         break
       case 'objective':
+        // Rakipsiz alınan objektifte (ejder kararında rakip takasa gitti, §4.10 ②) çukurda sadece alan takım var.
+        if (e.contested === false && e.side !== side) break
         if (t >= e.t - 22 && t <= e.t + 5) return { kind: 'fight', t: e.t, center: PIT[e.objective] }
         break
       case 'siege':

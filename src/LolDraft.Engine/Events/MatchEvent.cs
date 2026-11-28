@@ -12,8 +12,22 @@ public enum Objective
     FinalFight,
 }
 
-/// <param name="Probability">Kazananın bu savaşı kazanma ihtimali (0.1-0.9).</param>
-public sealed record ObjectiveEvent(double T, string Text, Objective Objective, TeamSide Side, double Probability)
+/// <param name="Probability">Kazananın bu savaşı kazanma ihtimali (0.1-0.9); rakipsiz alındıysa 1.</param>
+/// <param name="Contested">
+/// Savaşla mı alındı. Ejder kararında (DESIGN.md §4.10 ②) rakip takasa gittiyse false: çukurda sadece alan takım var.
+/// </param>
+public sealed record ObjectiveEvent(
+    double T, string Text, Objective Objective, TeamSide Side, double Probability, bool Contested = true)
+    : MatchEvent(T, Text);
+
+/// <summary>
+/// Maç içi karar anı (DESIGN.md §4.10 ②): iki takımın seçimi, karar anında. Sonucu <see cref="DecisionPoint.FightT"/>'de
+/// (savaş, rakipsiz objektif + takas kulesi ya da iki taraf da bırakınca güvenli farm). Replay'de kararlar açık görünür.
+/// </summary>
+/// <param name="Index">Kararın sırası (0'dan).</param>
+/// <param name="Objective">Objektif kararıysa objektif; geç oyun kararında boş.</param>
+public sealed record DecisionEvent(
+    double T, string Text, int Index, DecisionKind Kind, Objective? Objective, DecisionOption Blue, DecisionOption Red)
     : MatchEvent(T, Text);
 
 /// <param name="Side">Kill'i alan takım.</param>

@@ -48,6 +48,9 @@ internal sealed partial class MatchRun
     private readonly Lane?[][] _posts = [StandardPosts, StandardPosts];
     private readonly int[] _nextLayoutMinute = [LayoutMinMinute, LayoutMinMinute];
 
+    // Ejder kararında takasa giden takım (MatchRun.Decisions.cs) objektif dakikasına kadar yerini korur.
+    private readonly int[] _layoutHoldUntil = [0, 0];
+
     private IRandomSource LayoutRng => _random[RandomStream.Layout];
 
     private void ScheduleLayout(int minute)
@@ -60,6 +63,8 @@ internal sealed partial class MatchRun
         var afterFight = _objectiveAt.ContainsKey(minute - 1) || _lastSiegeMinute == minute - 1;
         foreach (var side in (TeamSide[])[TeamSide.Blue, TeamSide.Red])
         {
+            if (minute <= _layoutHoldUntil[(int)side])
+                continue;
             if (afterFight || minute >= _nextLayoutMinute[(int)side])
                 At(t, () => ChooseLayout(side, minute, t));
         }

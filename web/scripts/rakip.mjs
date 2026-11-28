@@ -94,6 +94,20 @@ async function decide(state) {
   const side = state.blueTeam === seat ? 'blue' : 'red'
   const draft = state.draft
 
+  // Maç oynanıyor (DESIGN.md §4.10 ②): karar anında yazı-tura (ejder: savaş / takas, geç oyun: split / grup); maç
+  // sürerken başka hamle yok.
+  if (state.live) {
+    const decision = state.live.decision
+    const chosen = decision && (side === 'blue' ? decision.blueChosen : decision.redChosen)
+    if (decision && !chosen) {
+      const options = decision.kind === 'lateGame' ? ['split', 'group'] : ['fight', 'trade']
+      const option = options[Math.floor(Math.random() * 2)]
+      await act(`${game}:decision:${decision.index}`, 'Decide', option)
+      log(`maç ${game}: karar ${decision.index + 1} (${decision.kind}) → ${option}`)
+    }
+    return
+  }
+
   if (!draft) {
     if (!state.ready.includes(seat)) await act(`${game}:ready`, 'Ready')
     return
@@ -138,11 +152,13 @@ async function decide(state) {
 connection.on('LobbyUpdated', (state) => {
   if (latest && state.revision <= latest.revision) return // eski durum (§8.12)
   if (!latest || latest.draft?.phase !== state.draft?.phase) {
-    log(state.draft ? `maç ${state.gameNumber}: ${state.draft.phase}` : state.isFull ? 'lobide' : 'rakip bekleniyor')
+    log(state.draft ? `maç ${state.gameNumber}: ${state.draft.phase}` : state.live ? `maç ${state.gameNumber}: oynanıyor` : state.isFull ? 'lobide' : 'rakip bekleniyor')
   }
   latest = state
   void decide(state)
 })
+// Karar anına kadarki belge (§4.10 ②): bot izlemez, kararı lobi durumundan verir.
+connection.on('MatchProgress', () => {})
 connection.on('MatchReady', (match) => log(`maç ${match.gameNumber} oynandı → ${gateway.replace(/:\d+$/, ':5173')}/m/${match.id}`))
 connection.on('LobbyClosed', () => {
   log('lobi kapandı')

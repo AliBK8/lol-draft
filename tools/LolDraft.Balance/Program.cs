@@ -39,6 +39,23 @@ if (options.Plans)
     return;
 }
 
+if (options.Decisions)
+{
+    // Karar ölçümü: seçim zarları draft dizisinden ayrı üreteçte (aynı --seed aynı draft'lar ve aynı seçimler).
+    var choiceRandom = new Random(options.Seed + 2);
+    var decisions = new DecisionStats();
+    for (var i = 0; i < options.Drafts; i++)
+    {
+        var (a, b) = drafter.NextPair();
+        var seed = drafter.NextSeed();
+        decisions.Play(simulator, new MatchInput(a, b, seed), choiceRandom);
+        decisions.Play(simulator, new MatchInput(b, a, seed), choiceRandom);
+    }
+
+    decisions.Print(Console.Out);
+    return;
+}
+
 for (var i = 0; i < options.Drafts; i++)
 {
     var (a, b) = drafter.NextPair();

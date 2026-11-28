@@ -10,4 +10,7 @@ namespace LolDraft.Api.Matches;
 internal static class ReplayPayload
 {
     public static JsonElement Of(MatchRecord match) => JsonSerializer.Deserialize<JsonElement>(match.Replay.Json.Span);
+
+    /// <summary>MatchProgress'in gövdesi: oynanan maçın karar anına kadarki belgesi (DESIGN.md §4.10 ②).</summary>
+    public static JsonElement Of(LiveReplay progress) => JsonSerializer.Deserialize<JsonElement>(progress.Json.Span);
 }

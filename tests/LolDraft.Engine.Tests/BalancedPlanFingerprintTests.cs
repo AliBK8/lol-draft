@@ -9,14 +9,15 @@ namespace LolDraft.Engine.Tests;
 /// önceki motorla bit bit aynı. Parmak izi plan kodundan önce alındı (2026-11-24, b49a6ac). Bu test kırılırsa ya Dengeli
 /// bir şeyi değiştirdi (hata) ya da motor bilerek değişti (o zaman parmak izi yenilenir ve denge yeniden ölçülür).
 /// Yenilemeler: 2026-11-27 alt sistem başına zar akışları (DESIGN.md §4.1; davranış aynı, zarlar başka akıştan);
-/// 2026-11-27 harita düzeni (§4.11, motor bilerek değişti); 2026-11-27 kule baskısı (§4.11 C); 2026-11-27 konumlu yakalanma + arkadan kapatma (§4.11 D).
+/// 2026-11-27 harita düzeni (§4.11, motor bilerek değişti); 2026-11-27 kule baskısı (§4.11 C); 2026-11-27 konumlu yakalanma + arkadan kapatma (§4.11 D); 2026-11-28 yardım geç gelir (§8.51); 2026-11-28 ejder kararı olayı (§4.10 ②: Savaş × Savaş eski kural, denge raporu bayt bayt aynı);
+/// 2026-11-28 mini savaş ve geç oyun kararı (F3, §8.53: motor bilerek değişti).
 /// </summary>
 public sealed class BalancedPlanFingerprintTests
 {
     private const int MatchCount = 100;
 
     // Match, Even, Stomp, Split × 100 seed: olaylar (tip, saniye, metin), sonuç ve dakika kareleri.
-    private const string Expected = "F987A24936DCC8A29A48DFB0963199FF00A21FA9E0097E1C319BDCE3FA262FAD";
+    private const string Expected = "B6523DDA353A23ACAE2FF94E78CD36515EEFF239B47AF95E68385D488113614B";
 
     [Fact]
     public void Dengeli_x_Dengeli_plansiz_motorla_bit_bit_ayni()

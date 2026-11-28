@@ -4,10 +4,11 @@ using LolDraft.Domain;
 namespace LolDraft.Application.Lobbies;
 
 /// <summary>
-/// Oyuncunun lobideki hamleleri (hub'dan gelir): hazır, ban, pick, swap, kilitle, plan.
+/// Oyuncunun lobideki hamleleri (hub'dan gelir): hazır, ban, pick, swap, kilitle, plan, karar.
 /// Her hamle lobinin kilidi altında koşar ve başarılıysa yeni durumu aynı kilidin altında üretir;
 /// böylece yayınlanan görüntü tam olarak bu hamleden sonraki durumdur (araya başka hamle giremez).
-/// Hamle draft'ı bitirdiyse (ikinci kilit) maç da aynı kilidin altında oynanır (<see cref="PlayMatch"/>).
+/// Hamle draft'ı bitirdiyse (ikinci plan) ya da karar anını kapattıysa (ikinci seçim) maç aynı kilidin altında
+/// ilerler (<see cref="PlayMatch"/>).
 /// </summary>
 public sealed class LobbyCommands(
     ILobbyRepository lobbies, IClock clock, PlayMatch playMatch, IMatchRepository matches, PlanAdvisor plans)
@@ -33,6 +34,19 @@ public sealed class LobbyCommands(
     /// <summary>Oyun planı (DESIGN.md §4.10). İkinci plan draft'ı bitirir: maç aynı kilidin altında oynanır.</summary>
     public Task<Result<LobbyUpdate>> ChoosePlan(GuestIdentity who, ActionId action, MatchPlan plan, CancellationToken ct) =>
         Run(who, (lobby, now) => lobby.ChoosePlan(who.Player, action, plan, now), ct);
+
+    /// <summary>Karar anında seçim (DESIGN.md §4.10 ②). İkinci seçim kararı kapatır: maç aynı kilidin altında sürer.</summary>
+    public Task<Result<LobbyUpdate>> Decide(GuestIdentity who, ActionId action, MatchDecisionOption option, CancellationToken ct) =>
+        Run(who, (lobby, now) => lobby.Decide(who.Player, action, option, now), ct);
+
+    /// <summary>
+    /// Oynanan maç kararda bekliyorsa karar anına kadarki belge (yeniden bağlanan oyuncuya; hub gönderir). Durum
+    /// değişmez.
+    /// </summary>
+    public Task<Result<LiveReplay?>> CurrentMatch(GuestIdentity who, CancellationToken ct) =>
+        lobbies.Execute(who.Lobby, lobby => lobby.SeatOf(who.Player) != who.Seat
+            ? Result<LiveReplay?>.Fail(LobbyErrors.NotInLobby)
+            : Result<LiveReplay?>.Ok(playMatch.Current(lobby)), ct);
 
     /// <summary>
     /// Ön izleme (§8.32): kilit altında okunur (aynı anda gelen hamleyle çelişmesin), durum değişmez;
@@ -65,9 +79,9 @@ public sealed class LobbyCommands(
             if (result.IsFailure)
                 return Result<LobbyUpdate>.Fail(result.Error!);
 
-            // Görüntü maçtan sonra üretilir: skor ve oynanan maç listesi yayına girsin.
-            var match = playMatch.PlayIfDrafted(lobby, now);
-            return Result<LobbyUpdate>.Ok(new LobbyUpdate(LobbyView.Of(lobby, now, plans), match));
+            // Görüntü maçtan sonra üretilir: skor, oynanan maç listesi ve açılan karar yayına girsin.
+            var step = playMatch.Advance(lobby, now);
+            return Result<LobbyUpdate>.Ok(new LobbyUpdate(LobbyView.Of(lobby, now, plans), step?.Finished, step?.Progress));
         }, ct);
 
         // Kayıt kilidin dışında (depo async); yayından önce: link yayınlandığında maç okunabilir olsun.

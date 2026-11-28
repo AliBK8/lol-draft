@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Champion, Game, LobbyState, Seat, Side } from '../api/types'
+import type { Champion, LobbyState, Seat, Side } from '../api/types'
 import { Countdown } from '../components/Countdown'
 import type { SeriesHeader } from '../live/seriesHeader'
 import { useChampions } from '../live/champions'
 import { mySide } from '../live/draft'
 import { loadRevealed, saveRevealed, visibleScore } from '../live/reveal'
 import { WINS_TO_TAKE } from '../live/series'
-import { useLobbyConnection } from '../live/useLobbyConnection'
-import { MatchPlayer } from '../match/MatchPlayer'
-import type { Replay } from '../match/types'
+import { useLobbyConnection, type ActionResult } from '../live/useLobbyConnection'
+import { DecisionPanel } from '../match/DecisionPanel'
+import { MatchPlayer, type Hold } from '../match/MatchPlayer'
+import { roster } from '../match/timeline'
+import type { LiveReplay, Replay } from '../match/types'
 import { useReplay } from '../match/useReplay'
 import { clearRejoinToken, clearSession, type Session } from '../session'
 import { DraftBoard } from './DraftBoard'
@@ -20,7 +22,7 @@ const FORFEIT_MS = 2 * 60_000 // Domain/Lobby.ForfeitAfter
 
 // Canlı lobi (DESIGN.md §8.18): hub'dan gelen durum neyse o çizilir. Draft varsa draft/swap, yoksa seri paneli.
 export function LobbyScreen({ code, session }: { code: string; session: Session }) {
-  const { lobby, status, closed, offsetMs, matches, act, opponentPreview, preview } = useLobbyConnection(session.token)
+  const { lobby, status, closed, offsetMs, matches, live, act, opponentPreview, preview } = useLobbyConnection(session.token)
   const champions = useChampions()
   const [revealed, setRevealed] = useState(() => loadRevealed(code))
   // Elle açılan eski maç (izlenmiş olanlar); izlenmemiş maç varsa o kendiliğinden açılır.
@@ -66,7 +68,9 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
   // Ban/pick ve maç ekranında ayrı seri bandı yok: adlar, seri skoru ve bağlantı o ekranın kendi bandında (§8.37).
   // Plan fazı da kendi tabelasında (§8.43). Swap fazında kendi bandı yok; seri bandı ince hâliyle kalır.
   const banPick = draft !== null && draft.phase !== 'swap' && draft.phase !== 'plan' && draft.phase !== 'completed'
-  const ownBand = banPick || draft?.phase === 'plan' || viewing !== null
+  // Oynanmakta olan maç (§4.10 ②): karar anına kadarki belge (MatchProgress) bu maçınsa oynatılır.
+  const liveTape = lobby.live && live?.gameNumber === lobby.live.gameNumber ? live : null
+  const ownBand = banPick || draft?.phase === 'plan' || viewing !== null || lobby.live !== null
 
   return (
     <section className="lobby">
@@ -111,10 +115,25 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
           act={act}
         />
       )}
-      {viewing !== null && (
+      {/* Canlı ve oynanmış maç aynı yerde, aynı anahtarla (maç numarası): maç bitince oynatıcı kaldığı yerden tam
+          belgeyle sürer (yeniden başlamaz). */}
+      {lobby.live ? (
         <GameViewer
-          key={lobby.games[viewing].match}
-          game={lobby.games[viewing]}
+          key={`game-${lobby.live.gameNumber}`}
+          number={lobby.live.gameNumber}
+          matchId={null}
+          live={liveTape}
+          hold={liveTape ? holdFor(liveTape, lobby.live, mySideIn(lobby, session.seat), offsetMs, act) : undefined}
+          champions={champions}
+          you={session.seat}
+          header={seriesHeader(lobby, lobby.blueTeam, score, offsetMs)}
+          onFinished={() => {}}
+        />
+      ) : viewing !== null && (
+        <GameViewer
+          key={`game-${lobby.games[viewing].number}`}
+          number={lobby.games[viewing].number}
+          matchId={lobby.games[viewing].match}
           known={matches.find((m) => m.id === lobby.games[viewing].match)}
           champions={champions}
           you={session.seat}
@@ -380,27 +399,75 @@ function SeriesPanel(props: {
   )
 }
 
-// Oynanmış maçın oynatıcısı: belge MatchReady'den (elde) ya da GET'ten.
+// Maçın oynatıcısı: oynanmış maçın belgesi MatchReady'den (elde) ya da GET'ten; oynanmakta olan maçta karar anına kadarki
+// belge (MatchProgress) ve karar anında durma.
 function GameViewer(props: {
-  game: Game
-  known: Replay | undefined
+  number: number
+  matchId: string | null
+  known?: Replay
+  live?: LiveReplay | null
+  hold?: Hold
   champions: Map<string, Champion>
   you: Seat
   header: SeriesHeader
   onFinished: () => void
   onClose?: () => void
 }) {
-  const { game, known, champions, you, onFinished, onClose, header } = props
-  const { replay, error } = useReplay(game.match, known)
+  const { number, matchId, known, live, hold, champions, you, onFinished, onClose, header } = props
+  const { replay, error } = useReplay(matchId, known)
+  const tape = replay ?? live ?? null
   // Kart ve başlık satırı yok: harita ekrana sığsın diye oynatıcı sayfanın tamamını kullanır. Seri bilgisi
   // (adlar, seri skoru, bağlantı) oynatıcının skor bandında (§8.37).
   return (
-    <div className="viewer" aria-label={`Maç ${game.number}`}>
+    <div className="viewer" aria-label={`Maç ${number}`}>
       {error && <p className="error">{error}</p>}
-      {!replay && !error && <p className="muted">Maç yükleniyor…</p>}
-      {replay && (
-        <MatchPlayer replay={replay} champions={champions} you={you} onFinished={onFinished} header={header} onClose={onClose} />
+      {!tape && !error && <p className="muted">Maç yükleniyor…</p>}
+      {tape && (
+        <MatchPlayer
+          replay={tape}
+          champions={champions}
+          you={you}
+          onFinished={onFinished}
+          header={header}
+          onClose={onClose}
+          hold={replay ? undefined : hold}
+        />
       )}
     </div>
   )
+}
+
+// Bu maçta oyuncunun rengi (oynanan maçta lobinin mavisi bu maçın mavisi).
+function mySideIn(lobby: LobbyState, seat: Seat): Side {
+  return lobby.blueTeam === seat ? 'blue' : 'red'
+}
+
+// Karar anında durma: oynatma karar anında durur; sunucu bu kararı soruyorsa panel açılır. Sunucu kararı kapatıp
+// yenisini sorana kadar (ya da maç bitene kadar) oynatma yine karar anında bekler.
+function holdFor(
+  tape: LiveReplay,
+  live: NonNullable<LobbyState['live']>,
+  you: Side,
+  offsetMs: number,
+  act: (method: 'Decide', option: string) => Promise<ActionResult>,
+): Hold {
+  const prompt = tape.decision
+  const status = live.decision?.index === prompt.index ? live.decision : null
+  const sides = new Map([...roster(tape)].map(([id, c]) => [id, c.side]))
+  return {
+    t: prompt.t,
+    render: (state) =>
+      status && (
+        <DecisionPanel
+          key={prompt.index}
+          prompt={prompt}
+          status={status}
+          state={state}
+          sides={sides}
+          you={you}
+          offsetMs={offsetMs}
+          choose={(option) => act('Decide', option)}
+        />
+      ),
+  }
 }

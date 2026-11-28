@@ -13,7 +13,7 @@ import { BASE, WALK_SPEED, type Point } from './geometry'
 import { pathLength, route, settle } from './nav'
 import { placement, type PlacementKind } from './positions'
 import { endTime, roster, stateAt, type MatchState } from './timeline'
-import type { Replay } from './types'
+import type { Tape } from './types'
 
 /** Haritada çizilen an: nokta ve ölü mü. */
 export interface Pose {
@@ -85,7 +85,7 @@ function truncate(l: Leg, t: number): Leg {
 }
 
 /** Hedeflerin durak listesi: her saniyenin hedefi, aynı hedef sürdükçe aynı durak. */
-function stationsOf(replay: Replay, states: readonly MatchState[], id: string, side: Side, role: Parameters<typeof placement>[4], slot: number): Station[] {
+function stationsOf(replay: Tape, states: readonly MatchState[], id: string, side: Side, role: Parameters<typeof placement>[4], slot: number): Station[] {
   const list: Station[] = []
   states.forEach((state) => {
     const p = placement(replay.events, state, id, side, role, slot)
@@ -157,7 +157,7 @@ function buildTrack(stations: readonly Station[], start: Point, phase: number): 
 }
 
 /** Maçın tüm güzergâhları (maç başına bir kez; ~10 şampiyon × ~35 dk). */
-export function buildTracks(replay: Replay): Map<string, Track> {
+export function buildTracks(replay: Tape): Map<string, Track> {
   const states: MatchState[] = []
   for (let t = 0; t <= endTime(replay); t += STEP) states.push(stateAt(replay, t))
   const tracks = new Map<string, Track>()

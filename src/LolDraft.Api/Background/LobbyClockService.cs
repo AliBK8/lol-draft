@@ -28,11 +28,18 @@ internal sealed class LobbyClockService(
             {
                 var report = await advanceLobbies.Handle(stoppingToken);
 
-                // Swap süresi dolup biten draft'ların maçları: skoru taşıyan LobbyUpdated'dan önce (DraftHub.Publish sırası).
+                // Süresi dolup biten draft'ların ya da kararların maçları: skoru taşıyan LobbyUpdated'dan önce
+                // (DraftHub.Publish sırası).
                 foreach (var match in report.Played)
                 {
                     await hub.Clients.Group(DraftHub.Group(match.Lobby))
                         .SendAsync(DraftHub.MatchReady, ReplayPayload.Of(match), stoppingToken);
+                }
+
+                foreach (var (lobby, progress) in report.Progressed)
+                {
+                    await hub.Clients.Group(DraftHub.Group(lobby))
+                        .SendAsync(DraftHub.MatchProgress, ReplayPayload.Of(progress), stoppingToken);
                 }
 
                 foreach (var view in report.Changed)

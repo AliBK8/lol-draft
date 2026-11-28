@@ -105,7 +105,24 @@ export interface LobbyState {
   seats: SeatState[]
   draft: DraftState | null
   games: Game[]
+  /** Oynanmakta olan maç (DESIGN.md §4.10 ②); maç yoksa null. Maç sürerken draft null. */
+  live: LiveState | null
   serverNow: string
+}
+
+/** Oynanan maç: karar bekliyorsa kararın durumu (hangi seçenek seçildiği gizli, sadece kim seçti). */
+export interface LiveState {
+  gameNumber: number
+  decision: {
+    index: number
+    kind: 'dragon' | 'lateGame'
+    /** Oynatmanın durduğu oyun saniyesi. */
+    t: number
+    /** Seçimin son anı (sunucu saati); kalan = deadline − serverNow. */
+    deadline: string
+    blueChosen: boolean
+    redChosen: boolean
+  } | null
 }
 
 export interface LobbyResponse {

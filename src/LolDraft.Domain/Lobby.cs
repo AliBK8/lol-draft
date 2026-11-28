@@ -257,6 +257,33 @@ public sealed class Lobby
         OnDraft(player, action, now, (draft, side) => draft.ChoosePlan(side, plan, now));
 
     /// <summary>
+    /// Draft'ı biten maç karar anlarıyla oynanmaya başlar (DESIGN.md §4.10 ②). Simülasyonu dışarısı yapar; Domain sadece
+    /// seed'i, cevaplanmış kararları ve bekleyen kararı tutar.
+    /// </summary>
+    public Result StartMatch(uint seed, Instant now)
+    {
+        var started = Series.StartLive(seed);
+        return Changed(started.IsSuccess ? Result.Ok() : Result.Fail(started.Error!), now);
+    }
+
+    /// <summary>Oynanan maç bir karar anına geldi: iki takım seçene (ya da süre dolana) kadar bekler.</summary>
+    public Result AskDecision(PendingDecision decision, Instant now)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        return Changed(Series.Live is { } live ? live.Ask(decision) : Result.Fail(DecisionErrors.NoDecision), now);
+    }
+
+    /// <summary>Oyuncunun karar anındaki seçimi (gizli; rakip sadece "seçti"yi görür). Renk koltuktan.</summary>
+    public Result Decide(PlayerId player, ActionId action, MatchDecisionOption option, Instant now) =>
+        Once(player, action, now, seat => Series.Live?.Pending is { } pending
+            ? pending.Choose(Series.SideOf(seat), option, now)
+            : Result.Fail(DecisionErrors.NoDecision));
+
+    /// <summary>İki takım da seçti (ya da süre doldu): cevap kesinleşir, maç kaldığı yerden yeniden simüle edilir.</summary>
+    public Result CommitDecision(Instant now) =>
+        Changed(Series.Live is { } live ? live.Commit() : Result.Fail(DecisionErrors.NoDecision), now);
+
+    /// <summary>
     /// Draft'ı biten maçın sonucunu seriye yazar (DESIGN.md §8.3: dışarıdan tek kapı). Simülasyonu dışarısı yapar
     /// (Domain motoru bilmez): draft bitince Application maçı oynatır, kazanan rengi ve maçın kimliğini buraya verir.
     /// Seri skoru takıma çevirir, renkleri değiştirir, fearless kilitlerini günceller; sonraki maç için yeniden "hazır" denir.
@@ -278,7 +305,8 @@ public sealed class Lobby
     /// <item>Kapanış: kimse bağlı değilse son çıkıştan 5 dk sonra; ya da 30 dk hiç hareket yoksa.</item>
     /// <item>Hükmen galibiyet: seri başladıktan sonra bir oyuncu 2 dk kesintisiz yoksa ve rakibi bağlıysa.
     /// İkisi birden yoksa kimse kazanmaz; lobi 1. maddeyle kapanır.</item>
-    /// <item>Zaman aşımı: draft adımının süresi dolduysa boş ban / rastgele pick / swap biter / plan fazı biter.</item>
+    /// <item>Zaman aşımı: draft adımının süresi dolduysa boş ban / rastgele pick / swap biter / plan fazı biter; karar
+    /// anının süresi dolduysa seçmeyen planının varsayılanını oynar (maçı Application yeniden simüle eder).</item>
     /// </list>
     /// Hamleyle yarışmaz: ikisi de lobinin kilidinden geçer; süre dolduktan sonra gelen hamleyi
     /// <see cref="DraftSession"/> zaten reddeder (turn_expired), süre dolmadan zaman aşımı olmaz.
@@ -292,7 +320,8 @@ public sealed class Lobby
 
         var changed = TryForfeit(now)
                       || (Series.CurrentDraft is { Deadline: { } deadline } draft && now >= deadline
-                          && draft.Timeout(now, random).IsSuccess);
+                          && draft.Timeout(now, random).IsSuccess)
+                      || Series.Live?.Pending?.Timeout(now) == true;
         if (!changed)
             return LobbyTick.Unchanged;
 
@@ -334,6 +363,17 @@ public sealed class Lobby
         // Oturan oyuncu henüz bağlanmadı: bağlanana kadar "yok" (lobiyi açıp hiç gelmeyen için kapanış sayacı).
         _absentSince[seat] = now;
         Revision++;
+    }
+
+    // Sunucunun kendi adımı (oyuncu hamlesi değil): başarılıysa görünür durum değişti.
+    private Result Changed(Result result, Instant now)
+    {
+        if (result.IsFailure)
+            return result;
+
+        LastActivity = now;
+        Revision++;
+        return result;
     }
 
     // Koltuk → bu maçtaki renk. Token renk taşımaz; renk her maç seriden okunur.

@@ -90,20 +90,34 @@ public sealed class ObjectiveTests
     [InlineData(Objective.Elder, 3)]
     public void Objektif_savasini_kazanan_en_fazla_max_kill_alir(Objective objective, int maxKills)
     {
+        var (fights, traded, turned) = (0, 0, 0);
         foreach (var events in Results().Select(r => r.Events))
         {
-            foreach (var fight in events.OfType<ObjectiveEvent>().Where(o => o.Objective == objective))
+            foreach (var fight in events.OfType<ObjectiveEvent>().Where(o => o.Objective == objective && o.Contested))
             {
-                // Savaş kill'leri koridorsuz ve t+2, t+3.5, t+5... saniyelerinde. Kurbanlar arada öldüyse kill düşebilir.
+                // Mini savaş (MatchRun.Teamfight.cs): kill'ler koridorsuz, "Takım savaşında" ya da "arkadan dolandı",
+                // t+2, t+3.5, t+5... saniyelerinde. Kurbanlar arada öldüyse kill düşebilir.
                 var kills = events.OfType<KillEvent>()
-                    .Where(k => k.Lane is null && k.T >= fight.T + 2 && k.T <= fight.T + 2 + 1.5 * (maxKills - 1)
-                                && (k.T - fight.T - 2) % 1.5 == 0)
+                    .Where(k => k.Lane is null && k.T >= fight.T + 2 && k.T <= fight.T + 2 + 1.5 * (2 * maxKills - 2)
+                                && (k.T - fight.T - 2) % 1.5 == 0
+                                && (k.Text.Contains("Takım savaşında") || k.Text.Contains("arkadan dolandı")))
                     .ToList();
+                var won = kills.Count(k => k.Side == fight.Side);
+                var lost = kills.Count - won;
 
-                Assert.InRange(kills.Count, 0, maxKills);
-                Assert.All(kills, k => Assert.Equal(fight.Side, k.Side));
+                // Kazanan en fazla max kill alır; kaybeden de kill alabilir ama kazanandan az (planlanan kill düşerse eşit).
+                Assert.InRange(won, 0, maxKills);
+                Assert.True(lost <= Math.Max(0, won), $"{fight.T}: kazanan {won}, kaybeden {lost}");
+                fights++;
+                if (lost > 0)
+                    traded++;
+                if (kills.Count > 0 && kills[0].Side != fight.Side)
+                    turned++;
             }
         }
+
+        // Takas ve dönen savaş olur (ejderde kazanan en fazla 2 kill: kaybeden en fazla 1).
+        Assert.True(traded > fights / 10 && turned > 0, $"{fights} savaş, takas {traded}, dönen {turned}");
     }
 
     [Fact]

@@ -31,12 +31,17 @@ internal sealed partial class MatchRun
     // Takımların oyun planı (DESIGN.md §4.10, Tactics.cs): [taraf].
     private readonly TeamTactics[] _tactics;
 
-    public MatchRun(MatchInput input)
+    /// <param name="interactive">
+    /// true: ilk cevapsız karar anında durur (<see cref="IMatchSimulator.Play"/>); false: cevapsız karar planın varsayılanı.
+    /// </param>
+    public MatchRun(MatchInput input, bool interactive)
     {
         _blue = input.Blue;
         _red = input.Red;
         _random = new RandomStreams(input.Seed);
         _tactics = [new TeamTactics(input.BluePlan, _blue), new TeamTactics(input.RedPlan, _red)];
+        _answers = input.Decisions;
+        _interactive = interactive;
         AssignRoles();
     }
 
@@ -53,7 +58,7 @@ internal sealed partial class MatchRun
     private IRandomSource CatchRng => _random[RandomStream.Catch];
     private IRandomSource TowerRng => _random[RandomStream.Towers];
 
-    public MatchResult Play()
+    public MatchProgress Play()
     {
         // Döküm için draft'ın tek sayısı: son savaştaki takım kuralları farkı (potansiyel güçle). Hiçbir karara girmez;
         // kurallar her savaşta kendi türüne göre ayrıca hesaplanır (DESIGN.md §16.8), etkileri karnede (§16.11).
@@ -62,7 +67,7 @@ internal sealed partial class MatchRun
         _scores.Add(ScoreCategory.Synergy, draftRules.Sum(e => e.Signed));
         RecordGoldFrame(0, 0);
 
-        for (var minute = 1; _end is null; minute++)
+        for (var minute = 1; _end is null && _pending is null; minute++)
         {
             // 1) Kayıt: sabit akışlar (koridor, orman) dakika başında puana yazılır; olaylar saniyesine kaydolur.
             ScheduleLayout(minute);
@@ -70,27 +75,40 @@ internal sealed partial class MatchRun
             ScheduleJungle(minute);
             ScheduleSkirmish(minute);
             ScheduleObjective(minute);
+            ScheduleDecision(minute);
             ScheduleSiege(minute);
             ScheduleCatch(minute);
             ScheduleFarm(minute);
 
             // 2) Çözüm: saniye sırasıyla. Her iş, kendi saniyesindeki duruma (kim yaşıyor, toplam puan) bakar.
-            // Nexus düşerse kalan işler iptal edilir.
-            while (_end is null && _timeline.TryDequeue(out var job, out _))
+            // Nexus düşerse ya da bir karar cevap bekliyorsa kalan işler iptal edilir.
+            while (_end is null && _pending is null && _timeline.TryDequeue(out var job, out _))
                 job();
             _timeline.Clear();
 
             // Dakika bittiyse karesi (bir sonraki dakikanın başı); maç bu dakika bittiyse son kare aşağıda.
-            if (_end is null)
+            if (_end is null && _pending is null)
                 RecordGoldFrame(minute, minute * 60);
         }
+
+        // Karar cevap bekliyor (DESIGN.md §4.10 ②): karar anından önceki olaylar ve o ana kadarki kareler. Cevap ne olursa
+        // olsun bunlar aynı: karar kendi saniyesinden önce hiçbir zarı ve durumu etkilemez (DecisionTests).
+        if (_pending is { } pending)
+        {
+            var before = _events.Where(e => e.T < pending.T).OrderBy(e => e.T).ToList();
+            return new MatchProgress(null, pending, before, [.. _goldFrames]);
+        }
+
+        // Döngü ancak maç bitince ya da karar beklerken çıkar; ikincisi yukarıda döndü.
+        var end = _end ?? throw new InvalidOperationException("Maç bitmeden döngü çıktı.");
 
         // Olaylar çözüm sırasıyla, yani zaman sırasıyla eklenir; OrderBy (kararlı) güvence için.
         var ordered = _events.OrderBy(e => e.T).ToList();
         var nexusT = ordered.OfType<NexusEvent>().First().T;
-        RecordGoldFrame(_end.Minute, nexusT);
-        return new MatchResult(ordered.Where(e => e.T <= nexusT).ToArray(), _scores.ToBreakdown(), _end, _goldFrames,
-            BuildReport(_end.Minute, nexusT));
+        RecordGoldFrame(end.Minute, nexusT);
+        var events = ordered.Where(e => e.T <= nexusT).ToArray();
+        var result = new MatchResult(events, _scores.ToBreakdown(), end, _goldFrames, BuildReport(end.Minute, nexusT));
+        return new MatchProgress(result, null, events, _goldFrames);
     }
 
     /// <summary>İşi zaman çizelgesine yazar; dakika içinde saniyesi gelince çözülür.</summary>

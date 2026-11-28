@@ -2,19 +2,19 @@
 // Olay "uygulanmaz", T'ye kadar olanlar sayılır: sona atla, geri sar, hız değişimi bedava; mantık saf, testli.
 import type { Role, Side } from '../api/types'
 import { ROLES } from '../api/types'
-import type { Lane, MatchEvent, Replay } from './types'
+import type { Lane, MatchEvent, Tape } from './types'
 
 /** 1x: 20 oyun saniyesi / gerçek saniye (1 dk = 3 sn, §7). */
 export const GAME_SECONDS_PER_SECOND = 20
 
 /** Oynatmanın bittiği an: son olay (Nexus) + birkaç saniye nefes. */
-export function endTime(replay: Replay): number {
-  const last = replay.events.at(-1)?.t ?? replay.end.minute * 60
+export function endTime(replay: Tape): number {
+  const last = replay.events.at(-1)?.t ?? (replay.end?.minute ?? 0) * 60
   return Math.ceil(last) + 4
 }
 
 /** Şampiyon → taraf ve rol. goldFrames yuva sırasıyla gelir (sözleşme, §8.19): mavi 0-4, kırmızı 5-9. */
-export function roster(replay: Replay): Map<string, { side: Side; role: Role; slot: number }> {
+export function roster(replay: Tape): Map<string, { side: Side; role: Role; slot: number }> {
   const frame = replay.goldFrames[0]
   const map = new Map<string, { side: Side; role: Role; slot: number }>()
   frame?.champions.forEach((c, i) => map.set(c.champion, { side: c.side, role: ROLES[i % 5], slot: i % 5 }))
@@ -43,7 +43,7 @@ export interface MatchState {
 const other = (side: Side): Side => (side === 'blue' ? 'red' : 'blue')
 
 /** T anındaki durum. Olaylar zamana göre sıralı gelir (motor sıralar). */
-export function stateAt(replay: Replay, t: number): MatchState {
+export function stateAt(replay: Tape, t: number): MatchState {
   const kills = { blue: 0, red: 0 }
   const dragons = { blue: 0, red: 0 }
   const lost: TowerState['lost'] = { blue: { top: 0, mid: 0, bot: 0 }, red: { top: 0, mid: 0, bot: 0 } }
@@ -84,7 +84,7 @@ export function stateAt(replay: Replay, t: number): MatchState {
 }
 
 /** Mavi − kırmızı altın; dakika kareleri arasında doğrusal aradeğer (HUD her karede akıcı değişsin). */
-export function goldDiffAt(replay: Replay, t: number): number {
+export function goldDiffAt(replay: Tape, t: number): number {
   const frames = replay.goldFrames
   if (frames.length === 0) return 0
   const diff = (i: number) =>

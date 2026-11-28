@@ -1,7 +1,7 @@
 import * as signalR from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DraftPreview, LobbyState } from '../api/types'
-import type { Replay } from '../match/types'
+import type { LiveReplay, Replay } from '../match/types'
 import { clockOffset } from './clock'
 import { newer } from './revision'
 
@@ -18,7 +18,7 @@ export interface ActionResult {
 }
 
 
-export type HubMethod = 'Ready' | 'Ban' | 'SkipBan' | 'Pick' | 'SwapRoles' | 'LockLineup' | 'ChoosePlan'
+export type HubMethod = 'Ready' | 'Ban' | 'SkipBan' | 'Pick' | 'SwapRoles' | 'LockLineup' | 'ChoosePlan' | 'Decide'
 
 // Kopunca yeniden dene: hükmen süresi (2 dk) boyunca sık, sonra seyrek; 10 dk sonra vazgeç.
 // Varsayılan politika 4 denemede (~30 sn) bırakıyordu: kısa bir Wi-Fi kopması seriyi kaybettirebilirdi.
@@ -36,6 +36,8 @@ export function useLobbyConnection(token: string) {
   const [closed, setClosed] = useState(false)
   const [offsetMs, setOffsetMs] = useState(0)
   const [matches, setMatches] = useState<Replay[]>([])
+  // Oynanan maçın karar anına kadarki belgesi (§4.10 ②): her karar anında yenisi gelir (aynı maç, daha uzun).
+  const [live, setLive] = useState<LiveReplay | null>(null)
   const [opponentPreview, setOpponentPreview] = useState<DraftPreview | null>(null)
   const connectionRef = useRef<signalR.HubConnection | null>(null)
 
@@ -56,6 +58,15 @@ export function useLobbyConnection(token: string) {
     // MatchReady: oynanan maçın dondurulmuş belgesi (§8.16); oynatıcı bunu çalar, ayrıca GET gerekmez.
     connection.on('MatchReady', (match: Replay) => {
       setMatches((current) => (current.some((m) => m.id === match.id) ? current : [...current, match]))
+    })
+    // MatchProgress: maç bir karar anında durdu (§4.10 ②). Yeniden bağlanınca da gelir; aynı karar ya da sonrası.
+    connection.on('MatchProgress', (progress: LiveReplay) => {
+      setLive((current) =>
+        current && (current.gameNumber > progress.gameNumber
+          || (current.gameNumber === progress.gameNumber && current.decision.index > progress.decision.index))
+          ? current
+          : progress,
+      )
     })
     // Rakibin ön izlemesi (§8.32): son gelen tutulur; geçerli mi (adım, sıra) ekran karar verir.
     connection.on('OpponentPreview', (preview: DraftPreview) => setOpponentPreview(preview))
@@ -118,7 +129,7 @@ export function useLobbyConnection(token: string) {
     connection.send('Preview', champion).catch(() => {})
   }, [])
 
-  return { lobby, status, closed, offsetMs, matches, act, opponentPreview, preview }
+  return { lobby, status, closed, offsetMs, matches, live, act, opponentPreview, preview }
 }
 
 // Bağlantı yeniden kurulana kadar en fazla 10 sn bekler.

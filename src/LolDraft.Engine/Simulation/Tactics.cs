@@ -75,6 +75,11 @@ internal sealed record PlanKnobs
     /// <summary>4. dakikada istila kesin ve bu takımdan.</summary>
     public bool ForceInvade { get; init; }
 
+    // ---- Karar anlarının varsayılanı (DESIGN.md §4.10 ②: seçmeyen planını oynar) ----
+
+    /// <summary>Ejder kararında seçmeyenin cevabı; plansız savaş (Dengeli bugünkü motorla aynı oynar).</summary>
+    public DecisionOption DragonCall { get; init; } = DecisionOption.Fight;
+
     // ---- Bedeller (uyumla ters ölçeklenir: uyan ×0,75, uymayan ×1,25) ----
 
     /// <summary>Herald savaşında d −.</summary>
@@ -144,6 +149,9 @@ internal sealed record PlanKnobs
         {
             SplitAnyTag = true, AnswerChanceCut = 0.15, DuelBonus = 2,
             SplitLayoutTilt = 1,
+            // Ejderi bırakır, yan koridorda kule alır. (Hızlı bitir'de de takastı: kuleler kuşatmayı öne çekip planı
+            // %50,6 → %53,1 yaptı; savaşa döndü, DENGE.md.)
+            DragonCall = DecisionOption.Trade,
         },
         // Hızlı bitir: kuşatmaya daha az farkla ve daha sık gider; tutulursa daha pahalı.
         GamePlan.FastFinish => new()

@@ -117,7 +117,10 @@ public sealed class LayoutTests
                 {
                     var input = TestTeams.Match((uint)seed);
                     var withPlan = new MatchInput(input.Blue, input.Red, input.Seed, bluePlan);
-                    return _simulator.Simulate(withPlan).Events.OfType<LayoutEvent>().Where(l => l.Side == TeamSide.Blue);
+                    var events = _simulator.Simulate(withPlan).Events;
+                    // Ejder kararında takasın koyduğu düzen seçicinin değil (§4.10 ②: Split ejderi bırakır): sayılmaz.
+                    var decided = events.OfType<DecisionEvent>().Select(d => d.T).ToHashSet();
+                    return events.OfType<LayoutEvent>().Where(l => l.Side == TeamSide.Blue && !decided.Contains(l.T));
                 })
                 .ToList();
             return layouts.Count(l => favored.Contains(l.Layout)) / (double)layouts.Count;

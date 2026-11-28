@@ -3,7 +3,7 @@
 import type { Role, Side } from '../api/types'
 import type { MatchState } from './timeline'
 import { roster } from './timeline'
-import type { ObjectiveKind, Replay } from './types'
+import type { ObjectiveKind, Tape } from './types'
 
 export interface ChampionLine {
   id: string
@@ -36,7 +36,7 @@ export interface Scoreboard {
 const other = (side: Side): Side => (side === 'blue' ? 'red' : 'blue')
 
 /** Şampiyonun T anındaki altını: iki dakika karesi arasında doğrusal (HUD'daki takım farkıyla aynı yöntem). */
-function goldAt(replay: Replay, champion: string, t: number): number {
+function goldAt(replay: Tape, champion: string, t: number): number {
   const frames = replay.goldFrames
   if (frames.length === 0) return 0
   const minute = t / 60
@@ -47,7 +47,7 @@ function goldAt(replay: Replay, champion: string, t: number): number {
   return Math.round(at(i) * (1 - a) + at(j) * a)
 }
 
-export function scoreboard(replay: Replay, state: MatchState): Scoreboard {
+export function scoreboard(replay: Tape, state: MatchState): Scoreboard {
   const t = state.t
   const kills = new Map<string, number>()
   const deaths = new Map<string, number>()

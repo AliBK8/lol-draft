@@ -276,7 +276,65 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 **Konumlu yakalanma + arkadan kapatma, harita düzeni D (2026-11-27, 170'lik havuz, 60.000 draft, §8.50)**
 - Motor değişikliği: yakalanmanın yeri ve yardımı (gelirse küçük savaş), objektif savaşında çukurun öbür ucundan arkadan kapatma (d +1, ilk kill carry'ye).
 - Mavi %50,0, süre 28,2, kill 24,3, kule 7,4, kuşatmayla biten %60,6 (C %54,3), yakalanma 0,86 (C 1,43), 15. dk 5.000+ önde %82,5 (C %79,7; hedef %70-80 ✗). Kimlikler: Engage %54,7 · Poke %49,6 · Pick %50,3 · Koruma %50,7 · Dive %50,0 · Split %46,9. Erken comp %51,1 / 35'ten önce %37,5 ✓, scale comp kurtarıyor %29,9 ✓.
-- Açık: kartopu (yukarıda); %25 yardım denemesi (10.000 draft) 5.000+ önde %81,7, yetmedi. Sıradaki ayar adayları: yardım ihtimali, arkadan kapatmanın açılış kill'i, yakalanma ihtimali.
+- Açık: kartopu (yukarıda); %25 yardım denemesi (10.000 draft) 5.000+ önde %81,7, yetmedi. Sıradaki ayar adayları: yardım ihtimali, arkadan kapatmanın açılış kill'i, yakalanma ihtimali. → Aşağıda çözüldü.
+
+**D'nin denge turu: yardım geç gelir (2026-11-28, 170'lik havuz, §8.51; kullanıcı dışarıdayken Claude karar verdi)**
+- Ayrıştırma (10.000 draft, her parça geçici kapatılarak; 15. dk 5.000+ önde / kuşatmayla biten): D %83,2 / %60,5 · yardım kapalı %80,2 / %55,0 · arkadan kapatma kapalı %82,9 / %59,4 · ikisi de kapalı %80,5 / %53,7. Suçlu yardım: yardım gelince kurban da savaşa giriyor, savaşı genelde önde olan kazanıyor, yakalanma geri dönüş aracı olmaktan çıkıp kartopuna dönüyordu. Arkadan kapatmanın payı gürültü içinde (açılış kill'i kapalı: %79,9, açık %80,2).
+- Karar: yardım geç gelir. Kurban yine düşer, sonra avcılarla yardımcılar arasında küçük savaş, kazanan 1 kill (takas ya da avcıların kazancı). Arkadan kapatma aynen kaldı (görünür özellik, dengeye etkisi yok).
+- Sonuç (60.000 draft; C → D → bu tur): Mavi %50,1, süre 28,9 → 28,2 → 28,8, kill 24,5 → 24,3 → 25,0, kule 7,6 → 7,4 → 7,6, kuşatmayla biten %54,3 → %60,6 → %55,3, yakalanma 1,43 → 0,86 → 1,43 (ödül 498), 15. dk 5.000+ önde %79,7 → %82,5 → **%80,3 ±0,6**, 3.000-4.999 %69,3 → %71,7 → %69,3. Kimlikler Engage %54,6 · Poke %49,4 · Pick %50,1 · Koruma %50,9 · Dive %49,9 · Split %47,2. Erken comp %50,0, scale comp kurtarıyor %32,9 ✓. Ruh alınan maç %43,9, ruhu alan %66,9 ✓. Kenarda: Alistar %55,6, Hwei %54,2, Master Yi %45,5, Elise %45,4, Lucian %44,7; bilinçli Draven %42,2, Pyke %41,7.
+- 5.000+ önde %80,3 sınırda ama C'yle hata payı içinde (D'nin eklediği kartopu kalktı); kabul edildi. Daha aşağı gerekirse düğme: yakalanma ihtimali (`CatchChancePerThousand`). Yeni temel bu ölçüm.
+
+**Ejder kararı, F2 (2026-11-28, 170'lik havuz, §8.52; kullanıcı dışarıdayken Claude karar verdi)**
+- Dengeli × Dengeli (savaş × savaş): denge raporu F2 öncesiyle bayt bayt aynı (10.000 draft, diff); yukarıdaki "yardım geç gelir" temeli geçerli.
+- `--decisions` (10.000 draft, iki taraf yazı-tura, karar verenin kazanma oranı; satır benim, sütun rakibin seçimi):
+
+  | Tur | Önde (1.500+): savaş / takas | Başa baş | Geride (1.500+): savaş / takas |
+  |---|---|---|---|
+  | 1: takasta kesin kule, iki taraf bırakınca 8 CS | %64,1 / %65,5 | %49,4 / %50,6 | %33,8 / %36,5 |
+  | 2: takas kulesi kule baskısıyla, düşmezse 8 CS | %63,2 / %65,3 | %49,5 / %50,5 | %34,6 / %36,9 |
+  | 3: farm 8 → 3 CS | %64,7 / %65,2 | %49,4 / %50,6 | %34,0 / %36,2 |
+  | 4: rakipsiz alan alt koridoru iter (seçilen) | %64,3 / %64,4 | %49,6 / %50,4 | %35,2 / %36,1 |
+
+  Tur 1-3'te takas her durumda biraz iyiydi (önde olanın bile savaşmasının ödülü yoktu: bu motorda önde olanın savaşı riskli, kaybederse shutdown verir). Tur 4: baskın seçenek yok, bütün hücreler ±1 puan; geride olan için takas hafif iyi. Maç başı ~3 karar.
+- Açık: kararın maç sonucuna etkisi küçük (tek ejderin bu motordaki ağırlığı). Karar maçın akışını görünür değiştiriyor (savaş / rakipsiz ejder + kule / farm) ama "okuma" ödülü zayıf; ağırlığı F3'te mini savaşla yeniden ölçülecek.
+- Planlar (`--plans`, 60.000 draft): varsayılanlar Split + Hızlı bitir takas iken Hızlı bitir %53,1 (kuleler kuşatmayı öne çekiyor), Split %51,6. Hızlı bitir savaşa döndü: Dengeli %48,7 · Ejder & late %49,2 · Erken baskı %50,5 · Bot baskısı %49,6 · Split %51,8 · Hızlı bitir %50,5 · İstila %49,6 ✓ (hedef %47-53). Dengeli'ye karşı uyan / uymayan: Ejder & late %54,9 / %44,2, Erken baskı %53,2 / %46,7.
+
+**Mini savaş ve geç oyun kararı, F3 (2026-11-28, 170'lik havuz, §8.53; analiz tablosu kullanıcıya gösterilmeden, Claude kararları)**
+- Gerçek oyun (`data-pipeline/07_fights.py`, 495 dereceli maç; takım savaşı: iki tarafta en az 3 kişi görünen kill zinciri, 12 sn / 2.500 birim):
+
+  | Ölçüm | Gerçek oyun |
+  |---|---|
+  | Maç başı takım savaşı | 4,3 (<15 dk 603, 15-25 1.026, 25+ 521 savaş) |
+  | Savaş başı kill | 2: %13,0 · 3: %37,5 · 4: %25,9 · 5: %12,9 · 6+: %10,7 (ort. ~3,8) |
+  | Berabere | %20,8 |
+  | Kaybedenin kill'i (kazananı belli savaş) | 0: %26,1 · 1: %55,5 · 2: %15,5 · 3: %2,5 · 4: %0,4 |
+  | İlk kill'i alan kazanıyor | %75,4 ±2,0 (dönen savaş %24,6) |
+  | Altında önde giren kazanıyor | 0+: %56,1 · 1.500+: %63,2 · 3.000+: %71,3 · 5.000+: %82,3 |
+  | İlk düşen | top %12,7 · orman %24,3 · mid %17,5 · adc %19,0 · sup %26,5 |
+  | Bütün kurbanlar | top %14,7 · orman %22,2 · mid %18,0 · adc %21,2 · sup %23,9 |
+  | İlk kill'i alan | top %15,2 · orman %27,9 · mid %23,3 · adc %27,7 · sup %6,0 |
+  | Kill'ler arası (medyan) | 3,1 sn |
+  | Objektifi savaşı kazanan aldı | %67,6 (256 savaş) |
+
+  Motorla en büyük fark takas: kaybeden gerçek oyunda neredeyse her savaşta kill alıyor, motorda hiç almıyordu. Altın → savaş eğrisi motorun savaş ihtimaline yakın; kazanan bu yüzden yine `FightProbability` zarıyla (denge eğrisi aynı), savaşın içi veriden.
+- Ayar turları (10.000 draft; 15. dk 3.000-4.999 / 5.000+ önde, scale comp kurtarıyor, kuşatmayla biten, kill):
+
+  | Tur | 3.000-4.999 | 5.000+ | Scale comp | Kuşatma | Kill |
+  |---|---|---|---|---|---|
+  | F2 sonu (temel) | %70,8 | %80,2 | %33,9 | %54,9 | 25,1 |
+  | Verideki takas (%74) her takım savaşında | %67,5 | %78,6 | %37,4 | %44,0 | 29,1 |
+  | Takas %60 | %67,7 | %78,3 | %37,4 | %46,2 | 28,3 |
+  | Takas sadece objektif + son savaşta | %67,1 | %78,9 | %37,6 | %43,4 | 28,7 |
+  | Eşit rol ağırlıkları (teşhis) | %67,6 | %78,3 | %38,2 | %43,7 | 28,7 |
+  | Takassız + eşit ağırlık (eski kuralın eşdeğeri, teşhis) | %70,2 | %81,1 | %32,2 | %53,6 | 25,1 |
+  | **Seçilen:** takas objektif + son savaşta, %45 (0/1/2: %55/37/8) | %68,5 | %79,7 | %36,3 | %48,4 | 27,1 |
+
+  Teşhis: etken rol ağırlıkları değil, takas. Kaybedenin kill'i çoğu zaman önde olanın taşıyıcısını düşürüp shutdown topluyor, altın farkı sıkışıyor, kuşatma eşiğine daha az ulaşılıyor (15. dk 5.000+ önde maçlar %14 → %8-10). Motorda maç başı ~7 objektif savaşı var, gerçek oyunda 4,3 takım savaşı: aynı takas oranı toplamda ~1,6 kat birikiyor. Takas oranı bu oranla ölçeklendi (%74 → ~%45).
+- Baron kararı (`--decisions`, 10.000 draft): savaş geride bile takastan ~8-10 puan iyiydi (önde %70,9 / %60,7, başa baş %53,5 / %46,5, geride %38,6 / %29,9). Baron'u rakipsiz bırakmak kuşatmayı bitiren buff'ı veriyor; kule karşılık olamıyor. Geri alındı; asıl hâli "beklet" seçeneğiyle sonraya.
+- Sonuç (60.000 draft): Mavi %50,0, süre 29,6, kill 27,1, kule 7,9, kuşatmayla biten %49,1, yakalanma 1,39, shutdown 8,73; 15. dk 3.000-4.999 önde %68,3 (hedef %70-80, 1,7 puan altında), 5.000+ %79,0 ✓. Kimlikler Engage %54,4 · Poke %49,1 · Pick %50,2 · Koruma %51,0 · Dive %50,0 · Split %47,4. Erken comp %47,8 / 35'ten önce %30,2 (sınırda ✓), scale comp kurtarıyor %35,6 ±1,5 (sınırda). Ruh alınan maç %46,8, ruhu alan %64,9 (hedef %65-75, sınırda).
+- Karar anları (`--decisions`, 10.000 draft): ejder önde savaş / takas %63,4 / %63,8, başa baş %50,3 / %49,7, geride %35,7 / %37,2 (geride olan için takas iyi ✓); geç oyun önde split / grup %63,3 / %64,2, başa baş %49,9 / %50,1, geride %37,0 / %35,6 (nötr). Maç başı ejder 3,12, geç oyun 0,66 karar. Baskın seçenek yok ✓; kararların maç sonucuna etkisi küçük (±1-2 puan).
+- Planlar (`--plans`, 60.000 draft): Dengeli %48,9 · Ejder & late %49,0 · Erken baskı %50,4 · Bot baskısı %49,4 · Split %51,6 · Hızlı bitir %50,7 · İstila %50,0 ✓. Dengeli'ye karşı uyan / uymayan: Ejder & late %52,9 / %44,6, Erken baskı %51,5 / %48,2 (uyumun etkisi biraz küçüldü).
+- **Açık (kullanıcıya):** mini savaşla bandın üstüne çıkanlar: Alistar %57,0 (önceden %55,6), K'Sante %55,6, Sejuani %55,5, Ashe %55,5, Mordekaiser %55,1; bilinçli Draven %41,8, Pyke %41,8. Veri değişikliği kullanıcı onaylı olduğu için dokunulmadı. 3.000-4.999 önde %68,3 ve ruh %64,9 sınırın hemen altında; düğme: takas oranı (`LoserKillWeights`).
 
 **Oyun planı turları (2026-11-24, 170'lik havuz, 60.000 draft, `--plans`, §8.35)**
 - Yöntem: her draft çifti rastgele bir plan çiftiyle ayna; hücre başına ~2.400 maç (±2), Dengeli'ye karşı uyum dilimleri ±2,5-3,7.

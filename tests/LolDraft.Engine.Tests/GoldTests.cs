@@ -146,7 +146,7 @@ public sealed class GoldTests
         for (var seed = 0u; seed < MatchCount; seed++)
         {
             var input = TestTeams.Stomp(seed);
-            var run = new MatchRun(input);
+            var run = new MatchRun(input, interactive: false);
             // Lane fazı: 13. dakikanın sonu (13:00). 14. dakika harita düzenine ait (13:01'den itibaren; Herald savaşı
             // 13:30'da, arkadan kapatmayla, DESIGN.md §4.11): ezen takımın ormancısı orada ölüp farm kaçırabilir.
             var frame = run.Play().GoldFrames.First(f => f.Minute == 13);
@@ -240,8 +240,8 @@ public sealed class GoldTests
         {
             foreach (var input in (MatchInput[])[TestTeams.Match(seed), TestTeams.Stomp(seed)])
             {
-                var run = new MatchRun(input);
-                yield return (input, run, run.Play());
+                var run = new MatchRun(input, interactive: false);
+                yield return (input, run, run.Play().Result!);
             }
         }
     }

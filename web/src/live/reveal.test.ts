@@ -4,7 +4,7 @@ import { visibleScore } from './reveal'
 
 const lobby = (extra: Partial<LobbyState>): LobbyState => ({
   code: 'AAA', revision: 1, format: 'bo3', fearless: false, isFull: true, gameNumber: 3, blueTeam: 'A',
-  winsA: 2, winsB: 0, winner: 'A', endReason: 'played', ready: [], seats: [], draft: null,
+  winsA: 2, winsB: 0, winner: 'A', endReason: 'played', ready: [], seats: [], draft: null, live: null,
   games: [
     { number: 1, blue: 'A', winner: 'A', match: 'm1' },
     { number: 2, blue: 'B', winner: 'A', match: 'm2' },

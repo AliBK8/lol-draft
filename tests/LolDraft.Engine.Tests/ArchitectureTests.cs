@@ -30,6 +30,7 @@ public sealed class ArchitectureTests
             "DraftReport", "RuleImpact", "RuleContext", "CarryReport", "TeamGoldReport",
             "ChampionRole", "OffRoleReport", "InvadeEvent", "JungleCamp", "GamePlan", "PlanFit",
             "LayoutEvent", "MapLayout", "CatchEvent", "FlankEvent",
+            "DecisionKind", "DecisionOption", "DecisionAnswer", "DecisionPoint", "MatchProgress", "Decisions", "DecisionEvent",
         ];
 
         var exported = typeof(IMatchSimulator).Assembly.GetExportedTypes().Select(t => t.Name);

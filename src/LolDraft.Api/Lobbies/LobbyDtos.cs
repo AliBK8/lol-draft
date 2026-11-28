@@ -27,6 +27,7 @@ internal sealed record LobbyStateDto(
     SeatDto[] Seats,
     DraftStateDto? Draft,
     GameDto[] Games,
+    LiveDto? Live,
     DateTimeOffset ServerNow)
 {
     public static LobbyStateDto Of(LobbyView view) => new(
@@ -50,6 +51,7 @@ internal sealed record LobbyStateDto(
         [.. view.Seats.Select(s => new SeatDto(s.Seat.ToString(), s.Connected, s.AbsentSince?.Value, s.Name?.Value))],
         view.Draft is { } draft ? DraftStateDto.Of(draft) : null,
         [.. view.Games.Select(g => new GameDto(g.Number, g.Blue.ToString(), g.Winner.ToString(), g.Match.Value))],
+        view.Live is { } live ? LiveDto.Of(live) : null,
         view.ServerNow.Value);
 }
 
@@ -99,6 +101,19 @@ internal sealed record DraftStateDto(
 /// Sunucu sonucu hemen yazar; istemci maçı oynatırken bitene (ya da "sona atla"ya) kadar göstermez (karar 2026-11-12).
 /// </summary>
 internal sealed record GameDto(int Number, string Blue, string Winner, string Match);
+
+/// <summary>
+/// Oynanmakta olan maç (DESIGN.md §4.10 ②). Karar bekliyorsa: hangi karar, oynatmanın durduğu oyun saniyesi, son an
+/// (geri sayım = deadline − serverNow) ve kim seçti (hangi seçenek değil: gizli).
+/// </summary>
+internal sealed record LiveDto(int GameNumber, DecisionStateDto? Decision)
+{
+    public static LiveDto Of(LiveView view) => new(view.GameNumber, view.Decision is { } d
+        ? new DecisionStateDto(d.Index, DecisionNames.Kind(d.Kind), d.GameSecond, d.Deadline.Value, d.BlueChosen, d.RedChosen)
+        : null);
+}
+
+internal sealed record DecisionStateDto(int Index, string Kind, double T, DateTimeOffset Deadline, bool BlueChosen, bool RedChosen);
 
 /// <summary>Koltuk: bağlı mı, değilse ne zamandan beri yok (hükmen sayacı = absentSince + 2 dk), takım adı (yoksa null).</summary>
 internal sealed record SeatDto(string Seat, bool Connected, DateTimeOffset? AbsentSince, string? Name);

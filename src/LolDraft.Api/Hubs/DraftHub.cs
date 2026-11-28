@@ -10,8 +10,8 @@ using Microsoft.AspNetCore.SignalR;
 namespace LolDraft.Api.Hubs;
 
 /// <summary>
-/// Canlı draft (DESIGN.md §8.7). İstemci sadece niyet gönderir (Ready, Ban, SkipBan, Pick, SwapRoles, LockLineup, ChoosePlan;
-/// Preview hamle değil);
+/// Canlı draft (DESIGN.md §8.7). İstemci sadece niyet gönderir (Ready, Ban, SkipBan, Pick, SwapRoles, LockLineup, ChoosePlan,
+/// Decide; Preview hamle değil);
 /// kurallar Domain'de, sonuç sunucunun. Her bağlantı lobisinin grubundadır; başarılı hamleden sonra
 /// yeni durum gruptaki herkese <see cref="LobbyUpdated"/> ile gider, hamleyi yapan ayrıca cevap alır.
 /// </summary>
@@ -24,6 +24,12 @@ internal sealed class DraftHub(LobbyCommands commands) : Hub
 
     /// <summary>Draft bitti, maç oynandı: olay listesi gruba gider (sonra skoru taşıyan LobbyUpdated).</summary>
     public const string MatchReady = nameof(MatchReady);
+
+    /// <summary>
+    /// Oynanan maç bir karar anına geldi (DESIGN.md §4.10 ②): karar anına kadarki belge gruba gider (sonra kararın
+    /// durumunu taşıyan LobbyUpdated). Yeniden bağlanan oyuncuya da (sadece ona) gider.
+    /// </summary>
+    public const string MatchProgress = nameof(MatchProgress);
 
     /// <summary>Rakibin ön izlemesi (§8.32): sadece gönderenin dışındakilere gider.</summary>
     public const string OpponentPreview = nameof(OpponentPreview);
@@ -48,6 +54,12 @@ internal sealed class DraftHub(LobbyCommands commands) : Hub
 
         Context.Items[CountedKey] = true;
         await Groups.AddToGroupAsync(Context.ConnectionId, Group(who.Lobby));
+
+        // Maç bir kararda bekliyorsa (sekme yenilendi, bağlantı koptu): karar anına kadarki belge sadece bu bağlantıya,
+        // durumdan önce (Publish sırası).
+        var current = await commands.CurrentMatch(who, Context.ConnectionAborted);
+        if (current is { IsSuccess: true, Value: { } progress })
+            await Clients.Caller.SendAsync(MatchProgress, ReplayPayload.Of(progress));
         await Clients.Group(Group(who.Lobby)).SendAsync(LobbyUpdated, LobbyStateDto.Of(state.Value.View));
     }
 
@@ -99,6 +111,19 @@ internal sealed class DraftHub(LobbyCommands commands) : Hub
             return Task.FromResult(HubResultDto.Failure(DraftErrors.InvalidPlan));
 
         return Run(actionId, (who, action, ct) => commands.ChoosePlan(who, action, parsed, ct));
+    }
+
+    /// <summary>
+    /// Karar anında seçim (DESIGN.md §4.10 ②): objektifte "fight" (savaş) ya da "trade" (takas), geç oyunda "split" ya da
+    /// "group". Türüne uymayan seçenek reddedilir (invalid_decision). Gizli: rakibe sadece "seçti" gider;
+    /// iki taraf da seçince maç sürer, seçimler maç belgesinde açık. Hamle: mesaj limitinde hamle kovasından.
+    /// </summary>
+    public Task<HubResultDto> Decide(string option, Guid actionId)
+    {
+        if (DecisionNames.ParseOption(option) is not { } parsed)
+            return Task.FromResult(HubResultDto.Failure(DecisionErrors.InvalidDecision));
+
+        return Run(actionId, (who, action, ct) => commands.Decide(who, action, parsed, ct));
     }
 
     /// <summary>
@@ -160,14 +185,16 @@ internal sealed class DraftHub(LobbyCommands commands) : Hub
     }
 
     /// <summary>
-    /// Yeni durumu (ve hamle draft'ı bitirdiyse oynanan maçı) gruba yayınlar. Sıra: önce MatchReady, sonra skoru taşıyan
-    /// LobbyUpdated; istemci oynatma moduna skoru görmeden girer (skor oynatma bitince açılır, karar 2026-11-12).
-    /// Lobi saati de aynı sırayla yayınlar.
+    /// Yeni durumu (ve hamle maçı bitirdiyse oynanan maçı, karar anına getirdiyse o ana kadarki belgeyi) gruba yayınlar.
+    /// Sıra: önce MatchReady / MatchProgress, sonra skoru ve kararın durumunu taşıyan LobbyUpdated; istemci oynatma moduna
+    /// skoru görmeden girer (skor oynatma bitince açılır, karar 2026-11-12). Lobi saati de aynı sırayla yayınlar.
     /// </summary>
     public static async Task Publish(IClientProxy group, LobbyUpdate update, CancellationToken ct)
     {
         if (update.Match is { } match)
             await group.SendAsync(MatchReady, ReplayPayload.Of(match), ct);
+        if (update.Progress is { } progress)
+            await group.SendAsync(MatchProgress, ReplayPayload.Of(progress), ct);
         await group.SendAsync(LobbyUpdated, LobbyStateDto.Of(update.View), ct);
     }
 }

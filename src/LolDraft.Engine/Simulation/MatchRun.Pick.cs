@@ -25,12 +25,12 @@ internal sealed partial class MatchRun
     private const double EscapeBaseChance = 0.2;
     private const double EscapeChancePerMobility = 0.1;
 
-    // Konumlu yakalanma (DESIGN.md §4.11 D): ortak avcı %50, her yardımcı %50; savaş nehir çatışmasının hesabıyla
-    // (bölen 6), en fazla 2 kill. Katılanlar 12 sn önce yere yürür, 4 sn kalır.
+    // Konumlu yakalanma (DESIGN.md §4.11 D): ortak avcı %50, her yardımcı %50; yardım geç gelir (kurban yine düşer),
+    // ardından savaş nehir çatışmasının hesabıyla (bölen 6), kazanan 1 kill. Katılanlar 12 sn önce yere yürür, 4 sn kalır.
     private const double CatchPartnerChance = 0.5;
     private const double CatchAnswerChance = 0.5;
     private const double CatchFightDivisor = 6;
-    private const int CatchMaxKills = 2;
+    private const int CatchFightKills = 1;
     private const int CatchMoveLead = 12;
     private const int CatchMoveTail = 4;
 
@@ -79,9 +79,10 @@ internal sealed partial class MatchRun
     //   Yer: kurban koridorunda takım arkadaşlarıyla birlikteyse o koridorda; yalnızsa (1-4'ün splitçisi, 1-3-1'in
     //   yanları) ya da ormancıysa avcının ormanında (koridoruna göre üst ya da alt yarı): dönerken / ward atarken avlanır.
     //   Yardım: koridorda yakalanana o koridordaki takım arkadaşları, ormanda yakalanana kendi ormancısı, her biri %50.
-    //   Yardım gelirse küçük savaş (nehir çatışmasının hesabı, bölen 6, K7): kazanan kaybedenlerden 1-2 kill alır.
+    //   Yardım geç gelir: kurban yine düşer; sonra avcılarla yardımcılar arasında küçük savaş (nehir çatışmasının
+    //   hesabı, bölen 6, K7), kazanan 1 kill alır.
     // Örnek: Fiora 1-4'te üstte tek; Kırmızı ormanında (kuşlar) Elise ve Lee Sin onu yakalar, yardıma gelen yok → kill.
-    // Örnek: Jinx mid'de grupla; yakalanırken Lulu ve Ornn yardıma gelir → koridorda 2v3, avcılar zor durumda.
+    // Örnek: Jinx mid'de grupla yakalanır, düşer; Lulu ve Ornn yardıma gelir → koridorda 2v2, kazanan bir kill daha.
     private void PlayLocatedCatch(TeamSide hunter, ChampionProfile killer, ChampionProfile victim, double t)
     {
         var prey = hunter.Opponent();
@@ -103,26 +104,30 @@ internal sealed partial class MatchRun
             return;
         }
 
-        // Yardım geldi: küçük savaş.
-        ChampionProfile[] defenders = [victim, .. helpers];
+        // Yardım geldi ama geç (§8.51): kurban yine düşer, sonra avcılarla yardımcılar arasında küçük savaş; kazanan
+        // 1 kill alır (takas ya da avcıların kazancı). Yakalanma geride olanın geri dönüş aracı olarak kalır: eskiden
+        // kurban da savaşa giriyordu, savaşı genelde önde olan kazanıp kartopu büyüyordu (15. dk 5.000+ önde %82,5).
+        Kill(hunter, killer, victim, t, $"{victim.Name} {place} yakalandı, kill {killer.Name} aldı",
+            assists: withPartner ? [partner!] : []);
+
         var minute = (int)(t / 60) + 1;
-        var (blue, red) = hunter == TeamSide.Blue ? (hunters, defenders) : (defenders, hunters);
+        var (blue, red) = hunter == TeamSide.Blue ? (hunters, helpers.ToArray()) : (helpers.ToArray(), hunters);
         var rules = TeamRules.Effects(FightKind.Skirmish, blue, red, minute, c => EffectivePower(c, minute, t));
         var d = EffectivePower(blue, minute, t) - EffectivePower(red, minute, t) + rules.Sum(e => e.Signed);
         var blueProbability = Probability.Clamp(Probability.Logistic(d / CatchFightDivisor));
         var hunterProbability = hunter == TeamSide.Blue ? blueProbability : 1 - blueProbability;
         var winner = CatchRng.NextDouble() < blueProbability ? TeamSide.Blue : TeamSide.Red;
-        var (winners, losers) = winner == hunter ? (hunters, defenders) : (defenders, hunters);
+        var (winners, losers) = winner == hunter ? (hunters, helpers.ToArray()) : (helpers.ToArray(), hunters);
 
         var names = string.Join(", ", helpers.Select(c => c.Name));
-        var text = $"{victim.Name} {place} yakalanmak üzereydi, {names} yardıma geldi: "
-                   + $"{blue.Length}v{red.Length}, {winner.DisplayName()} kazandı";
+        var text = $"{names} yardıma geldi ama geç kaldı: {blue.Length}v{red.Length}, {winner.DisplayName()} kazandı";
+        // Kill'den sonra eklenir (aynı saniye): log önce yakalanmayı, sonra yardımı yazar.
         _events.Add(new CatchEvent(t, text, hunter, victim.Id, [.. hunters.Select(c => c.Id)], [.. helpers.Select(c => c.Id)],
             spot.Lane, spot.Jungle, spot.Camp, hunterProbability, CatchMoveLead, CatchMoveTail));
-        MarkAway([.. hunters, .. defenders], t + AwayAfterFightSeconds);
+        // Kurban da savaşın içindeydi: erken doğsa bile 25 sn koridorunda sayılmaz (yardım gelmeden önceki kuralla aynı).
+        MarkAway([.. hunters, .. helpers, victim], t + AwayAfterFightSeconds);
 
-        var killCount = 1 + CatchRng.NextIndex(Math.Min(CatchMaxKills, losers.Length));
-        ScheduleKills(CatchRng, winner, winners, losers, killCount, t + 1,
+        ScheduleKills(CatchRng, winner, winners, losers, CatchFightKills, t + 1 + KillInterval,
             (k, v) => $"{k.Name}, {v.Name} karakterini {place} indirdi");
     }
 
@@ -191,8 +196,12 @@ internal sealed partial class MatchRun
         Math.Min(PreCatchChancePerPick * Math.Max(0, pickDifference), PreCatchMaxChance);
 
     // Zar sırası: yakalama, kurban, kaçma (sadece şartlar tutunca: fark var, iki tarafta da müsait biri var).
-    private void PlayPreObjectiveCatch(double t, Objective objective)
+    // Ejder kararında takasa giden olduysa (MatchRun.Decisions.cs) çukura koşan yok: pusu da yok.
+    private void PlayPreObjectiveCatch(double t, int minute, Objective objective)
     {
+        if (!IsContested(minute))
+            return;
+
         var diff = Team(TeamSide.Blue).Champions.Sum(c => c.Tags.Pick) - Team(TeamSide.Red).Champions.Sum(c => c.Tags.Pick);
         if (diff == 0)
             return;
@@ -224,6 +233,8 @@ internal sealed partial class MatchRun
         var spot = new CatchLocation(null, hunter, JungleHalfCamp(hunter, top));
         _events.Add(new CatchEvent(t, "", hunter, victim.Id, [killer.Id], [], null, hunter, spot.Camp, Probability: null,
             CatchMoveLead, CatchMoveTail));
+        // Avcı da koridorundan uzakta (düz yakalanmanın kuralı): eskiden sayılmıyordu, anlatıcı onu koridorda anlatıyordu.
+        MarkAway([killer], t + AwayAfterRoamSeconds);
         Kill(hunter, killer, victim, t,
             $"{BeforeObjective(objective)} öncesi pusu: {victim.Name} {Place(spot)} yakalandı, kill {killer.Name} aldı");
     }

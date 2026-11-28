@@ -34,6 +34,7 @@ public sealed record LobbyView(
     IReadOnlyList<SeatView> Seats,
     DraftView? Draft,
     IReadOnlyList<SeriesGame> Games,
+    LiveView? Live,
     Instant ServerNow)
 {
     /// <param name="now">Sunucu saati: istemci geri sayımı kendi saatiyle aradaki farkı düzelterek çizer.</param>
@@ -57,8 +58,10 @@ public sealed record LobbyView(
             [.. Enum.GetValues<TeamSlot>()
                 .Where(seat => lobby.PlayerAt(seat) is not null)
                 .Select(seat => new SeatView(seat, lobby.IsConnected(seat), lobby.AbsentSince(seat), lobby.NameOf(seat)))],
-            series.CurrentDraft is { } draft ? DraftView.Of(draft, series.Locks, plans) : null,
+            // Maç oynanırken draft görünmez (bitti; dizilimler maç belgesinde): ekran oynatıcıdadır.
+            series.CurrentDraft is { } draft && series.Live is null ? DraftView.Of(draft, series.Locks, plans) : null,
             [.. series.Games],
+            series.Live is { } live ? LiveView.Of(series.GameNumber, live) : null,
             now);
     }
 }
@@ -106,13 +109,32 @@ public sealed record DraftView(
 }
 
 /// <summary>
+/// Oynanmakta olan maç (DESIGN.md §4.10 ②): karar bekliyorsa kararın durumu. Seçimler gizli: sadece seçildi mi gider;
+/// iki taraf da seçince maç sürer ve seçimler maç belgesinde (decision olayı) açık.
+/// </summary>
+public sealed record LiveView(int GameNumber, DecisionView? Decision)
+{
+    public static LiveView Of(int gameNumber, LiveMatch live) => new(gameNumber, live.Pending is { } p
+        ? new DecisionView(p.Index, p.Kind, p.GameSecond, p.Deadline, p.HasChosen(Side.Blue), p.HasChosen(Side.Red))
+        : null);
+}
+
+/// <param name="GameSecond">Karar anı (oyun saniyesi): oynatma orada durur.</param>
+/// <param name="Deadline">Seçimin son anı; geri sayım serverNow farkıyla istemcide.</param>
+public sealed record DecisionView(
+    int Index, MatchDecisionKind Kind, double GameSecond, Instant Deadline, bool BlueChosen, bool RedChosen);
+
+/// <summary>
 /// Oturulmuş bir koltuk: oyuncu bağlı mı, değilse ne zamandan beri yok
 /// (arayüz hükmen sayacını gösterir: yok_olduğu_an + 2 dk − serverNow), takım adı (verilmediyse null).
 /// </summary>
 public sealed record SeatView(TeamSlot Seat, bool Connected, Instant? AbsentSince, TeamName? Name);
 
-/// <summary>Bir hamlenin sonucu: yeni durum ve hamle draft'ı bitirdiyse oynanan maç (yayınlanır: MatchReady).</summary>
-public sealed record LobbyUpdate(LobbyView View, Matches.MatchRecord? Match);
+/// <summary>
+/// Bir hamlenin sonucu: yeni durum; hamle maçı bitirdiyse oynanan maç (yayınlanır: MatchReady), maç bir karar anına
+/// geldiyse karar anına kadarki belge (yayınlanır: MatchProgress).
+/// </summary>
+public sealed record LobbyUpdate(LobbyView View, Matches.MatchRecord? Match, LiveReplay? Progress = null);
 
 /// <summary>Lobi görüntüsü + isteyen oyuncunun koltuğu (REST'te; hub'da koltuk bağlantıya bağlı).</summary>
 public sealed record SeatedLobbyView(TeamSlot YourSeat, LobbyView Lobby);

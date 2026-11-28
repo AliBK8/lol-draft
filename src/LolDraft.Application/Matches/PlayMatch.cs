@@ -14,48 +14,127 @@ public sealed record MatchRecord(
     Replay Replay);
 
 /// <summary>
-/// Draft biten maçı oynatır (DESIGN.md §8.15): draft → motor girdisi → simülasyon → <see cref="Lobby.RecordGame"/>.
-/// Lobinin kilidi altında çağrılır (hamle ya da saat tikinin içinde): "draft bitti" ile "sonuç yazıldı" arasına
-/// başka hamle giremez. Simülasyon ~1 ms, kilidi uzatmaz.
+/// Maçın bir adımı: ya bitti (<see cref="Finished"/>, kaydedilir ve yayınlanır: MatchReady) ya da bir karar anına geldi
+/// (<see cref="Progress"/>: karar anına kadarki belge, yayınlanır: MatchProgress).
+/// </summary>
+public sealed record MatchStep(MatchRecord? Finished, LiveReplay? Progress);
+
+/// <summary>
+/// Draft'ı biten maçı oynatır (DESIGN.md §8.15, §4.10 ②): draft → motor girdisi → simülasyon. Maç karar anlarıyla parça
+/// parça oynanır: sunucu ilk cevapsız karar anına kadar simüle eder, iki takım seçince (ya da süre dolunca) maç baştan,
+/// aynı seed ve büyüyen cevap listesiyle yeniden simüle edilir; ara durum saklanmaz (seed + cevaplar yeter).
+/// Lobinin kilidi altında çağrılır (hamle ya da saat tikinin içinde): "draft bitti / karar verildi" ile "sonuç yazıldı"
+/// arasına başka hamle giremez. Simülasyon ~1 ms, kilidi uzatmaz.
 /// </summary>
 public sealed class PlayMatch(PlanAdvisor advisor, IMatchSimulator simulator, ISecureRandom random)
 {
+    /// <summary>İstemcinin oynatma hızı: 1 oyun dakikası 3 sn (web/src/match/timeline.ts GAME_SECONDS_PER_SECOND).</summary>
+    public const double GameSecondsPerSecond = 20;
+
+    /// <summary>Karar anında seçim süresi (DESIGN.md §4.10 ②: ~15 sn).</summary>
+    public static readonly TimeSpan DecisionWindow = TimeSpan.FromSeconds(15);
+
+    // Ağ ve sayfanın yüklenmesi için pay: oynatma karar anına bundan biraz geç varabilir.
+    private static readonly TimeSpan DecisionSlack = TimeSpan.FromSeconds(2);
+
     private static readonly string EngineVersion =
         typeof(IMatchSimulator).Assembly.ManifestModule.ModuleVersionId.ToString("N");
 
     /// <summary>
-    /// Lobinin draft'ı bittiyse maçı oynatır, sonucu seriye yazar ve kaydı döndürür; bitmediyse (ya da draft yoksa) null.
-    /// Kayıt kilidin dışında depoya yazılır (depo async).
+    /// Lobinin maçını bir adım ilerletir: draft yeni bittiyse maçı başlatır, cevabı hazır karar varsa kesinleştirir, sonra
+    /// simüle eder. Maç bittiyse sonucu seriye yazar; karar anına geldiyse kararı açar. Yapacak bir şey yoksa (draft
+    /// sürüyor ya da karar cevap bekliyor) null. Kayıt kilidin dışında depoya yazılır (depo async).
     /// </summary>
-    public MatchRecord? PlayIfDrafted(Lobby lobby, Instant now)
+    public MatchStep? Advance(Lobby lobby, Instant now)
     {
         ArgumentNullException.ThrowIfNull(lobby);
 
-        if (lobby.Series.CurrentDraft?.Outcome is not { } draft)
+        var series = lobby.Series;
+        if (series.CurrentDraft?.Outcome is null)
             return null;
 
-        // Seed CSPRNG'den: oyuncular tahmin edemez (DESIGN.md §8.6) ve istemciye hiç gönderilmez.
-        var seed = new Seed(BitConverter.ToUInt32(random.Bytes(sizeof(uint))));
-        // Oyun planları (DESIGN.md §4.10): seçmeyen Dengeli (DraftSession). Uyum replay'e de yazılır (karne).
+        if (series.Live is null)
+        {
+            // Seed CSPRNG'den: oyuncular tahmin edemez (DESIGN.md §8.6) ve istemciye hiç gönderilmez.
+            Ensure(lobby.StartMatch(BitConverter.ToUInt32(random.Bytes(sizeof(uint))), now));
+        }
+
+        var live = series.Live!;
+        if (live.Pending is { IsComplete: false })
+            return null;
+        if (live.Pending is { IsComplete: true })
+            Ensure(lobby.CommitDecision(now));
+
+        var progress = simulator.Play(Input(lobby));
+        if (progress.Pending is { } pending)
+        {
+            // Son an: oynatmanın karar anına varacağı tahmini an (son kaldığı yerden 20× hızla) + seçim süresi.
+            // Hızlı izleyen (zaman çizelgesinde ileri saran) karar anında yavaşı bekler.
+            var travel = TimeSpan.FromSeconds(Math.Max(0, pending.T - live.ResumeGameSecond) / GameSecondsPerSecond);
+            var defaults = new MatchDecisionAnswer(
+                DecisionNames.FromEngine(pending.BlueDefault), DecisionNames.FromEngine(pending.RedDefault));
+            Ensure(lobby.AskDecision(new PendingDecision(pending.Index, DecisionNames.FromEngine(pending.Kind), pending.T,
+                defaults, now + travel + DecisionWindow + DecisionSlack), now));
+            return new MatchStep(null, MatchReplay.CreateLive(series.GameNumber, series.BlueTeam, progress, pending));
+        }
+
+        return new MatchStep(Finish(lobby, progress.Result!, now), null);
+    }
+
+    /// <summary>
+    /// Oynanan maç bir kararda bekliyorsa karar anına kadarki belge (yeniden bağlanan oyuncu için); yoksa null.
+    /// Durumu değiştirmez.
+    /// </summary>
+    public LiveReplay? Current(Lobby lobby)
+    {
+        ArgumentNullException.ThrowIfNull(lobby);
+
+        if (lobby.Series.Live?.Pending is null)
+            return null;
+        var progress = simulator.Play(Input(lobby));
+        return progress.Pending is { } pending
+            ? MatchReplay.CreateLive(lobby.Series.GameNumber, lobby.Series.BlueTeam, progress, pending)
+            : null;
+    }
+
+    // Draft + seed + cevaplanmış kararlar → motor girdisi (aynı girdi aynı maç).
+    private MatchInput Input(Lobby lobby)
+    {
+        var draft = lobby.Series.CurrentDraft!.Outcome!;
+        var live = lobby.Series.Live!;
         var (blue, red) = (advisor.Team(draft.Blue), advisor.Team(draft.Red));
-        var (bluePlan, redPlan) = (PlanAdvisor.ToEngine(draft.BluePlan), PlanAdvisor.ToEngine(draft.RedPlan));
-        var result = simulator.Simulate(new MatchInput(blue, red, seed, bluePlan, redPlan));
-        var plans = new MatchPlans(draft.BluePlan, MatchEngine.PlanFit(blue, bluePlan), draft.RedPlan, MatchEngine.PlanFit(red, redPlan));
+        return new MatchInput(blue, red, new Seed(live.Seed), PlanAdvisor.ToEngine(draft.BluePlan),
+            PlanAdvisor.ToEngine(draft.RedPlan), [.. live.Answers.Select(DecisionNames.ToEngine)]);
+    }
+
+    private MatchRecord Finish(Lobby lobby, MatchResult result, Instant now)
+    {
+        var series = lobby.Series;
+        var draft = series.CurrentDraft!.Outcome!;
+        var seed = new Seed(series.Live!.Seed);
+        var (blue, red) = (advisor.Team(draft.Blue), advisor.Team(draft.Red));
+        // Oyun planları (DESIGN.md §4.10): seçmeyen Dengeli (DraftSession). Uyum replay'e de yazılır (karne).
+        var plans = new MatchPlans(draft.BluePlan, MatchEngine.PlanFit(blue, PlanAdvisor.ToEngine(draft.BluePlan)),
+            draft.RedPlan, MatchEngine.PlanFit(red, PlanAdvisor.ToEngine(draft.RedPlan)));
 
         var id = MatchId.FromBytes(random.Bytes(MatchId.ByteLength));
         // Maç numarası ve mavi takım yazmadan önce okunur: RecordGame seriyi bir sonraki maça geçirir.
         // Belge seriye yazmadan önce üretilir: çeviri hata verirse (sözleşmede olmayan olay) skor da yazılmaz.
-        var gameNumber = lobby.Series.GameNumber;
-        var blueTeam = lobby.Series.BlueTeam;
+        var gameNumber = series.GameNumber;
+        var blueTeam = series.BlueTeam;
         var replay = MatchReplay.Create(id, gameNumber, blueTeam, result, plans);
         var record = new MatchRecord(id, lobby.Code, gameNumber, blueTeam, seed, EngineVersion, now, replay);
 
         var winner = result.End.Winner == TeamSide.Blue ? Side.Blue : Side.Red;
-        var recorded = lobby.RecordGame(winner, id, now);
-        if (recorded.IsFailure)
-            throw new InvalidOperationException($"Biten draft'ın sonucu yazılamadı: {recorded.Error!.Code}");
-
+        Ensure(lobby.RecordGame(winner, id, now));
         return record;
+    }
+
+    // Sunucunun kendi adımları kilit altında, sırası belli: başarısızlık bir programlama hatasıdır.
+    private static void Ensure(Result result)
+    {
+        if (result.IsFailure)
+            throw new InvalidOperationException($"Maç adımı yazılamadı: {result.Error!.Code}");
     }
 }
 

@@ -39,7 +39,35 @@ internal static class MatchReplay
 
     public static Replay Create(MatchId id, int gameNumber, TeamSlot blueTeam, MatchResult result, MatchPlans plans) =>
         new(Replay.CurrentVersion, JsonSerializer.SerializeToUtf8Bytes(MatchDto.Of(id, gameNumber, blueTeam, result, plans), Json));
+
+    /// <summary>
+    /// Oynanmakta olan maçın karar anına kadarki belgesi (DESIGN.md §4.10 ②, MatchProgress olayı). Saklanmaz: her karar
+    /// anında yeniden üretilir. Planlar, sonuç ve karne yok (rakibin planı maç sonunda görünür).
+    /// </summary>
+    public static LiveReplay CreateLive(int gameNumber, TeamSlot blueTeam, MatchProgress progress, DecisionPoint pending) =>
+        new(gameNumber, JsonSerializer.SerializeToUtf8Bytes(LiveMatchDto.Of(gameNumber, blueTeam, progress, pending), Json));
 }
+
+/// <summary>Oynanmakta olan maçın karar anına kadarki belgesi: UTF-8 JSON (camelCase).</summary>
+public sealed record LiveReplay(int GameNumber, ReadOnlyMemory<byte> Json);
+
+/// <param name="Decision">Oynatmanın durduğu karar anı; durum (son an, kim seçti) lobi durumunda.</param>
+internal sealed record LiveMatchDto(
+    int Version, int GameNumber, string BlueTeam, object[] Events, GoldFrameDto[] GoldFrames, DecisionDto Decision)
+{
+    public static LiveMatchDto Of(int gameNumber, TeamSlot blueTeam, MatchProgress progress, DecisionPoint pending) => new(
+        Replay.CurrentVersion,
+        gameNumber,
+        blueTeam.ToString(),
+        [.. progress.Events.Select(MatchDto.Event)],
+        [.. progress.GoldFrames.Select(GoldFrameDto.Of)],
+        new DecisionDto(pending.Index, EngineNames.DecisionKind(pending.Kind), pending.T, pending.FightT,
+            pending.Objective is { } objective ? EngineNames.Objective(objective) : null,
+            [.. Decisions.Options(pending.Kind).Select(EngineNames.DecisionOption)]));
+}
+
+/// <param name="Objective">Objektif kararıysa objektif; geç oyun kararında null.</param>
+internal sealed record DecisionDto(int Index, string Kind, double T, double FightT, string? Objective, string[] Options);
 
 /// <param name="Version">Sözleşme sürümü (<see cref="Replay.CurrentVersion"/>): eski kayıtları istemci buna bakıp tanır.</param>
 /// <param name="BlueTeam">Bu maçta mavi olan koltuk (A/B): istemci renkleri koltuğa bununla çevirir.</param>
@@ -58,15 +86,14 @@ internal sealed record MatchDto(
             new MatchEndDto(result.End.Minute, EngineNames.Side(result.End.Winner), EngineNames.EndKind(result.End.Kind),
                 result.End.WinnerProbability),
             [.. result.Events.Select(Event)],
-            [.. result.GoldFrames.Select(f => new GoldFrameDto(f.Minute,
-                [.. f.Champions.Select(c => new ChampionGoldDto(c.ChampionId, EngineNames.Side(c.Side), c.Gold, c.Cs))]))],
+            [.. result.GoldFrames.Select(GoldFrameDto.Of)],
             ReportDto.Of(result.Report),
             new PlansDto(new PlanDto(PlanNames.Plan(plans.Blue), PlanNames.Fit(plans.BlueFit)),
                 new PlanDto(PlanNames.Plan(plans.Red), PlanNames.Fit(plans.RedFit))));
     }
 
     // Her olay: type + t (oyun saniyesi) + text (boşsa log'a yazılmaz, sadece haritayı yönlendirir) + kendi alanları.
-    private static object Event(MatchEvent e) => e switch
+    internal static object Event(MatchEvent e) => e switch
     {
         KillEvent k => new
         {
@@ -95,7 +122,14 @@ internal sealed record MatchDto(
         ObjectiveEvent o => new
         {
             type = "objective", t = o.T, text = o.Text, objective = EngineNames.Objective(o.Objective),
-            side = EngineNames.Side(o.Side), probability = o.Probability,
+            side = EngineNames.Side(o.Side), probability = o.Probability, contested = o.Contested,
+        },
+        // Karar anı (DESIGN.md §4.10 ②): iki takımın seçimi, replay'de açık.
+        DecisionEvent d => new
+        {
+            type = "decision", t = d.T, text = d.Text, index = d.Index, kind = EngineNames.DecisionKind(d.Kind),
+            objective = d.Objective is { } objective ? EngineNames.Objective(objective) : null, blue = EngineNames.DecisionOption(d.Blue),
+            red = EngineNames.DecisionOption(d.Red),
         },
         InvadeEvent i => new
         {
@@ -146,7 +180,11 @@ internal sealed record PlansDto(PlanDto Blue, PlanDto Red);
 
 internal sealed record PlanDto(string Plan, string Fit);
 
-internal sealed record GoldFrameDto(int Minute, ChampionGoldDto[] Champions);
+internal sealed record GoldFrameDto(int Minute, ChampionGoldDto[] Champions)
+{
+    public static GoldFrameDto Of(GoldFrame f) =>
+        new(f.Minute, [.. f.Champions.Select(c => new ChampionGoldDto(c.ChampionId, EngineNames.Side(c.Side), c.Gold, c.Cs))]);
+}
 
 internal sealed record ChampionGoldDto(string Champion, string Side, int Gold, int Cs);
 
@@ -226,6 +264,23 @@ internal static class EngineNames
     };
 
     public static string EndKind(MatchEndKind kind) => kind == MatchEndKind.Siege ? "siege" : "finalFight";
+
+    // Karar adları Domain'deki hub sözleşmesiyle aynı (DecisionNames).
+    public static string DecisionKind(DecisionKind kind) => kind switch
+    {
+        Engine.DecisionKind.Dragon => "dragon",
+        Engine.DecisionKind.LateGame => "lateGame",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
+    public static string DecisionOption(DecisionOption option) => option switch
+    {
+        Engine.DecisionOption.Fight => "fight",
+        Engine.DecisionOption.Trade => "trade",
+        Engine.DecisionOption.Split => "split",
+        Engine.DecisionOption.Group => "group",
+        _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
+    };
 
     // Yuva adları Domain'deki swap sözleşmesiyle aynı (LobbyDtos.Names.ParseRole).
     public static string Role(ChampionRole role) => role switch

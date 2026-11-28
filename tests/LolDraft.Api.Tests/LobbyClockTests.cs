@@ -80,7 +80,7 @@ public sealed class LobbyClockTests : IAsyncDisposable
     }
 
     // Kimse hamle yapmazsa bile maç oynanır: 20 adım, swap ve plan fazı (DESIGN.md §4.10) zaman aşımıyla geçer; plan
-    // süresi bitince (seçmeyen Dengeli) maçı saat oynatır.
+    // süresi bitince (seçmeyen Dengeli) maçı saat oynatır, karar anlarının süresi de dolar (seçmeyen planının cevabı).
     [Fact]
     public async Task Plan_suresi_dolunca_maci_saat_oynatir_ve_yayinlar()
     {
@@ -99,8 +99,17 @@ public sealed class LobbyClockTests : IAsyncDisposable
         await WaitFor(updates, s => s.GetProperty("draft") is { ValueKind: JsonValueKind.Object } d
                                     && d.GetProperty("phase").GetString() == "plan");
 
-        _clock.Advance(TimeSpan.FromSeconds(21));   // plan süresi
+        _clock.Advance(TimeSpan.FromSeconds(21));   // plan süresi → maç karar anlarıyla oynanır (DESIGN.md §4.10 ②)
+
+        // Kimse seçmezse her kararın süresi dolar (en geç oynatma süresi + 17 sn), seçmeyen planını oynar (Dengeli: savaş).
+        // Her turda saat bir kararın süresinden fazla ilerler, saatin tiki (250 ms) işleyene kadar beklenir.
+        for (var round = 0; round < 12 && !updates.Any(s => s.GetProperty("games").GetArrayLength() == 1); round++)
+        {
+            _clock.Advance(TimeSpan.FromMinutes(3));
+            await Task.Delay(400);
+        }
         var state = await WaitFor(updates, s => s.GetProperty("games").GetArrayLength() == 1);
+        Assert.Equal(JsonValueKind.Null, state.GetProperty("live").ValueKind);
 
         // bo1: tek maç seriyi bitirir.
         Assert.Equal("played", state.GetProperty("endReason").GetString());

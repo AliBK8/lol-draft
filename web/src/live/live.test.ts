@@ -17,7 +17,7 @@ import { newer } from './revision'
 
 const lobby = (revision: number, extra: Partial<LobbyState> = {}): LobbyState => ({
   code: 'AAA', revision, format: 'bo3', fearless: false, isFull: true, gameNumber: 1, blueTeam: 'A',
-  winsA: 0, winsB: 0, winner: null, endReason: null, ready: [], seats: [], draft: null, games: [],
+  winsA: 0, winsB: 0, winner: null, endReason: null, ready: [], seats: [], draft: null, games: [], live: null,
   serverNow: '2026-11-12T12:00:00Z', ...extra,
 })
 

@@ -9,6 +9,9 @@ export type ObjectiveKind = 'dragon' | 'herald' | 'baron' | 'elder' | 'finalFigh
 export type InvadeCamp = 'raptors' | 'wolves' | 'krugs'
 /** Harita düzeni (motorda MapLayout, DESIGN.md §4.11). */
 export type MapLayout = 'lanes' | 'group' | 'oneFour' | 'oneThreeOne'
+/** Karar anının türü ve seçenekleri (DESIGN.md §4.10 ②). */
+export type DecisionKind = 'dragon' | 'lateGame'
+export type DecisionOption = 'fight' | 'trade' | 'split' | 'group'
 
 interface Base {
   /** Oyun saniyesi. */
@@ -23,7 +26,11 @@ export type MatchEvent =
   | (Base & { type: 'plate' | 'cs' | 'surprise' | 'gankfail'; side: Side; lane: Lane })
   | (Base & { type: 'move'; participants: string[]; lane: Lane | null; river: River | null; lead: number; tail: number })
   | (Base & { type: 'skirmish'; side: Side; probability: number; river: River; blueCount: number; redCount: number })
-  | (Base & { type: 'objective'; objective: ObjectiveKind; side: Side; probability: number })
+  /** contested: savaşla mı alındı (ejder kararında rakip takasa gittiyse false: çukurda sadece alan takım); eski kayıtlarda yok. */
+  | (Base & { type: 'objective'; objective: ObjectiveKind; side: Side; probability: number; contested?: boolean })
+  /** Karar anı (DESIGN.md §4.10 ②): iki takımın seçimi; sonucu bir dakika sonra. */
+  /** objective: objektif kararıysa (ejder, Elder); geç oyun kararında null. */
+  | (Base & { type: 'decision'; index: number; kind: DecisionKind; objective: ObjectiveKind | null; blue: DecisionOption; red: DecisionOption })
   | (Base & {
       type: 'invade'
       /** İstila eden takım. */
@@ -138,6 +145,34 @@ export interface Replay {
   /** İki takımın oyun planı ve draft'a uyumu (DESIGN.md §4.10). 2026-11-24'ten önceki kayıtlarda yok. */
   plans?: Record<Side, { plan: PlanId; fit: PlanFit }>
 }
+
+/**
+ * Oynanmakta olan maçın karar anına kadarki belgesi (hub'ın MatchProgress olayı, DESIGN.md §4.10 ②). Sonuç, karne ve planlar
+ * yok (maç sürüyor; rakibin planı maç sonunda). Olayların hepsi decision.t'den önce: oynatma orada durur.
+ */
+export interface LiveReplay {
+  version: number
+  gameNumber: number
+  blueTeam: Seat
+  events: MatchEvent[]
+  goldFrames: GoldFrame[]
+  decision: DecisionPrompt
+}
+
+export interface DecisionPrompt {
+  index: number
+  kind: DecisionKind
+  /** Karar anı (oyun saniyesi). */
+  t: number
+  /** Kararın sonucu (savaş ya da takas) bu saniyede; geç oyunda karar anı. */
+  fightT: number
+  /** Objektif kararıysa objektif; geç oyun kararında null. */
+  objective: ObjectiveKind | null
+  options: DecisionOption[]
+}
+
+/** Oynatıcının çizdiği belge: bitmiş maç (Replay) ya da karar anına kadarki kısmı (LiveReplay). */
+export type Tape = Pick<Replay, 'events' | 'goldFrames'> & { end?: Replay['end'] }
 
 /**
  * Olayın rengi (log kartı, bant, harita işareti): olayı kazanan taraf. Çoğu olayda `side`; püskürtülen istilada

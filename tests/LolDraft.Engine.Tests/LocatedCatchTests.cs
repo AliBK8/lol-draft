@@ -41,9 +41,12 @@ public sealed class LocatedCatchTests
                         jungleFights++;
                     Assert.NotEqual("", c.Text);
                     Assert.InRange(c.Probability!.Value, 0.1 - 1e-9, 0.9 + 1e-9);
-                    // Savaşın kill'leri katılanlar arasında.
-                    string[] parts = [.. c.HunterIds, .. c.HelperIds, c.VictimId];
-                    foreach (var k in events.OfType<KillEvent>().Where(k => k.T > c.T && k.T <= c.T + 3 && k.Text.Contains("indirdi")))
+                    // Yardım geç gelir (§8.51): kurban yine düşer; savaşın tek kill'i avcılarla yardımcılar arasında.
+                    Assert.Contains(events.OfType<KillEvent>(), k => k.T == c.T && k.VictimId == c.VictimId && k.Text.Contains("yakalandı"));
+                    string[] parts = [.. c.HunterIds, .. c.HelperIds];
+                    var fightKills = events.OfType<KillEvent>().Where(k => k.T > c.T && k.T <= c.T + 4 && k.Text.Contains("karakterini") && k.Text.Contains("indirdi")).ToList();
+                    Assert.True(fightKills.Count <= 1, $"{fightKills.Count} savaş kill'i");
+                    foreach (var k in fightKills)
                     {
                         Assert.Contains(k.KillerId, parts);
                         Assert.Contains(k.VictimId, parts);

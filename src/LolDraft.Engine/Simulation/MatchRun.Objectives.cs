@@ -43,17 +43,20 @@ internal sealed partial class MatchRun
 
         var fightT = (minute - 1) * 60 + ObjectiveSecond;
         var catchT = fightT - PreCatchLeadSeconds(ObjectiveRng.NextDouble());
-        At(catchT, () => PlayPreObjectiveCatch(catchT, objective));
+        At(catchT, () => PlayPreObjectiveCatch(catchT, minute, objective));
         At(fightT, () => PlayObjective(minute, objective));
     }
 
     // Objektifi ileri bir dakikaya planlar. O dakika doluysa bir sonrakine kayar; son savaşa (ve sonrasına) düşerse çıkmaz.
-    private void PlanObjective(int minute, Objective objective)
+    // Planlandığı dakikayı döndürür (çıkmadıysa null).
+    private int? PlanObjective(int minute, Objective objective)
     {
         while (_objectiveAt.ContainsKey(minute) && minute < FinalMinute)
             minute++;
-        if (minute < FinalMinute)
-            _objectiveAt[minute] = objective;
+        if (minute >= FinalMinute)
+            return null;
+        _objectiveAt[minute] = objective;
+        return minute;
     }
 
     // Ejder/Elder alındıktan sonra sıradakini planlar; 4. ejderde ruhu verir.
@@ -83,6 +86,11 @@ internal sealed partial class MatchRun
     {
         var t = (minute - 1) * 60 + ObjectiveSecond;
         var kind = objective == Objective.FinalFight ? FightKind.Final : FightKind.Objective;
+
+        // Objektif kararı (MatchRun.Decisions.cs): biri ya da ikisi takasa gittiyse savaş yok. Zar atmadan önce: iki taraf da
+        // savaşa gidince aşağıdaki kural bit bit aynı oynar.
+        if (PlayDecisionOutcome(minute, objective, t))
+            return;
 
         // Split (K12): splitter (ve cevap veren) savaşta yok; savaş 4v5 ya da 4v4.
         var split = PlanSplit(minute, objective, t);
@@ -121,7 +129,7 @@ internal sealed partial class MatchRun
         var losers = AliveAt(winner.Opponent(), t).Except(absent).ToList();
         MarkAway([.. AliveAt(winner, t).Except(absent), .. losers], t + AwayAfterFightSeconds);
         var winnerFlank = winner == TeamSide.Blue ? blueFlank : redFlank;
-        ScheduleFightKills(ObjectiveRng, winner, t, MaxKills(objective), absent, opener: winnerFlank.FirstOrDefault());
+        ScheduleFightKills(ObjectiveRng, winner, t, MaxKills(objective), absent, opener: winnerFlank.FirstOrDefault(), trades: true);
 
         if (objective != Objective.FinalFight)
         {
@@ -138,41 +146,10 @@ internal sealed partial class MatchRun
         });
     }
 
-    // Savaş kill'leri (DESIGN.md §4.5): kazananın yaşayanları kaybedenin yaşayanlarından 1..max kişi keser.
-    // Katılımcılar ve kill sayısı savaş anında belirlenir; kill'ler 1.5 sn arayla t+2'den başlar.
-    // absent: savaşta olmayanlar (split).
-    // opener: arkadan dolanan (DESIGN.md §4.11 D); varsa ilk kill onun, kurban kaybedenlerin en zengini (carry).
-    private void ScheduleFightKills(IRandomSource rng, TeamSide winner, double t, int maxKills,
-        IReadOnlyCollection<ChampionProfile>? absent = null, ChampionProfile? opener = null)
-    {
-        var winners = AliveAt(winner, t).Except(absent ?? []).ToList();
-        var losers = AliveAt(winner.Opponent(), t).Except(absent ?? []).ToList();
-        var killCount = Math.Min(losers.Count, 1 + rng.NextIndex(maxKills));
-        var firstT = t + 2;
-
-        if (opener is not null && killCount > 0)
-        {
-            // Değer kopyası: firstT aşağıda ilerliyor, lambda değişkeni değil anı yakalasın.
-            var openT = firstT;
-            At(openT, () =>
-            {
-                var victim = losers.Where(c => _deaths.IsAlive(c, openT)).MaxBy(c => _gold.GoldAt(c, openT));
-                if (victim is null || !_deaths.IsAlive(opener, openT))
-                    return;
-                Kill(winner, opener, victim, openT, $"{opener.Name} arkadan dolandı, {victim.Name} düştü",
-                    assists: winners.Where(c => c != opener && _deaths.IsAlive(c, openT)).ToList());
-            });
-            killCount--;
-            firstT += KillInterval;
-        }
-
-        ScheduleKills(rng, winner, winners, losers, killCount, firstT,
-            (killer, victim) => $"Takım savaşında {victim.Name} düştü, kill {killer.Name} aldı");
-    }
-
     // Arkadan kapatma (DESIGN.md §4.11 D, basit hâli; asıl hâli F3 mini savaşta): objektif savaşına çukurun öbür ucundaki
     // yan koridordan (ejder/Elder: üst; Herald/Baron: alt) gelen, savaşa geç ama rakibin arkasından katılır. Kişi başı
-    // savaş d'sine +1 (takım başı en fazla 2 kişi); takımı kazanırsa ilk kill onun, kurban rakibin en zengini.
+    // savaş d'sine +1 (takım başı en fazla 2 kişi); takımı kazanırsa savaşı o açar, kurban arka sıradan (mini savaş,
+    // MatchRun.Teamfight.cs).
     // Bedeli: savaşa kadar o koridorda durur (düzen onu oraya koymuş: grup bir kişi eksik dizilir). Son savaşta ve
     // 14. dakikadan önce yok.
     // Örnek: 1-4'te Fiora üstte, ejder savaşı: Mavi d +1; Mavi kazanırsa "Fiora arkadan dolandı, Jinx düştü".

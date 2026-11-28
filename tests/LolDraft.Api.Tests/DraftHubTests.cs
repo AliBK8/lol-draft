@@ -262,8 +262,9 @@ public sealed class DraftHubTests : IAsyncDisposable
         await Task.Delay(220);
         Assert.True((await red.Invoke("ChoosePlan", "split")).Ok);
 
-        // İkinci plan draft'ı bitirir, maç aynı istekte oynanır; ikisine de aynı maç gider.
-        var match = await host.NextMatch();
+        // İkinci plan draft'ı bitirir, maç aynı istekte oynanmaya başlar: karar anlarında durur (DESIGN.md §4.10 ②),
+        // iki taraf seçince sürer; sonunda ikisine de aynı maç gider.
+        var (match, _) = await PlayDecisions(host, guest, blue, red);
         var plans = match.GetProperty("plans");
         Assert.Equal("dragonLate", plans.GetProperty("blue").GetProperty("plan").GetString());
         Assert.Equal("split", plans.GetProperty("red").GetProperty("plan").GetString());
@@ -298,6 +299,41 @@ public sealed class DraftHubTests : IAsyncDisposable
         Assert.Equal(match.GetProperty("end").GetRawText(), replay.GetProperty("end").GetRawText());
         // Tek belge (DESIGN.md §8.16): canlı yayın ile diskten gelen birebir aynı.
         Assert.True(JsonElement.DeepEquals(match, replay));
+    }
+
+    // Maç karar beklerken sekmeyi yenileyen (yeni bağlantı) karar anına kadarki belgeyi alır: aynı karar, aynı olaylar.
+    [Fact]
+    public async Task Karar_beklerken_baglanan_ayni_belgeyi_alir()
+    {
+        var ticket = await CreateLobby();
+        var guestTicket = await JoinLobby(ticket.Code);
+        var host = await Connect(ticket.Token);
+        var guest = await Connect(guestTicket.Token);
+        await host.Last();
+        await guest.Last();
+        await host.Invoke("Ready");
+        await guest.Invoke("Ready");
+        var hostIsBlue = (await host.Last()).GetProperty("blueTeam").GetString() == "A";
+        await guest.Last();
+        var (blue, red) = hostIsBlue ? (host, guest) : (guest, host);
+
+        await PlayDraft(blue, red);
+        Assert.True((await blue.Invoke("LockLineup")).Ok);
+        await Task.Delay(220);
+        Assert.True((await red.Invoke("LockLineup")).Ok);
+        await Task.Delay(220);
+        Assert.True((await blue.Invoke("ChoosePlan", "balanced")).Ok);
+        await Task.Delay(220);
+        Assert.True((await red.Invoke("ChoosePlan", "balanced")).Ok);
+
+        var (finished, progress) = await host.NextProgressOrMatch();
+        // Seed sunucuda rastgele: karar anına gelmeden biten maç (nadir) bu testin konusu değil.
+        if (finished)
+            return;
+
+        var again = await Connect(guestTicket.Token);
+        var (_, resent) = await again.NextProgressOrMatch();
+        Assert.True(JsonElement.DeepEquals(progress, resent));
     }
 
     [Theory]
@@ -399,7 +435,64 @@ public sealed class DraftHubTests : IAsyncDisposable
 
     internal sealed record HubResult(bool Ok, string? Error, string? Message);
 
-    /// <summary>Bir oyuncunun bağlantısı: gelen LobbyUpdated ve MatchReady olaylarını sırayla biriktirir.</summary>
+    // Maçı karar anlarıyla sonuna kadar oynar (DESIGN.md §4.10 ②): her karar anında belge iki oyuncuya gider (sonuç, plan,
+    // seed yok), durumda kararın son anı ve kim seçti; seçim gizli (rakip sadece "seçti"yi görür). Mavi türün ilk
+    // seçeneğini (savaş / split), Kırmızı ikincisini (takas / grup) seçer. Sonunda maç belgesi (MatchReady) ve karar sayısı.
+    private static async Task<(JsonElement Match, int Decisions)> PlayDecisions(Player host, Player guest, Player blue, Player red)
+    {
+        var chosen = new List<(string Blue, string Red)>();
+        for (var decisions = 0; ; decisions++)
+        {
+            var (finished, document) = await host.NextProgressOrMatch();
+            if (finished)
+            {
+                // Maç belgesinde kararlar açık: iki takımın seçimi.
+                var made = document.GetProperty("events").EnumerateArray().Where(e => e.GetProperty("type").GetString() == "decision")
+                    .Select(d => (d.GetProperty("blue").GetString()!, d.GetProperty("red").GetString()!)).ToList();
+                Assert.Equal(chosen, made);
+                return (document, decisions);
+            }
+
+            Assert.False(document.TryGetProperty("end", out _));
+            Assert.False(document.TryGetProperty("plans", out _));
+            Assert.False(document.TryGetProperty("seed", out _));
+            var decision = document.GetProperty("decision");
+            Assert.Equal(decisions, decision.GetProperty("index").GetInt32());
+            var options = Strings(decision.GetProperty("options"));
+            Assert.Contains(options, (string[][])[["fight", "trade"], ["split", "group"]]);
+            var t = decision.GetProperty("t").GetDouble();
+            Assert.All(document.GetProperty("events").EnumerateArray(), e => Assert.True(e.GetProperty("t").GetDouble() < t));
+
+            var index = decisions;
+            var asked = (await host.Until(s => Decision(s) is { } d && d.GetProperty("index").GetInt32() == index))
+                .GetProperty("live").GetProperty("decision");
+            Assert.False(asked.GetProperty("blueChosen").GetBoolean());
+
+            // Geçersiz ve ikinci seçim sadece ilk kararda denenir: her kararda üç çağrı hub'ın saniyede 5 sınırına takılıyordu.
+            await Task.Delay(220);
+            if (decisions == 0)
+                Assert.Equal("invalid_decision", (await blue.Invoke("Decide", "kac")).Error);
+            Assert.True((await blue.Invoke("Decide", options[0])).Ok);
+            var seen = (await guest.Until(s => Decision(s) is { } d && d.GetProperty("index").GetInt32() == index
+                                             && d.GetProperty("blueChosen").GetBoolean()))
+                .GetProperty("live").GetProperty("decision");
+            Assert.DoesNotContain(options[0], seen.GetRawText());
+            await Task.Delay(220);
+            if (decisions == 0)
+                Assert.Equal("decision_chosen", (await blue.Invoke("Decide", options[1])).Error);
+            Assert.True((await red.Invoke("Decide", options[1])).Ok);
+            chosen.Add((options[0], options[1]));
+        }
+    }
+
+    // Durumdaki bekleyen karar; yoksa null.
+    private static JsonElement? Decision(JsonElement state) =>
+        state.GetProperty("live") is { ValueKind: JsonValueKind.Object } live
+        && live.GetProperty("decision") is { ValueKind: JsonValueKind.Object } decision
+            ? decision
+            : null;
+
+    /// <summary>Bir oyuncunun bağlantısı: gelen LobbyUpdated, MatchReady ve MatchProgress olaylarını sırayla biriktirir.</summary>
     private sealed class Player
     {
         private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
@@ -408,6 +501,7 @@ public sealed class DraftHubTests : IAsyncDisposable
         private readonly BlockingCollection<JsonElement> _updates = [];
         private readonly BlockingCollection<JsonElement> _matches = [];
         private readonly BlockingCollection<JsonElement> _previews = [];
+        private readonly BlockingCollection<JsonElement> _progress = [];
         private int _received;
 
         public Player(HubConnection connection)
@@ -419,8 +513,24 @@ public sealed class DraftHubTests : IAsyncDisposable
                 _updates.Add(state);
             });
             connection.On<JsonElement>("MatchReady", match => _matches.Add(match));
+            connection.On<JsonElement>("MatchProgress", progress => _progress.Add(progress));
             connection.On<JsonElement>("OpponentPreview", preview => _previews.Add(preview));
         }
+
+        /// <summary>Sıradaki MatchProgress ya da MatchReady (hangisi önce gelirse; en fazla 5 sn).</summary>
+        public Task<(bool Finished, JsonElement Document)> NextProgressOrMatch() => Task.Run(() =>
+        {
+            var deadline = DateTime.UtcNow + Wait;
+            while (DateTime.UtcNow < deadline)
+            {
+                if (_matches.TryTake(out var match))
+                    return (true, match);
+                if (_progress.TryTake(out var progress, 20))
+                    return (false, progress);
+            }
+
+            throw new TimeoutException("MatchProgress ya da MatchReady gelmedi.");
+        });
 
         /// <summary>Sıradaki rakip ön izlemesi (en fazla 5 sn beklenir).</summary>
         public Task<JsonElement> NextPreview() => Task.Run(() =>
@@ -450,6 +560,17 @@ public sealed class DraftHubTests : IAsyncDisposable
             _updates.TryTake(out var state, Wait) ? state : throw new TimeoutException("LobbyUpdated gelmedi."));
 
         /// <summary>Kısa bir süre içinde gelen olayların sonuncusu.</summary>
+        /// <summary>Koşulu sağlayan ilk durum (sıradakiler okunarak, en fazla 5 sn): yayın gecikse de eski durum okunmaz.</summary>
+        public async Task<JsonElement> Until(Func<JsonElement, bool> condition)
+        {
+            while (true)
+            {
+                var state = await Next();
+                if (condition(state))
+                    return state;
+            }
+        }
+
         public async Task<JsonElement> Last()
         {
             var state = await Next();

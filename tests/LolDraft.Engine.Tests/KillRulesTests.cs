@@ -94,8 +94,10 @@ public sealed class KillRulesTests
             // Savaş kill'lerinin koridoru yoktur; dk 35'teki koridor kill'leri sayılmaz.
             var fightKills = result.Events.OfType<KillEvent>().Where(k => k.T > final.T && k.Lane is null).ToList();
 
-            Assert.InRange(fightKills.Count, 1, 4);
-            Assert.All(fightKills, k => Assert.Equal(final.Side, k.Side));
+            // Mini savaş (MatchRun.Teamfight.cs): kazanan 1-4 kill, kaybeden de kill alabilir ama kazanandan az.
+            var won = fightKills.Count(k => k.Side == final.Side);
+            Assert.InRange(won, 1, 4);
+            Assert.True(fightKills.Count - won < won, $"kazanan {won}, kaybeden {fightKills.Count - won}");
         }
     }
 

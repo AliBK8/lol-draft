@@ -80,6 +80,11 @@ public sealed class Series
     /// <summary>Oynanmakta olan maçın draft'ı; maç yokken null.</summary>
     public DraftSession? CurrentDraft { get; private set; }
 
+    /// <summary>
+    /// Draft'ı biten, karar anlarıyla oynanmakta olan maç (DESIGN.md §4.10 ②); maç başlamadıysa ya da sonucu yazıldıysa null.
+    /// </summary>
+    public LiveMatch? Live { get; private set; }
+
     /// <summary>Sıradaki maçta mavi olan takım: renkler her maç değişir (1., 3., 5. maçta ilk mavi yine mavi).</summary>
     public TeamSlot BlueTeam => _games.Count % 2 == 0 ? _firstBlue : _firstBlue.Opponent();
 
@@ -124,7 +129,22 @@ public sealed class Series
 
         ForfeitedBy = loser;
         CurrentDraft = null;
+        Live = null;
         return Result.Ok();
+    }
+
+    /// <summary>Draft'ı biten maç oynanmaya başlar (karar anı varsa sonucu ondan sonra yazılır).</summary>
+    internal Result<LiveMatch> StartLive(uint seed)
+    {
+        if (IsFinished)
+            return Result<LiveMatch>.Fail(SeriesErrors.SeriesFinished);
+        if (CurrentDraft?.Outcome is null)
+            return Result<LiveMatch>.Fail(SeriesErrors.DraftNotCompleted);
+        if (Live is not null)
+            return Result<LiveMatch>.Fail(SeriesErrors.GameInProgress);
+
+        Live = new LiveMatch(seed);
+        return Result<LiveMatch>.Ok(Live);
     }
 
     /// <summary>
@@ -148,6 +168,7 @@ public sealed class Series
         _games.Add(new SeriesGame(GameNumber, BlueTeam, winningTeam, outcome, match));
         _wins[winningTeam]++;
         CurrentDraft = null;
+        Live = null;
         return Result.Ok();
     }
 }
