@@ -3338,6 +3338,215 @@ button.copied {
   background: linear-gradient(160deg, rgba(99, 102, 241, 0.14), var(--panel) 60%);
 }
 
+/* Hazır ekranı (§8.68): solda lobi, sağda turnuva ağacı; altında Hazırım kartı. Ayrı seri bandı yok. */
+.series-board {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 760px) {
+  .series-board {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lobby-roster ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lobby-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+}
+
+/* Bu maçtaki renk: satırın solundaki şerit (seri bandındaki koltuk şeridi gibi). */
+.lobby-stripe,
+.bracket-stripe {
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.lobby-row.blue .lobby-stripe,
+.bracket-team.blue .bracket-stripe {
+  background: var(--blue);
+  box-shadow: 0 0 10px rgba(74, 144, 226, 0.55);
+}
+
+.lobby-row.red .lobby-stripe,
+.bracket-team.red .bracket-stripe {
+  background: var(--red);
+  box-shadow: 0 0 10px rgba(226, 86, 74, 0.55);
+}
+
+/* Ad yazı renginde; takımın rengi şeritte ve rozette (genel .blue / .red yazıyı boyar). */
+.lobby-row,
+.bracket-team {
+  color: var(--fg);
+}
+
+.lobby-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.lobby-info strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby-info small {
+  color: var(--muted);
+}
+
+/* Ağaç: sütunlar (sol yarı | final | sağ yarı); tek sütunda (bugünkü 1v1) final ortada. */
+.bracket-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bracket {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 28px;
+  width: 100%;
+}
+
+.bracket-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 1 300px;
+  min-width: 0;
+}
+
+.bracket-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.bracket-title .chips {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.bracket-title small {
+  font-size: 0.8rem;
+}
+
+.bracket-matches {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 18px;
+}
+
+.bracket-match {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  overflow: visible;
+}
+
+/* Ağaç çizgisi: yan sütundaki maç kutusundan finale doğru kısa yatay çizgi. */
+.bracket.sides .bracket-col.left .bracket-match::after,
+.bracket.sides .bracket-col.right .bracket-match::before,
+.bracket.sides .bracket-col.center .bracket-match::before,
+.bracket.sides .bracket-col.center .bracket-match::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 2px;
+  background: var(--line);
+}
+
+.bracket.sides .bracket-col.left .bracket-match::after,
+.bracket.sides .bracket-col.center .bracket-match::after {
+  right: -15px;
+}
+
+.bracket.sides .bracket-col.right .bracket-match::before,
+.bracket.sides .bracket-col.center .bracket-match::before {
+  left: -15px;
+}
+
+.bracket-team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.bracket-team + .bracket-team {
+  border-top: 1px solid var(--line);
+}
+
+.bracket-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bracket-name small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.bracket-team.tbd .bracket-name {
+  color: var(--muted);
+  font-weight: 500;
+  font-style: italic;
+}
+
+.bracket-wins {
+  min-width: 1.4em;
+  text-align: right;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seri bitti: kazanan öne çıkar (şeftali sayı), kaybeden söner. Renk yokken dolu nokta şeftali. */
+.bracket-team.won .bracket-wins {
+  color: var(--pop);
+}
+
+.bracket-team.lost {
+  opacity: 0.5;
+}
+
+.bracket-team .pips:not(.blue):not(.red) i.on {
+  background: var(--pop);
+  border-color: var(--pop);
+  opacity: 1;
+}
+
 .section-title {
   margin: 0 0 12px;
   font-size: 1rem;

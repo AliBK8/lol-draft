@@ -6,6 +6,7 @@ import type { SeriesHeader } from '../live/seriesHeader'
 import { useChampions } from '../live/champions'
 import { mySide } from '../live/draft'
 import { loadRevealed, saveRevealed, visibleScore } from '../live/reveal'
+import { seriesBracket } from '../live/bracket'
 import { WINS_TO_TAKE } from '../live/series'
 import { useLobbyConnection, type ActionResult } from '../live/useLobbyConnection'
 import { DecisionPanel } from '../match/DecisionPanel'
@@ -14,6 +15,7 @@ import { roster } from '../match/timeline'
 import type { LiveReplay, Replay } from '../match/types'
 import { useReplay } from '../match/useReplay'
 import { clearRejoinToken, clearSession, type Session } from '../session'
+import { Bracket } from './Bracket'
 import { DraftBoard } from './DraftBoard'
 import { PlanBoard } from './PlanBoard'
 import { SwapBoard } from './SwapBoard'
@@ -72,10 +74,12 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
   const liveTape = lobby.live && live?.gameNumber === lobby.live.gameNumber ? live : null
   const ownBand =
     banPick || draft?.phase === 'swap' || draft?.phase === 'plan' || viewing !== null || lobby.live !== null
+  // Hazır ekranı (§8.68): adlar ve skor ağaç kutusunda, ayrı seri bandı yok.
+  const board = !draft && viewing === null && lobby.isFull
 
   return (
     <section className="lobby">
-      {!ownBand && (
+      {!ownBand && !board && (
         <SeriesBand
           lobby={lobby}
           you={session.seat}
@@ -156,8 +160,15 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
           onClose={watching !== null || viewing < revealed ? () => setWatching(null) : undefined}
         />
       )}
-      {!draft && viewing === null && lobby.isFull && (
-        <SeriesPanel lobby={lobby} you={session.seat} revealed={revealed} onWatch={setWatching} act={act} />
+      {board && (
+        <SeriesPanel
+          lobby={lobby}
+          you={session.seat}
+          revealed={revealed}
+          offsetMs={offsetMs}
+          onWatch={setWatching}
+          act={act}
+        />
       )}
     </section>
   )
@@ -316,14 +327,50 @@ function Invite({ code }: { code: string }) {
   )
 }
 
+// Lobideki oyuncular (hazır ekranının solu, §8.68): ad, bağlantı, bu maçtaki renk, hazır mı. İleride turnuvada
+// takım takım.
+function LobbyRoster({ lobby, you, offsetMs }: { lobby: LobbyState; you: Seat; offsetMs: number }) {
+  const finished = lobby.winner !== null
+  const seats: Seat[] = ['A', 'B']
+  return (
+    <div className="card lobby-roster">
+      <h3 className="section-title">
+        Lobi <span className="muted">{lobby.seats.length} / {seats.length}</span>
+      </h3>
+      <ul>
+        {seats.map((seat) => {
+          const state = lobby.seats.find((s) => s.seat === seat)
+          const who = seat === you ? 'Sen' : 'Rakip'
+          const side: Side | null = finished ? null : lobby.blueTeam === seat ? 'blue' : 'red'
+          const ready = lobby.ready.includes(seat)
+          return (
+            <li key={seat} className={`lobby-row ${side ?? ''}`}>
+              <span className="lobby-stripe" aria-hidden="true" />
+              <span className="lobby-info">
+                <strong>{state?.name ?? who}</strong>
+                <small>
+                  <SeatPresence lobby={lobby} seat={seat} offsetMs={offsetMs} label={state?.name ? who : null} />
+                </small>
+              </span>
+              {side && <span className={`side-chip ${side}`}>{side === 'blue' ? 'Mavi' : 'Kırmızı'}</span>}
+              {!finished && <span className={ready ? 'chip ok' : 'chip'}>{ready ? 'Hazır' : 'Bekliyor'}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function SeriesPanel(props: {
   lobby: LobbyState
   you: Seat
   revealed: number
+  offsetMs: number
   onWatch: (index: number) => void
   act: ReturnType<typeof useLobbyConnection>['act']
 }) {
-  const { lobby, you, revealed, onWatch, act } = props
+  const { lobby, you, revealed, offsetMs, onWatch, act } = props
   const [error, setError] = useState<string | null>(null)
   const score = visibleScore(lobby, revealed)
   const iAmReady = lobby.ready.includes(you)
@@ -354,6 +401,28 @@ function SeriesPanel(props: {
           <p>Seri bitti. Sonucu görmek için maçları izle.</p>
         </div>
       )}
+
+      <div className="series-board">
+        <LobbyRoster lobby={lobby} you={you} offsetMs={offsetMs} />
+        <div className="card bracket-card">
+          <Bracket
+            rounds={seriesBracket(lobby, you, score)}
+            meta={
+              <>
+                <span className="chips">
+                  <span className="chip accent">{lobby.format.toUpperCase()}</span>
+                  {lobby.fearless && <span className="chip accent">Fearless</span>}
+                </span>
+                <small className="muted">
+                  {revealed < lobby.games.length
+                    ? 'İzlenmemiş maç var'
+                    : `İlk ${WINS_TO_TAKE[lobby.format]} galibiyet seriyi alır`}
+                </small>
+              </>
+            }
+          />
+        </div>
+      </div>
 
       {!finished && (
         <div className={`card next-game ${side}`}>

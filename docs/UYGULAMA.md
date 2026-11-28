@@ -984,3 +984,16 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Ölçüm (tünel, headless Chrome, h2, 170 portre aynı anda):** ~30 sn → ~20 sn, hata yok. Süre boyutla orantılı düşmedi: quick tunnel istek başına da yavaş. Docker ağı içinden 0,47 sn. Kalıcı çözüm gerçek sunucu (§8.20); portreler tarayıcıda 1 gün önbellekte.
 
 **Testler:** web 76, tsc, lint, build; Gateway 52 (`WebClientTests` webp ile). **Canlı:** iki geliştirme rakibi tünel üzerinden bo1, maç kaydı ekranında kadro, harita ve log portreleri webp'den geliyor (headless Chrome).
+
+### 8.68 Uygulama: hazır ekranı, lobi + turnuva ağacı
+
+**Kavram:** kullanıcı notu: draft öncesi / maç arası "Hazırım" ekranı çok boştu (tek kart, ekranın üçte ikisi boş). Kullanıcının fikri: solda lobideki oyuncular, sağda turnuva ağacı. Bugün lobi 1v1 tek seri: ağaçta tek kutu (final, iki takım, seri noktaları, galibiyet). İleride 4 kişilik turnuva (4 ayrı takım, eşleşme rastgele, iki yarı final, kazananlar finalde) aynı ağaçla çizilir: yarı finaller iki yanda, final ortada. Örnek: bo3'te 1. maçı izledikten sonra kutuda "Ejderler ●○ 1 / Sen ○○ 0"; seri bitince kazanan şeftali, kaybeden söner.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Model | `web/src/live/bracket.ts` | Turlar → maç kutuları (`BracketRound`, `BracketMatch`: iki takım ya da "belli değil", gereken galibiyet, kazanan). `seriesBracket`: bugünkü lobi = tek tur. Skor görünür skordan (izlenmemiş maç sayılmaz, §8.15). `bracketColumns`: son tur ortada, önceki turların maçlarının ilk yarısı solda, ikinci yarısı sağda (aynalı). |
+| Ağaç | `web/src/screens/Bracket.tsx` | Kutuda renk şeridi (bu maçtaki renk), ad (+ "Sen"), seri noktaları (`.pips`), sayı. Yan sütun varsa finale kısa çizgiler. 4 takımlı hâli geçici önizleme sayfasıyla gözle denendi (yarı finaller sürüyor / turnuva bitti), sonra sayfa silindi. |
+| Lobi | `LobbyScreen.tsx` `LobbyRoster` | Ad, bağlantı (`SeatPresence`), bu maçtaki renk rozeti, Hazır / Bekliyor. Sınıflar `lobby-*`: `.roster` oynatıcının kadrosunda vardı, çakışıp satırları eziyordu. |
+| Düzen | `LobbyScreen.tsx`, `index.css` `.series-board` | Lobi \| ağaç (1 : 2, dar ekranda alt alta), altında Hazırım kartı ve maç listesi. Bu ekranda ayrı seri bandı yok (adlar ve skor ağaç kutusunda); rakip gelmeden önceki davet ekranında bant duruyor. |
+
+**Testler:** web 79 (yeni `bracket.test.tsx`: tek final kutusu ve gizli skor, seri sonu, 4 takımın sütunları ve çizimi); tsc, lint, build. **Gözle:** yerelde bot lobi açtı, headless Chrome misafir olarak katıldı: lobi paneli (Rakip kırmızı Hazır, Sen mavi Bekliyor), final kutusu, Hazırım kartı. 2. maçtan sonraki hâli (maç listesi, dolu noktalar) canlı denenmedi.
