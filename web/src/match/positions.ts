@@ -119,14 +119,23 @@ function formationSpot(c: Point, phase: Phase, side: Side, slot: number): Point 
 const fight = (e: { t: number }, t: number, centerPoint: Point, side: Side, slot: number): Placement =>
   event(e.t, ...formationSpot(centerPoint, t >= e.t ? 'clash' : 'ready', side, slot))
 
+/** Üç kulesi de düşen tarafın son durağı: nexus önü (koridor yolunun ucuna yakın). */
+const NEXUS_FRONT: Record<Side, number> = { blue: 0.04, red: 0.96 }
+
 /**
- * Koridorun ön hattı (s, 0 mavi uç – 1 kırmızı uç). Kuleler düştükçe hat kaybeden tarafa doğru kayar:
- * mavi bir kule kaybettiyse ön hat mavi tarafa yaklaşır.
+ * Koridorun ön hattı (s, 0 mavi uç – 1 kırmızı uç; §8.60). Bir taraf daha çok kule kaybettiyse savaş onun yıkılan son
+ * kulesiyle ayakta kalan sıradaki kulesi (yoksa nexus önü) arasında; eşitse iki tarafın ayakta kalan ön kulelerinin
+ * ortasında. Eskiden kule başına sabit 0,09 kayıyordu: kule aralığı ~0,16 olduğu için dış kule düşünce hat yıkılan
+ * kulenin bile gerisinde kalıyordu (şampiyonlar iki dış kule arasında oynamaya devam ediyordu).
+ * Örnek (üst): kuleler mavi dış 0,38 · kırmızı dış 0,61 · kırmızı iç 0,77. Başta 0,50; kırmızı dış düşünce 0,69.
  */
 export function laneFront(state: MatchState, lane: Lane): number {
   const lost = state.towers.lost
-  const shift = (lost.red[lane] - lost.blue[lane]) * 0.09
-  return Math.max(0.2, Math.min(0.8, 0.5 + shift))
+  const standing = (side: Side, k: number) => (k < 3 ? TOWER_S[side][lane][k] : NEXUS_FRONT[side])
+  const [b, r] = [lost.blue[lane], lost.red[lane]]
+  if (r > b) return (TOWER_S.red[lane][r - 1] + standing('red', r)) / 2
+  if (b > r) return (TOWER_S.blue[lane][b - 1] + standing('blue', b)) / 2
+  return (standing('blue', b) + standing('red', r)) / 2
 }
 
 /**

@@ -880,3 +880,13 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Ölçüm** (DENGE.md, ejder takasında bölünme): takas başına kule 0,38 → 0,55 (hiç kule %62 → %52, iki kule %0 → %7); karar matrisi ve planlar eskisiyle aynı yerde (Split %51,4).
 
 **Testler:** motor 247 (1 yeni: takas kulesi bir kule altını, defter olaylarla tutarlı; takas testi bölünmüş dizilişe göre: midci ortada, kule grubun koridorunda, en fazla grup sayısı kadar kule).
+
+### 8.60 Uygulama: kule düşünce savaş hattı ilerler (ekran)
+
+**Kavram:** kullanıcı notu: dış kule düşüyor ama şampiyonlar hâlâ iki dış kule arasında oynuyor. Ekranın koridor ön hattı kule başına sabit 0,09 kayıyordu; kule aralığı ~0,16 (yol uzunluğunun payı) olduğu için dış kule düşünce hat yıkılan kulenin bile önünde kalıyordu (üst: kırmızı dış 0,61, hat 0,59). Yeni kural: bir taraf daha çok kule kaybettiyse hat onun yıkılan son kulesiyle ayakta kalan sıradaki kulesi (yoksa nexus önü) arasında; eşitse iki tarafın ayakta kalan ön kulelerinin ortasında. Örnek (üst): başta 0,50; kırmızı dış düşünce 0,69 (dış 0,61 ile iç 0,77 arası); iki taraf da dışını kaybettiyse iki iç kulenin ortası.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Ön hat | `positions.ts` `laneFront` | Kule yerleri gerçek kule noktalarından (`TOWER_S`); üç kulesi düşenin son durağı nexus önü (0,04 / 0,96). Motor değişmedi. |
+
+**Kontrol:** web 75 (1 yeni: dış kule düşünce hat yıkılan kuleyle iç kule arasında, ikisi de kaybedince iç kulelerin ortası, üçü düşünce üs kulesinin ötesi; başlangıç testi gerçek orta noktaya göre). Örnek maçta (fixture) kule düşüşlerinden 30 sn sonra hat: 0,31 (mavi dış 0,39 – iç 0,23 arası) · 0,51 · 0,83 · 0,92; eski kuralla ilki 0,41'di (yıkılan kulenin önü). Gözle denenmedi (sunucu kapalı).
