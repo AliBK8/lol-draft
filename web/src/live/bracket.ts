@@ -1,4 +1,4 @@
-import type { LobbyState, Seat, Side } from '../api/types'
+import type { LobbyState, Pairing, Seat, Side, TournamentState } from '../api/types'
 import type { VisibleScore } from './reveal'
 import { WINS_TO_TAKE } from './series'
 
@@ -22,6 +22,10 @@ export interface BracketMatch {
   need: number
   /** Kazanan takımın sırası (0 / 1); sürüyorsa null. */
   winner: 0 | 1 | null
+  /** Kutunun altındaki kısa durum ("Draft'ta", "Maç oynanıyor"…); yoksa yazılmaz. */
+  note?: string
+  /** Oyuncunun içinde oynadığı eşleşme (lobi ekranı skorunu kendi görünür skoruyla değiştirir, §8.15). */
+  current?: boolean
 }
 
 export interface BracketRound {
@@ -66,4 +70,57 @@ export function bracketColumns(rounds: BracketRound[]): BracketColumn[] {
     .map((r) => ({ title: r.title, matches: r.matches.slice(half(r)), place: 'right' as const }))
     .reverse()
   return [...left, { title: final.title, matches: final.matches, place: 'center' }, ...right]
+}
+
+const NOTES: Record<Pairing['phase'], string> = {
+  waiting: 'Hazırlık',
+  draft: "Draft'ta",
+  match: 'Maç oynanıyor',
+  finished: 'Bitti',
+}
+
+/** Turnuva koltuğunun adı: takım adı, yoksa "Oyuncu N"; oyuncunun kendisi adsızsa "Sen". */
+export function seatName(state: TournamentState, seat: number, you: number | null): string {
+  const name = state.seats.find((s) => s.index === seat)?.name
+  return name ?? (seat === you ? 'Sen' : `Oyuncu ${seat + 1}`)
+}
+
+/**
+ * Turnuvanın ağacı (§8.69): [yarı finaller, final]. Kuradan önce iki boş yarı final; final, yarı finaller bitene kadar
+ * kazananı belli olanlarla ("belli değil" yerine). <paramref name="current"/>: oyuncunun içinde oynadığı eşleşme.
+ */
+export function tournamentBracket(state: TournamentState, you: number | null, current: number | null = null): BracketRound[] {
+  const team = (seat: number, wins: number): BracketTeam => ({
+    name: seatName(state, seat, you),
+    you: seat === you,
+    side: null,
+    wins,
+  })
+  const match = (p: Pairing, index: number): BracketMatch => ({
+    teams: [team(p.seatA, p.winsA), team(p.seatB, p.winsB)],
+    need: WINS_TO_TAKE[p.format],
+    winner: p.winner === null ? null : p.winner === p.seatA ? 0 : 1,
+    note: p.void ? 'Oynanmadı' : p.opened ? NOTES[p.phase] : 'Lobi açılıyor',
+    current: index === current,
+  })
+
+  const semis = state.pairings.filter((p) => p.round === 'semifinal')
+  const semiMatches: BracketMatch[] = semis.length
+    ? semis.map((p) => match(p, state.pairings.indexOf(p)))
+    : [0, 1].map(() => ({ teams: [null, null], need: WINS_TO_TAKE[state.semifinal], winner: null, note: 'Kura bekleniyor' }))
+
+  const finalPairing = state.pairings.find((p) => p.round === 'final')
+  const finalMatch: BracketMatch = finalPairing
+    ? match(finalPairing, state.pairings.indexOf(finalPairing))
+    : {
+        teams: [0, 1].map((i) => (semis[i]?.winner != null ? team(semis[i].winner!, 0) : null)) as [BracketTeam | null, BracketTeam | null],
+        need: WINS_TO_TAKE[state.final],
+        winner: null,
+        note: state.finished ? 'Oynanmadı' : undefined,
+      }
+
+  return [
+    { title: 'Yarı final', matches: semiMatches },
+    { title: 'Final', matches: [finalMatch] },
+  ]
 }

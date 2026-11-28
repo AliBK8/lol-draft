@@ -44,6 +44,9 @@ public sealed class Lobby
     // Oyuncunun girerken verdiği takım adı; vermediyse koltuk adsız (arayüz "Sen" / "Rakip" yazar).
     private readonly Dictionary<TeamSlot, TeamName> _names = [];
 
+    // Turnuva maçı (§8.69): iki oyuncu baştan oturur, hükmen sayacı seri başlamadan da işler (gelmeyen elenir).
+    private bool _forfeitBeforeStart;
+
     private Lobby(LobbyCode code, Series series, PlayerId host, TeamName? hostName, Instant now)
     {
         Code = code;
@@ -65,6 +68,23 @@ public sealed class Lobby
         return series.IsSuccess
             ? Result<Lobby>.Ok(new Lobby(code, series.Value, host, hostName, now))
             : Result<Lobby>.Fail(series.Error!);
+    }
+
+    /// <summary>
+    /// Turnuvanın eşleşme lobisi (§8.69): iki oyuncu sunucu tarafından baştan oturtulur (davet yok). Biri 2 dk
+    /// bağlanmazsa ve rakibi bağlıysa seri başlamadan da hükmen kaybeder: turnuva gelmeyen için takılmaz.
+    /// </summary>
+    public static Result<Lobby> CreateForTournament(
+        LobbyCode code, (PlayerId Player, TeamName? Name) a, (PlayerId Player, TeamName? Name) b, SeriesFormat format,
+        bool fearless, IEnumerable<ChampionId> pool, TeamSlot firstBlue, Instant now)
+    {
+        var lobby = Create(code, a.Player, format, fearless, pool, firstBlue, now, a.Name);
+        if (lobby.IsFailure)
+            return lobby;
+
+        lobby.Value.Seat(TeamSlot.B, b.Player, b.Name, now);
+        lobby.Value._forfeitBeforeStart = true;
+        return lobby;
     }
 
     public LobbyCode Code { get; }
@@ -345,7 +365,7 @@ public sealed class Lobby
 
     private bool TryForfeit(Instant now)
     {
-        if (!Series.HasStarted || Series.IsFinished)
+        if ((!Series.HasStarted && !_forfeitBeforeStart) || Series.IsFinished)
             return false;
 
         foreach (var (seat, since) in _absentSince)

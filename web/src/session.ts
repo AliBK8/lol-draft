@@ -1,4 +1,4 @@
-import type { Seat, Ticket } from './api/types'
+import type { Seat, Ticket, TournamentTicket } from './api/types'
 
 // Misafir token'ı lobi koduna göre sessionStorage'da (DESIGN.md §8.17):
 // - Sayfa yenilenince aynı sekme aynı koltuğa geri bağlanır (2 dk'lık hükmen sayacı durur).
@@ -106,4 +106,53 @@ function pruneRejoinKeys(local: Storage, now: number): void {
     if (!stored || now - stored.savedAt >= LOBBY_LIFETIME_MS) stale.push(name)
   }
   for (const name of stale) local.removeItem(name)
+}
+
+// Turnuva bileti (§8.69): koltuk ve anahtar localStorage'da (sekme kapanınca da kalır; anahtar tek gizli, token yok).
+// Turnuva en fazla 3 saat yaşar: daha eskisi okunmaz.
+const tournamentKey = (code: string) => `lol-draft:tournament:${code}`
+
+/** Turnuvanın en uzun ömrü (sunucuda Tournament.MaxLifetime). */
+export const TOURNAMENT_LIFETIME_MS = 3 * 60 * 60 * 1000
+
+export interface TournamentSession {
+  seat: number
+  key: string
+}
+
+export function saveTournament(ticket: TournamentTicket, now = Date.now()): void {
+  storage('localStorage')?.setItem(
+    tournamentKey(ticket.code),
+    JSON.stringify({ seat: ticket.seat, key: ticket.key, savedAt: now }),
+  )
+}
+
+export function loadTournament(code: string, now = Date.now()): TournamentSession | null {
+  const raw = storage('localStorage')?.getItem(tournamentKey(code))
+  if (!raw) return null
+  try {
+    const value = JSON.parse(raw) as Partial<TournamentSession & { savedAt: number }>
+    return typeof value.seat === 'number' && typeof value.key === 'string' && typeof value.savedAt === 'number'
+      && now - value.savedAt < TOURNAMENT_LIFETIME_MS
+      ? { seat: value.seat, key: value.key }
+      : null
+  } catch {
+    return null
+  }
+}
+
+// Oyuncunun "bitti, turnuvaya döndüm" dediği eşleşmeler (sessionStorage; sekme başına).
+const leftKey = (code: string) => `lol-draft:tournament-left:${code}`
+
+export function loadLeftPairings(code: string): number[] {
+  try {
+    const value = JSON.parse(storage('sessionStorage')?.getItem(leftKey(code)) ?? '[]') as unknown
+    return Array.isArray(value) ? value.filter((v): v is number => typeof v === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+export function saveLeftPairings(code: string, pairings: number[]): void {
+  storage('sessionStorage')?.setItem(leftKey(code), JSON.stringify(pairings))
 }

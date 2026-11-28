@@ -31,6 +31,22 @@ public interface ILobbyRepository
     Task<Result<T>> Execute<T>(LobbyCode code, Func<Lobby, Result<T>> action, CancellationToken ct);
 }
 
+/// <summary>
+/// Açık turnuvaların deposu (§8.69), lobi deposuyla aynı sözleşme: turnuva başına kilit, sahip ve toplam sınırı.
+/// Turnuvanın kilidi altındayken lobi kilidi alınmaz (ve tersi): iki kilit iç içe girmez, kilitlenme olmaz.
+/// </summary>
+public interface ITournamentRepository
+{
+    Task<LobbyAddResult> TryAdd(Tournament tournament, string owner, int maxPerOwner, int maxTotal, CancellationToken ct);
+
+    void Remove(LobbyCode code);
+
+    IReadOnlyCollection<LobbyCode> Codes();
+
+    /// <summary>Turnuvayı bulur, işlemi onun kilidi altında çalıştırır; yoksa <see cref="TournamentErrors.NotFound"/>.</summary>
+    Task<Result<T>> Execute<T>(LobbyCode code, Func<Tournament, Result<T>> action, CancellationToken ct);
+}
+
 /// <summary><see cref="ILobbyRepository.TryAdd"/> sonucu: eklendi mi, eklenmediyse hangi sınır yüzünden.</summary>
 public enum LobbyAddResult
 {

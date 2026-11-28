@@ -1,4 +1,4 @@
-import type { ApiErrorBody, Champion, Format, LobbyResponse, Ticket } from './types'
+import type { ApiErrorBody, Champion, Format, LobbyResponse, Ticket, TournamentState, TournamentTicket } from './types'
 
 /**
  * Sunucunun iş hatası (gövde: { error, message }) ya da ağ/HTTP hatası. `code` istemcinin dallandığı değer
@@ -68,6 +68,31 @@ export const api = {
   getLobby: (code: string, token: string) =>
     request<LobbyResponse>(`/api/lobbies/${encodeURIComponent(code)}`, {
       headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  // Turnuva (§8.69): açma, katılma, durum (herkese açık, kodla), maça girme (koltuk anahtarıyla; lobi bileti döner).
+  createTournament: (semifinal: Format, final: Format, fearless: boolean, name: string) =>
+    request<TournamentTicket>('/api/tournaments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ semifinal, final, fearless, name }),
+    }),
+
+  joinTournament: (code: string, name: string) =>
+    request<TournamentTicket>(`/api/tournaments/${encodeURIComponent(code)}/join`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    }),
+
+  getTournament: (code: string) => request<TournamentState>(`/api/tournaments/${encodeURIComponent(code)}`),
+
+  // Eşleşme sırası: oyuncunun içinde olduğu eşleşme (yarı finalinin son maçını izlerken final açılırsa yarı finalde kalır).
+  enterTournament: (code: string, key: string, pairing: number) =>
+    request<Ticket>(`/api/tournaments/${encodeURIComponent(code)}/enter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, pairing }),
     }),
 
   getChampions: () => request<{ champions: Champion[] }>('/api/champions').then((r) => r.champions),

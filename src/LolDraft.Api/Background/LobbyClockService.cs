@@ -2,6 +2,7 @@ using LolDraft.Api.Hubs;
 using LolDraft.Api.Lobbies;
 using LolDraft.Api.Matches;
 using LolDraft.Application.Lobbies;
+using LolDraft.Application.Tournaments;
 using Microsoft.AspNetCore.SignalR;
 
 namespace LolDraft.Api.Background;
@@ -14,6 +15,7 @@ namespace LolDraft.Api.Background;
 /// </summary>
 internal sealed class LobbyClockService(
     AdvanceLobbies advanceLobbies,
+    AdvanceTournaments advanceTournaments,
     IHubContext<DraftHub> hub,
     ILogger<LobbyClockService> logger) : BackgroundService
 {
@@ -54,6 +56,9 @@ internal sealed class LobbyClockService(
                     await hub.Clients.Group(DraftHub.Group(code))
                         .SendAsync(DraftHub.LobbyClosed, stoppingToken);
                 }
+
+                // Turnuvalar (§8.69): lobilerden sonra, aynı tikte (biten seri en geç ~250 ms'de ağaca yazılır).
+                await advanceTournaments.Handle(stoppingToken);
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {

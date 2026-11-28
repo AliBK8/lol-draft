@@ -1,4 +1,5 @@
 using LolDraft.Application.Lobbies;
+using LolDraft.Application.Tournaments;
 using LolDraft.Domain;
 
 namespace LolDraft.Api;
@@ -18,6 +19,10 @@ internal static class ApiErrors
         [CreateLobby.TooManyLobbies.Code] = StatusCodes.Status429TooManyRequests,
         [CreateLobby.ServerBusy.Code] = StatusCodes.Status503ServiceUnavailable,
         [MatchErrors.NotFound.Code] = StatusCodes.Status404NotFound,
+        [TournamentErrors.NotFound.Code] = StatusCodes.Status404NotFound,
+        [CreateTournament.TooManyTournaments.Code] = StatusCodes.Status429TooManyRequests,
+        [TournamentErrors.NotInTournament.Code] = StatusCodes.Status403Forbidden,
+        [TournamentErrors.NoMatch.Code] = StatusCodes.Status409Conflict,
     };
 
     public static IResult Failure(Error error) =>

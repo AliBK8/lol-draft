@@ -27,6 +27,7 @@ public static class InfrastructureServices
         services.AddSingleton<IDraftRandom, CryptoDraftRandom>();
         services.AddSingleton<IChampionCatalog, EmbeddedChampionCatalog>();
         services.AddSingleton<ILobbyRepository, InMemoryLobbyRepository>();
+        services.AddSingleton<ITournamentRepository, InMemoryTournamentRepository>();
         services.AddSingleton<IMatchRepository, SqliteMatchRepository>();
         services.AddSingleton(matchStorage);
         // Bellekteki veritabanı son bağlantı kapanınca silinir: açık tutan "çapa" bağlantı her context'ten önce hazır.

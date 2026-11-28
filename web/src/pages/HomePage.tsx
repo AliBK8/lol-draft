@@ -4,7 +4,7 @@ import { api, ApiError } from '../api/http'
 import type { Format } from '../api/types'
 import { TeamNameField } from '../components/TeamNameField'
 import { WINS_TO_TAKE } from '../live/series'
-import { loadTeamName, saveSession, saveTeamName } from '../session'
+import { loadTeamName, saveSession, saveTeamName, saveTournament } from '../session'
 import { HomeBackdrop } from './HomeBackdrop'
 
 const FORMATS: { id: Format; label: string }[] = [
@@ -20,10 +20,15 @@ const STEPS: [string, string][] = [
   ['Maçı izle', 'Motor maçı oynar, siz haritada izlersiniz.'],
 ]
 
-// Lobi aç: format + fearless → token → davet linkinin sayfasına (açan A koltuğunda).
+type Mode = 'series' | 'tournament'
+
+// Lobi aç: format + fearless → token → davet linkinin sayfasına (açan A koltuğunda). Turnuva (§8.69): yarı final ve
+// final formatı ayrı → turnuva bileti → turnuva linkinin sayfasına (açan koltuk 0).
 export function HomePage() {
   const navigate = useNavigate()
+  const [mode, setMode] = useState<Mode>('series')
   const [format, setFormat] = useState<Format>('bo3')
+  const [finalFormat, setFinalFormat] = useState<Format>('bo3')
   const [fearless, setFearless] = useState(false)
   const [name, setName] = useState(loadTeamName)
   const [busy, setBusy] = useState(false)
@@ -35,6 +40,13 @@ export function HomePage() {
     setBusy(true)
     setError(null)
     try {
+      if (mode === 'tournament') {
+        const ticket = await api.createTournament(format, finalFormat, fearless, name)
+        saveTournament(ticket)
+        saveTeamName(name)
+        navigate(`/t/${ticket.code}`)
+        return
+      }
       const ticket = await api.createLobby(format, fearless, name)
       saveSession(ticket)
       saveTeamName(name)
@@ -74,27 +86,35 @@ export function HomePage() {
       </section>
 
       <section className="card create">
-        <h2>Yeni seri</h2>
+        <h2>{mode === 'tournament' ? 'Yeni turnuva' : 'Yeni seri'}</h2>
 
-        <TeamNameField value={name} onChange={setName} />
-
-        <fieldset className="formats">
-          <legend>Format</legend>
-          {FORMATS.map((f) => (
-            <label key={f.id} className={format === f.id ? 'format on' : 'format'}>
-              <input
-                className="sr-only"
-                type="radio"
-                name="format"
-                value={f.id}
-                checked={format === f.id}
-                onChange={() => setFormat(f.id)}
-              />
-              <strong>{f.id.toUpperCase()}</strong>
-              <small>{f.label}</small>
+        <fieldset className="modes">
+          <legend className="sr-only">Mod</legend>
+          {(
+            [
+              ['series', 'Seri', '2 kişi'],
+              ['tournament', 'Turnuva', '4 kişi'],
+            ] as const
+          ).map(([id, title, note]) => (
+            <label key={id} className={mode === id ? 'mode on' : 'mode'}>
+              <input className="sr-only" type="radio" name="mode" checked={mode === id} onChange={() => setMode(id)} />
+              <strong>{title}</strong>
+              <small>{note}</small>
             </label>
           ))}
         </fieldset>
+
+        <TeamNameField value={name} onChange={setName} />
+
+        <FormatPicker
+          legend={mode === 'tournament' ? 'Yarı final' : 'Format'}
+          name="format"
+          value={format}
+          onChange={setFormat}
+        />
+        {mode === 'tournament' && (
+          <FormatPicker legend="Final" name="final-format" value={finalFormat} onChange={setFinalFormat} />
+        )}
 
         <label className={fearless ? 'toggle-card on' : 'toggle-card'}>
           <input
@@ -111,11 +131,38 @@ export function HomePage() {
         </label>
 
         <button className="primary big" disabled={busy} onClick={create}>
-          {busy ? 'Açılıyor…' : 'Lobi aç'}
+          {busy ? 'Açılıyor…' : mode === 'tournament' ? 'Turnuva aç' : 'Lobi aç'}
         </button>
-        <p className="muted small hint">Açan A koltuğuna oturur. Lobi en fazla 2 saat açık kalır.</p>
+        <p className="muted small hint">
+          {mode === 'tournament'
+            ? 'Dördüncü kişi girince kura çekilir; iki yarı final aynı anda, kazananlar finalde. En fazla 3 saat.'
+            : 'Açan A koltuğuna oturur. Lobi en fazla 2 saat açık kalır.'}
+        </p>
         {error && <p className="error">{error}</p>}
       </section>
     </div>
+  )
+}
+
+function FormatPicker(props: { legend: string; name: string; value: Format; onChange: (format: Format) => void }) {
+  const { legend, name, value, onChange } = props
+  return (
+    <fieldset className="formats">
+      <legend>{legend}</legend>
+      {FORMATS.map((f) => (
+        <label key={f.id} className={value === f.id ? 'format on' : 'format'}>
+          <input
+            className="sr-only"
+            type="radio"
+            name={name}
+            value={f.id}
+            checked={value === f.id}
+            onChange={() => onChange(f.id)}
+          />
+          <strong>{f.id.toUpperCase()}</strong>
+          <small>{f.label}</small>
+        </label>
+      ))}
+    </fieldset>
   )
 }

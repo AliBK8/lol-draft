@@ -2959,6 +2959,52 @@ button.big {
   color: var(--pop);
 }
 
+/* Mod seçimi (§8.69): Seri (2 kişi) | Turnuva (4 kişi); iki parçalı anahtar, seçili parça şeftali. */
+.modes {
+  border: 0;
+  padding: 4px;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.mode {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.mode small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.mode:hover {
+  background: var(--panel-2);
+}
+
+.mode.on {
+  background: var(--pop-soft);
+  box-shadow: 0 0 0 1px var(--pop) inset;
+}
+
+.mode.on strong {
+  color: var(--pop);
+}
+
+.mode:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .format:has(input:focus-visible),
 .toggle-card:has(input:focus-visible) {
   outline: 2px solid var(--accent);
@@ -3539,6 +3585,21 @@ button.copied {
 
 .bracket-team.lost {
   opacity: 0.5;
+}
+
+/* Kutunun altındaki durum ("Draft'ta", "Maç oynanıyor"); oyuncunun kendi eşleşmesi şeftali çerçeveli. */
+.bracket-note {
+  display: block;
+  padding: 4px 12px 6px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.bracket-match.current {
+  border-color: var(--pop-line);
+  box-shadow: 0 0 0 1px var(--pop-line) inset;
 }
 
 .bracket-team .pips:not(.blue):not(.red) i.on {

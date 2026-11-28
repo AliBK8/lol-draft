@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Champion, LobbyState, Seat, Side } from '../api/types'
 import { Countdown } from '../components/Countdown'
@@ -6,7 +6,7 @@ import type { SeriesHeader } from '../live/seriesHeader'
 import { useChampions } from '../live/champions'
 import { mySide } from '../live/draft'
 import { loadRevealed, saveRevealed, visibleScore } from '../live/reveal'
-import { seriesBracket } from '../live/bracket'
+import { seriesBracket, type BracketRound } from '../live/bracket'
 import { WINS_TO_TAKE } from '../live/series'
 import { useLobbyConnection, type ActionResult } from '../live/useLobbyConnection'
 import { DecisionPanel } from '../match/DecisionPanel'
@@ -22,8 +22,21 @@ import { SwapBoard } from './SwapBoard'
 
 const FORFEIT_MS = 2 * 60_000 // Domain/Lobby.ForfeitAfter
 
+/**
+ * Turnuvanın maç lobisi (§8.69): hazır ekranında bütün turnuva ağacı (bu eşleşmenin kutusu `current`), seri bitince ya da
+ * lobi kapanınca "Turnuvaya dön".
+ */
+export interface LobbyTournament {
+  rounds: BracketRound[]
+  /** Eşleşmenin turu ("Yarı final", "Final"). */
+  title: string
+  /** Ağacın ortasındaki turnuva bilgisi (yarı final ve final formatı); bu serinin formatı değil. */
+  meta: ReactNode
+  onLeave: () => void
+}
+
 // Canlı lobi (DESIGN.md §8.18): hub'dan gelen durum neyse o çizilir. Draft varsa draft/swap, yoksa seri paneli.
-export function LobbyScreen({ code, session }: { code: string; session: Session }) {
+export function LobbyScreen({ code, session, tournament }: { code: string; session: Session; tournament?: LobbyTournament }) {
   const { lobby, status, closed, offsetMs, matches, live, act, opponentPreview, preview } = useLobbyConnection(session.token)
   const champions = useChampions()
   const [revealed, setRevealed] = useState(() => loadRevealed(code))
@@ -47,9 +60,15 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
       <section className="card narrow notice">
         <h2>Lobi kapandı</h2>
         <p className="muted">2 saat doldu, uzun süre hareket olmadı ya da iki oyuncu da ayrıldı.</p>
-        <Link className="button primary" to="/">
-          Yeni seri aç
-        </Link>
+        {tournament ? (
+          <button className="primary" onClick={tournament.onLeave}>
+            Turnuvaya dön
+          </button>
+        ) : (
+          <Link className="button primary" to="/">
+            Yeni seri aç
+          </Link>
+        )}
       </section>
     )
   }
@@ -168,6 +187,7 @@ export function LobbyScreen({ code, session }: { code: string; session: Session 
           offsetMs={offsetMs}
           onWatch={setWatching}
           act={act}
+          tournament={tournament}
         />
       )}
     </section>
@@ -287,8 +307,19 @@ function seriesHeader(lobby: LobbyState, blue: Seat, score: { winsA: number; win
   }
 }
 
-function Invite({ code }: { code: string }) {
-  const url = `${window.location.origin}/l/${code}`
+/** Davet kartı: lobi (/l/) ya da turnuva (/t/) linki, kopyala düğmesi. */
+export function Invite({
+  code,
+  path = 'l',
+  title = 'Rakip bekleniyor',
+  text = 'Bu linki arkadaşına gönder; açan rakip koltuğa oturur.',
+}: {
+  code: string
+  path?: string
+  title?: string
+  text?: string
+}) {
+  const url = `${window.location.origin}/${path}/${code}`
   const [copied, setCopied] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
@@ -313,8 +344,8 @@ function Invite({ code }: { code: string }) {
       <div className="invite-head">
         <span className="pulse" aria-hidden="true" />
         <div>
-          <strong>Rakip bekleniyor</strong>
-          <p className="muted small">Bu linki arkadaşına gönder; açan rakip koltuğa oturur.</p>
+          <strong>{title}</strong>
+          <p className="muted small">{text}</p>
         </div>
       </div>
       <div className="invite-link">
@@ -329,13 +360,13 @@ function Invite({ code }: { code: string }) {
 
 // Lobideki oyuncular (hazır ekranının solu, §8.68): ad, bağlantı, bu maçtaki renk, hazır mı. İleride turnuvada
 // takım takım.
-function LobbyRoster({ lobby, you, offsetMs }: { lobby: LobbyState; you: Seat; offsetMs: number }) {
+function LobbyRoster({ lobby, you, offsetMs, title }: { lobby: LobbyState; you: Seat; offsetMs: number; title: string }) {
   const finished = lobby.winner !== null
   const seats: Seat[] = ['A', 'B']
   return (
     <div className="card lobby-roster">
       <h3 className="section-title">
-        Lobi <span className="muted">{lobby.seats.length} / {seats.length}</span>
+        {title} <span className="muted">{lobby.seats.length} / {seats.length}</span>
       </h3>
       <ul>
         {seats.map((seat) => {
@@ -369,8 +400,9 @@ function SeriesPanel(props: {
   offsetMs: number
   onWatch: (index: number) => void
   act: ReturnType<typeof useLobbyConnection>['act']
+  tournament?: LobbyTournament
 }) {
-  const { lobby, you, revealed, offsetMs, onWatch, act } = props
+  const { lobby, you, revealed, offsetMs, onWatch, act, tournament } = props
   const [error, setError] = useState<string | null>(null)
   const score = visibleScore(lobby, revealed)
   const iAmReady = lobby.ready.includes(you)
@@ -391,9 +423,15 @@ function SeriesPanel(props: {
             {score.winsA} – {score.winsB}
             {lobby.endReason === 'forfeit' && ' · hükmen'}
           </p>
-          <Link className="button primary" to="/">
-            Yeni seri aç
-          </Link>
+          {tournament ? (
+            <button className="primary" onClick={tournament.onLeave}>
+              Turnuvaya dön
+            </button>
+          ) : (
+            <Link className="button primary" to="/">
+              Yeni seri aç
+            </Link>
+          )}
         </div>
       )}
       {finished && !score.winner && (
@@ -403,12 +441,12 @@ function SeriesPanel(props: {
       )}
 
       <div className="series-board">
-        <LobbyRoster lobby={lobby} you={you} offsetMs={offsetMs} />
+        <LobbyRoster lobby={lobby} you={you} offsetMs={offsetMs} title={tournament?.title ?? 'Lobi'} />
         <div className="card bracket-card">
           <Bracket
-            rounds={seriesBracket(lobby, you, score)}
+            rounds={bracketRounds(lobby, you, score, tournament)}
             meta={
-              <>
+              tournament?.meta ?? <>
                 <span className="chips">
                   <span className="chip accent">{lobby.format.toUpperCase()}</span>
                   {lobby.fearless && <span className="chip accent">Fearless</span>}
@@ -427,7 +465,10 @@ function SeriesPanel(props: {
       {!finished && (
         <div className={`card next-game ${side}`}>
           <div>
-            <span className="eyebrow">{lobby.games.length === 0 ? 'İlk maç' : `Maç ${lobby.gameNumber}`}</span>
+            <span className="eyebrow">
+              {tournament ? `${tournament.title} · ` : ''}
+              {lobby.games.length === 0 ? 'İlk maç' : `Maç ${lobby.gameNumber}`}
+            </span>
             <h2>
               Bu maçta <b className={side}>{side === 'blue' ? 'mavisin' : 'kırmızısın'}</b>
             </h2>
@@ -474,6 +515,20 @@ function SeriesPanel(props: {
       )}
     </div>
   )
+}
+
+// Hazır ekranının ağacı: tek seri ya da turnuvanın ağacı; turnuvada bu eşleşmenin kutusu lobinin görünür skoruyla
+// (sunucu izlenmemiş maçı da sayar, §8.15) ve bu maçtaki renklerle.
+function bracketRounds(
+  lobby: LobbyState, you: Seat, score: ReturnType<typeof visibleScore>, tournament?: LobbyTournament,
+): BracketRound[] {
+  const own = seriesBracket(lobby, you, score)
+  if (!tournament) return own
+  const mine = own[0].matches[0]
+  return tournament.rounds.map((round) => ({
+    ...round,
+    matches: round.matches.map((m) => (m.current ? { ...mine, need: m.need, note: m.note, current: true } : m)),
+  }))
 }
 
 // Maçın oynatıcısı: oynanmış maçın belgesi MatchReady'den (elde) ya da GET'ten; oynanmakta olan maçta karar anına kadarki

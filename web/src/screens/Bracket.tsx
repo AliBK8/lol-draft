@@ -27,7 +27,7 @@ export function Bracket({ rounds, meta }: { rounds: BracketRound[]; meta?: React
 
 function MatchBox({ match }: { match: BracketMatch }) {
   return (
-    <div className="bracket-match">
+    <div className={match.current ? 'bracket-match current' : 'bracket-match'}>
       {match.teams.map((team, i) => {
         const result = match.winner === null ? '' : match.winner === i ? 'won' : 'lost'
         const classes = ['bracket-team', team?.side ?? '', team?.you ? 'you' : '', result, team ? '' : 'tbd']
@@ -47,6 +47,7 @@ function MatchBox({ match }: { match: BracketMatch }) {
           </div>
         )
       })}
+      {match.note && <small className="bracket-note">{match.note}</small>}
     </div>
   )
 }

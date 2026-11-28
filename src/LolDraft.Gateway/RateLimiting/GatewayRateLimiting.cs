@@ -15,6 +15,7 @@ internal static class GatewayRateLimiting
     public const string LobbyJoin = "lobby-join";
     public const string Replay = "replay";
     public const string HubConnect = "hub-connect";
+    public const string Tournament = "tournament";
 
     // Global kovaların 10 sn'lik jetonu: API (ve istemci yolları) / statik dosyalar.
     private const int ApiTokens = 100;
@@ -47,6 +48,9 @@ internal static class GatewayRateLimiting
             options.AddPolicy(LobbyJoin, context => FixedWindow(context, permits: 10));
             // Tekrar izleme: dakikada 60 (olay listesi büyük bir cevap).
             options.AddPolicy(Replay, context => FixedWindow(context, permits: 60));
+            // Turnuva durumu ve maça girme (§8.69): dakikada 300. Sayfa (maç lobisindeyken de, ağaç için) 2 sn'de bir
+            // sorar: dakikada 30; aynı evden dört oyuncu 120 eder, araya maça girmeler ve yeniden yüklemeler sığar.
+            options.AddPolicy(Tournament, context => FixedWindow(context, permits: 300));
             // Hub: IP başına aynı anda en fazla 5 bağlantı. WebSocket isteği bağlantı açık kaldıkça sürer; eşzamanlılık
             // sınırı izni bağlantı kapanınca geri verir, yani "açık bağlantı sayısı" sınırı olur.
             options.AddPolicy(HubConnect, context => RateLimitPartition.GetConcurrencyLimiter(ClientIp(context),

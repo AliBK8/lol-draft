@@ -135,3 +135,45 @@ export interface ApiErrorBody {
   error: string
   message: string
 }
+
+/** Turnuva bileti (§8.69): POST /api/tournaments ve /join cevabı. Anahtar maça girmek ve geri dönmek için (tek gizli). */
+export interface TournamentTicket {
+  code: string
+  /** Turnuva koltuğu, 0-3 (açan 0). */
+  seat: number
+  key: string
+}
+
+export type PairingPhase = 'waiting' | 'draft' | 'match' | 'finished'
+
+/** Eşleşme: lobide seatA = A koltuğu, seatB = B. Galibiyetler sunucuda yazılan (izlenmemiş maç da sayılır). */
+export interface Pairing {
+  round: 'semifinal' | 'final'
+  seatA: number
+  seatB: number
+  format: Format
+  /** Lobisi açıldı: oyuncular maçına girebilir. */
+  opened: boolean
+  phase: PairingPhase
+  winsA: number
+  winsB: number
+  /** Kazanan turnuva koltuğu. */
+  winner: number | null
+  /** Lobisi kazanansız kapandı: kimse tur atlamadı. */
+  void: boolean
+  /** Oynanan maçların kimlikleri (/m/{id}). */
+  games: string[]
+}
+
+/** GET /api/tournaments/{code}: herkese aynı görüntü. */
+export interface TournamentState {
+  code: string
+  semifinal: Format
+  final: Format
+  fearless: boolean
+  seats: { index: number; name: string | null }[]
+  /** Kuradan sonra iki yarı final, ikisi bitince final. */
+  pairings: Pairing[]
+  champion: number | null
+  finished: boolean
+}

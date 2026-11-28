@@ -167,6 +167,7 @@ Kayıt yok ama her istek bir kimliğe bağlı.
 | `lobby-join` | `POST /api/lobbies/{code}/join` | IP | dakikada 10 |
 | `replay` | `GET /api/matches/{id}` | IP | dakikada 60 |
 | `hub-connect` | `/hubs/draft` (negotiate + WS) | IP | eşzamanlı en fazla 5 bağlantı |
+| `tournament` | `GET /api/tournaments/{code}`, `POST /api/tournaments/{code}/enter` | IP | dakikada 300 (sayfa 2 sn'de bir sorar; aynı evden 4 oyuncu, §8.69). Turnuva açma `lobby-create`, katılma `lobby-join` politikasıyla |
 | `simulate-heavy` | Monte Carlo / "ne olurdu?" uçları | oyuncu (JWT `sub`) | eşzamanlılık: sunucu genelinde 4 iş, kuyruk 20; oyuncu başına dakikada 3 |
 
 **Hub içi limit** (`IHubFilter`, API'de): bağlantı başına saniyede 5 mesaj, dakikada 60. Aşılırsa mesaj reddedilir; tekrar ederse bağlantı kapatılır. Ön izleme (`Preview`, §8.32) ayrı kovadan: saniyede 5, dakika kovası yok (saniye sınırı zaten dakikada en çok 300). Hamle bütçesini yemez; havuzda hızlı tıklayan oyuncu kendi Pick'ini engelletmez. İstemci 300 ms'de birden sık göndermez (saniyede en çok 4); aşan standart dışıdır, ret ihtar sayılır (aynı kapanma kuralı).

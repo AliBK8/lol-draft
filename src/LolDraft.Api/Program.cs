@@ -9,6 +9,7 @@ using LolDraft.Api.Matches;
 using LolDraft.Api.Middleware;
 using LolDraft.Application.Lobbies;
 using LolDraft.Application.Matches;
+using LolDraft.Application.Tournaments;
 using LolDraft.Engine;
 using LolDraft.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
@@ -29,6 +30,13 @@ builder.Services.AddSingleton<RejoinLobby>();
 builder.Services.AddSingleton<GetLobby>();
 builder.Services.AddSingleton<LobbyCommands>();
 builder.Services.AddSingleton<AdvanceLobbies>();
+
+// Turnuva (§8.69): her eşleşme sıradan bir lobi; turnuva koltukları, kurayı ve ağacı tutar.
+builder.Services.AddSingleton<CreateTournament>();
+builder.Services.AddSingleton<JoinTournament>();
+builder.Services.AddSingleton<GetTournament>();
+builder.Services.AddSingleton<EnterTournamentMatch>();
+builder.Services.AddSingleton<AdvanceTournaments>();
 
 // Simülasyon (4f): motor durumsuz, tek örnek paylaşılır. Draft bitince maçı oynatan senaryo ve replay okuma.
 builder.Services.AddSingleton(MatchEngine.CreateSimulator());
@@ -95,6 +103,7 @@ app.UseAuthorization();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapLobbyEndpoints();
+app.MapTournamentEndpoints();
 app.MapMatchEndpoints();
 app.MapChampionEndpoints();
 app.MapHub<DraftHub>(DraftHub.Path);
