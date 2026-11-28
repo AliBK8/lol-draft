@@ -19,7 +19,9 @@ const champions = new Map<string, Champion>(
 )
 
 describe('oynatıcı çizimi', () => {
-  it('başlangıçta harita, 10 şampiyon ve 18 kule', () => {
+  // Oynatıcı ilk çizimde bütün maçın yürüme yollarını hesaplar (buildTracks, A*; yollar önbelleğe girer): tek başına
+  // ~0,4 sn, bütün paketle ~1 sn, makine meşgulken 5 sn'lik varsayılan sınırı aşıyordu. Sınır bu test için 20 sn.
+  it('başlangıçta harita, 10 şampiyon ve 18 kule', { timeout: 20_000 }, () => {
     const html = renderToString(<MatchPlayer replay={replay} champions={champions} you="A" />)
 
     expect(html.match(/class="map-champ/g)).toHaveLength(10)
