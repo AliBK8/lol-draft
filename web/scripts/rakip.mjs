@@ -43,7 +43,9 @@ if (args.includes('--yeni')) {
   })
   console.log(`Lobi açıldı (${format}). Davet linki: http://localhost:5173/l/${ticket.code}`)
 } else {
-  const code = args.find((a) => /[A-Za-z0-9_-]{22}/.test(a))?.match(/[A-Za-z0-9_-]{22}/)[0]
+  // Kod linkin /l/ yolundan; yoksa tek başına verilmiş 22 karakter. (Adres de uzun bir kelime içerebilir:
+  // "attitudes-participating.trycloudflare.com" gibi, o yüzden önce /l/ aranır.)
+  const code = args.map((a) => a.match(/\/l\/([A-Za-z0-9_-]{22})/)?.[1] ?? a.match(/^[A-Za-z0-9_-]{22}$/)?.[0]).find(Boolean)
   if (!code) {
     console.error('Kullanım: npm run rakip -- <davet linki>  |  npm run rakip -- --yeni bo3')
     process.exit(2)

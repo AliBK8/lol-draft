@@ -1,0 +1,31 @@
+# Tünel modu (UYGULAMA.md §8.54): kendi bilgisayarından, alan adı ve port açmadan arkadaşla oynamak için.
+# Cloudflare'in ücretsiz "quick tunnel"ı rastgele bir https://<ad>.trycloudflare.com adresi verir (her açılışta değişir).
+#
+#   Başlat:  docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
+#   Adres:   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml logs tunnel | grep trycloudflare
+#   Durdur:  docker compose -f docker-compose.yml -f docker-compose.tunnel.yml down
+#
+# Gerçek sunucuda bu dosya kullanılmaz (orada Caddy TLS'i kendisi yapar, deploy/Caddyfile).
+services:
+  caddy:
+    # Port yok: Caddy'ye sadece cloudflared ulaşır (Caddyfile.tunnel, Cf-Connecting-Ip'e bu yüzden güvenilir).
+    ports: !reset []
+    volumes: !override
+      - ./deploy/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  gateway:
+    environment:
+      # Quick tunnel'ın adı rastgele; sadece Cloudflare'in alt alan adları kabul edilir ("*" değil).
+      AllowedHosts: "*.trycloudflare.com"
+
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://caddy:80
+    networks: [edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: [caddy]

@@ -803,3 +803,28 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Uçtan uca:** API + gateway yerelde, iki geliştirme rakibi gateway üzerinden bo3 (3 maç, 13 karar: ejder ve geç oyun, reddedilen hamle yok); replay'de `lateGame` olayı (objektif null, iki taraf split) ve takımlı savaşlar.
 
 **Ölçüm:** DENGE.md, mini savaş ve geç oyun kararı.
+
+### 8.54 Uygulama: tünel modu (sunucusuz arkadaşla test)
+
+**Kavram:** sunucu kiralamadan, kendi bilgisayarından oynamak. Cloudflare'in ücretsiz "quick tunnel"ı rastgele bir `https://<ad>.trycloudflare.com` adresi verir; arkadaş o adresten girer. Bilgisayar açık kalmalı, adres her açılışta değişir. Kalıcı çözüm yine §8.20 (kiralık sunucu + alan adı).
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Yol | `docker-compose.tunnel.yml` | Tarayıcı → Cloudflare (TLS) → `tunnel` konteyneri (cloudflared, edge ağında) → caddy:80 → gateway. cloudflared bilgisayara kurulmaz, konteyner. Başlat: `docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build`; adres: aynı dosyalarla `logs tunnel`. |
+| İstemci IP'si | `deploy/Caddyfile.tunnel` | Caddy'ye bağlanan hep cloudflared; olduğu gibi kalsa iki oyuncu aynı IP kovasına düşer (draft ekranı açılırken ~170 portre: global 100 / 10 sn sınırı ikisine birden). Caddy gerçek IP'yi `Cf-Connecting-Ip`'den `X-Forwarded-For`'a yazar. Taklit edilebilir başlık: güvenli olması Caddy'nin hiçbir portunun bilgisayara açılmamasına bağlı (`ports: !reset []`). `X-Forwarded-Proto: https` (yoksa gateway'in HTTPS yönlendirmesi döngüye girer). |
+| Host | aynı dosya | `AllowedHosts=*.trycloudflare.com` (Cloudflare alt alan adları; `*` production'da açılışı durdurur, §8.20). |
+| Geliştirme rakibi | `rakip.mjs` | Davet kodu önce linkin `/l/` yolundan aranır: tünel adresindeki uzun kelime ("attitudes-participating") 22 karakterlik kod sanılıyordu. |
+
+**Uçtan uca:** tünel adresinden sayfa, `/api/champions`, portreler 200; güvenlik başlıkları (HSTS, CSP) geliyor; iki geliştirme rakibi tünel üzerinden bo1 (5 karar, maç kaydı `/m/...`).
+
+### 8.55 Uygulama: büyük ekranda arayüz ölçeği
+
+**Kavram:** yerleşim laptop ekranına göre çizildi (içerik en fazla 1.100 px, harita 680 px, draft 600 px, yazılar sabit). Büyük monitörde hepsi küçük kalıp ortada duruyordu. Çözüm otomatik "Ctrl +": bütün sayfa aynı oranla büyür, yerleşim her ekranda laptoptaki gibi kalır. Örnek: 2560 × 1440 monitörde tarayıcının içi ~2560 × 1300 → ölçek 1,5 → sayfa kendini 1.707 × 867'lik bir ekranda sanır, harita ~960 px.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Ölçek | `index.css` `:root --ui`, `.app { zoom }` | Basamaklı, hem genişlik hem yükseklik: ≥ 1800 × 900 → 1,25; ≥ 2400 × 1200 → 1,5; ≥ 3400 × 1800 → 2. Yükseklik şartı haritanın taşmaması için (ölçeklenmiş sayfa en az ~1.440 × 720 görür). Sürekli (vw'ye bağlı) ölçek yerine basamak: ara boyutlarda bulanık yazı ve kayan yerleşim olmasın. Telefon / tablet eşikleri (≤ 980 px) ölçek 1'de, etkilenmez. |
+| Ekran birimleri | `index.css` (6 yer) | Standart `zoom` altında `100vh` / `100vw` de ölçekle büyür (Chrome'da denendi: 1,5 zoom'da 100dvh → 1,5 × ekran). Ekrana bağlı her değer `var(--ui)`'ye bölünür: harita genişliği, draft yüksekliği, ana sayfa taşmaları, başlık boyutu, `.app` yüksekliği. |
+| JS ölçümleri | — | Tek ölçüm altın grafiğinde ve orantı (`clientX - left) / width`): zoom'dan etkilenmez. |
+
+**Kontrol:** web 72 test, tsc, build; tünel üzerinden headless Chrome ekran görüntüleri: 1366 × 768 eskisiyle aynı, 1920 × 950 ana sayfa 1,25, 2560 × 1440 maç ekranı 1,5 (harita ve kadrolar ekrana sığıyor). Draft ekranı canlı lobi gerektirdiği için gözle denenmedi.

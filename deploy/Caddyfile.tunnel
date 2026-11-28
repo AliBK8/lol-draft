@@ -1,0 +1,24 @@
+# Tünel modu (UYGULAMA.md §8.54): sunucu kiralamadan, kendi bilgisayarından arkadaşla oynamak için.
+#
+#   Tarayıcı ─► Cloudflare (TLS) ─► cloudflared konteyneri ─► caddy:80 (bu dosya) ─► gateway:8080
+#
+# TLS Cloudflare'de biter; Caddy düz HTTP dinler. Bu yüzden bu modda Caddy'nin hiçbir portu bilgisayara açılmaz
+# (docker-compose.tunnel.yml): ona sadece aynı Docker ağındaki cloudflared ulaşır.
+#
+# İstemci IP'si: Caddy'ye bağlanan her zaman cloudflared olduğu için gerçek IP'yi Cloudflare'in Cf-Connecting-Ip
+# başlığından alıp X-Forwarded-For'a yazarız (gateway sadece Caddy'den gelen X-Forwarded-For'a güvenir). Böyle
+# olmasa iki oyuncu aynı IP kovasına düşer ve IP başına rate limit'e birlikte takılırdı. Bu başlık taklit edilebilir;
+# güvenli olması, Caddy'ye Cloudflare dışından ulaşılamamasına bağlı (port açık değil).
+# Şema: Cloudflare'de bağlantı HTTPS; gateway'in HTTPS yönlendirmesi döngüye girmesin diye "https" yazılır.
+
+:80 {
+	encode zstd gzip
+	reverse_proxy gateway:8080 {
+		header_up X-Forwarded-For {http.request.header.Cf-Connecting-Ip}
+		header_up X-Forwarded-Proto https
+	}
+	header {
+		-Server
+		-Via
+	}
+}

@@ -31,6 +31,31 @@
   color-scheme: dark;
   font-family: var(--font);
   line-height: 1.45;
+  /* Arayüz ölçeği (§8.55): bütün sayfa .app'te bu oranla büyür (otomatik "Ctrl +"). */
+  --ui: 1;
+}
+
+/* Büyük ekranda arayüz ölçeği (§8.55). Yerleşim laptop ekranına göre çizildi (içerik en fazla 1.100 px, harita
+   680 px); büyük monitörde küçük kalıp ortada duruyordu. Sayfa bütünüyle büyür, yerleşim aynı kalır. Eşik hem
+   genişlik hem yükseklik: ölçeklenmiş sayfa yine en az ~1.440 × 720 px'lik bir laptop ekranı görür, harita taşmaz.
+   Örnek: 2560 × 1440 monitörde tarayıcının içi ~2560 × 1300 → ölçek 1,5 → sayfa kendini 1.707 × 867 görür.
+   Dikkat: zoom altında 100vh / 100vw de ölçekle büyür; ekran boyutuna bağlı değerler var(--ui)'ye bölünür. */
+@media (min-width: 1800px) and (min-height: 900px) {
+  :root {
+    --ui: 1.25;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1200px) {
+  :root {
+    --ui: 1.5;
+  }
+}
+
+@media (min-width: 3400px) and (min-height: 1800px) {
+  :root {
+    --ui: 2;
+  }
 }
 
 * {
@@ -49,7 +74,8 @@ body {
 }
 
 .app {
-  min-height: 100vh;
+  zoom: var(--ui);
+  min-height: calc(100vh / var(--ui));
   display: flex;
   flex-direction: column;
 }
@@ -75,7 +101,7 @@ body {
 /* Ana sayfada içerik sola 40 px'e kadar taşar (.home); logo da aynı formülle kayar, hizalı kalsın.
    Diğer sayfalarda (lobi, draft, maç) logo içerik alanının kenarında. */
 .app:has(.home) .brand {
-  margin-left: calc(-1 * clamp(0px, (100vw - 1180px) / 2, 40px));
+  margin-left: calc(-1 * clamp(0px, (100vw / var(--ui) - 1180px) / 2, 40px));
 }
 
 .brand {
@@ -580,7 +606,7 @@ a {
 
 .player-main .map-stage {
   grid-area: map;
-  width: clamp(320px, calc(100dvh - var(--player-chrome)), 680px);
+  width: clamp(320px, calc(100dvh / var(--ui) - var(--player-chrome)), 680px);
 }
 
 .player-main > .roster.blue {
@@ -1125,7 +1151,7 @@ a {
 @media (min-width: 761px) {
   .draft {
     --draft-chrome: 240px;
-    --draft-h: clamp(340px, calc(100dvh - var(--draft-chrome)), 600px);
+    --draft-h: clamp(340px, calc(100dvh / var(--ui) - var(--draft-chrome)), 600px);
   }
 
   .draft-main .pick-card {
@@ -2747,8 +2773,8 @@ button.big {
   gap: 40px;
   align-items: center;
   padding: 64px 0 16px;
-  margin-right: calc(-1 * clamp(0px, (100vw - 1180px) / 2, 160px));
-  margin-left: calc(-1 * clamp(0px, (100vw - 1180px) / 2, 40px));
+  margin-right: calc(-1 * clamp(0px, (100vw / var(--ui) - 1180px) / 2, 160px));
+  margin-left: calc(-1 * clamp(0px, (100vw / var(--ui) - 1180px) / 2, 40px));
 }
 
 /* Arka plan düz (eğim yok): sinema şeridi gibi geniş; iki yanı ve altı zemine doğru söner.
@@ -2793,7 +2819,7 @@ button.big {
 
 .home-hero h1 {
   margin: 10px 0 14px;
-  font-size: clamp(2rem, 4.4vw, 3.2rem);
+  font-size: clamp(2rem, 4.4vw / var(--ui), 3.2rem);
   line-height: 1.08;
   letter-spacing: -0.01em;
 }
