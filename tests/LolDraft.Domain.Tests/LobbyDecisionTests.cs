@@ -99,6 +99,38 @@ public sealed class LobbyDecisionTests
             new PendingDecision(1, MatchDecisionKind.Dragon, 900, defaults, T0));
     }
 
+    // Tek taraflı karar (§8.64, savaş sonrası / ace): sadece seçen takım seçer; diğerinin cevabı baştan varsayılanı ve
+    // "seçti" görünür. Seçen seçince cevap hazır; süre dolarsa seçenin varsayılanı.
+    [Fact]
+    public void Tek_tarafli_kararda_sadece_secen_secer()
+    {
+        var lobby = DraftedLobby();
+        lobby.StartMatch(1, T0);
+        var defaults = new MatchDecisionAnswer(MatchDecisionOption.Reset, MatchDecisionOption.Reset);
+        Assert.True(lobby.AskDecision(new PendingDecision(0, MatchDecisionKind.Ace, 1500, defaults, T0 + TimeSpan.FromSeconds(30),
+            decider: Side.Red), T0).IsSuccess);
+        var pending = lobby.Series.Live!.Pending!;
+        Assert.Equal(Side.Red, pending.Decider);
+        Assert.True(pending.HasChosen(Side.Blue));
+        Assert.False(pending.HasChosen(Side.Red));
+
+        // İlk maçta host Mavi: seçemez. Kırmızı (guest) ace seçeneği dışını seçemez.
+        Assert.Equal(DecisionErrors.NotYourDecision, lobby.Decide(_host, Action(), MatchDecisionOption.Finish, T0).Error);
+        Assert.Equal(DecisionErrors.InvalidDecision, lobby.Decide(_guest, Action(), MatchDecisionOption.Chase, T0).Error);
+        Assert.True(lobby.Decide(_guest, Action(), MatchDecisionOption.Finish, T0).IsSuccess);
+        Assert.Equal(new MatchDecisionAnswer(MatchDecisionOption.Reset, MatchDecisionOption.Finish), pending.Answer);
+
+        // Süre dolarsa seçen varsayılanını oynar.
+        var timed = DraftedLobby();
+        timed.StartMatch(1, T0);
+        var chase = new MatchDecisionAnswer(MatchDecisionOption.Push, MatchDecisionOption.Push);
+        var deadline = T0 + TimeSpan.FromSeconds(30);
+        timed.AskDecision(new PendingDecision(0, MatchDecisionKind.Chase, 1300, chase, deadline, decider: Side.Blue), T0);
+        Assert.Null(timed.Series.Live!.Pending!.Answer);
+        Assert.Equal(LobbyTick.Changed, timed.Advance(deadline, new FixedRandom(0)));
+        Assert.Equal(chase, timed.Series.Live!.Pending!.Answer);
+    }
+
     [Fact]
     public void Sonuc_yazilinca_oynanan_mac_kapanir()
     {

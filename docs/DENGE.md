@@ -365,3 +365,69 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 - Teşhis: Split'i şişiren takas anındaki kule değildi (×0,8'le kule eskiye indi, Split yine %53,7): takas eden takımın karar ile ejder arasındaki iki dakikada aldığı kule eskisine göre +0,15'ti, 0,04'ü takas anında; kalanı ortadaki grubun boş ortada anlatıcının koridor fırsatlarından. Ortadaki grup ejder anına kadar meşgul sayılınca kayboldu. Bütün takımı meşgul saymak farmı da kesti (aşırı).
 - Puansız takas kulesi de denendi: sonuç bit bit aynı (puan v2'den beri karara girmiyor, sadece dökümde); geri alındı.
 - Sonuç: takas daha çok kule getiriyor ve iki koridorda şansı var, altın farkı kule altınından fazla kapanmıyor; baskın seçenek yok (hücreler eskisiyle ±1).
+
+**Kuşatma tipleri (2026-11-28, 170'lik havuz, §8.61; kullanıcı isteği "geride olanın dönüş yolu", ayar Claude kararı)**
+- Temel (rol temizliği + ejder takasında bölünme sonrası, 10.000 draft): kuşatmayla biten %48,5, süre 29,7, 15. dk 3.000-4.999 / 5.000+ önde %69,0 / %78,8, erken comp 35'ten önce bitiriyor %29,2, scale comp kurtarıyor %36,1.
+- Ayar turları (10.000 draft):
+
+  | Tur | Kuşatma | Süre | 3.000-4.999 | 5.000+ | Erken comp bitiriyor | Scale comp kurtarıyor |
+  |---|---|---|---|---|---|---|
+  | Kapı her zaman ayrı (+ karşı atak) | %34,5 | 31,8 | %64,0 | %73,0 | %20,0 | %44,8 |
+  | Karşı atak kapalı (teşhis) | %35,2 | 31,8 | %64,4 | %73,6 | %20,7 | %43,6 |
+  | Kapı eşiği ×0,7 | %36,7 | 31,6 | %65,0 | %72,9 | %20,9 | %44,7 |
+  | Kapıdan sonra bekleme 1 dk | %39,1 | 31,1 | %65,5 | %74,2 | %23,7 | %42,0 |
+  | Süper minyon: bitirmede saldırana d +4 / +8 | %37,0 / %39,2 | 31,6 / 31,4 | %64,9 / %65,7 | %74,7 / %75,8 | %21,5 / %23,2 | %43,1 / %42,2 |
+  | Kapıda savunanın en fazla 2'si ayaktaysa Nexus'a yürür | %41,1 | 30,8 | %66,4 | %75,6 | %24,0 | %40,9 |
+  | **Seçilen:** en fazla 3'ü ayaktaysa yürür + kapıdan sonra 2 dk | %45,1 | 30,1 | %67,5 | %76,9 | %27,6 | %37,0 |
+  | Seçilen + süper minyon d +4 | %46,6 | 30,0 | %68,1 | %77,9 | %28,1 | %36,7 |
+
+  Teşhis: karşı atağın payı küçük (görünür geri dönüş aracı, kaldı); asıl etki maçı bitirmek için iki savaş kazanma şartı. Seçilen hâlde kapı kuşatmasını dar kazanan (savunanın 4-5'i ayakta) bitiremiyor; savunanı dağıtan bitiriyor. Süper minyon bonusu ayrı bir kural olduğu ve sonucu belirgin değiştirmediği için alınmadı. İkinci seed'de (seed 2) aynı yön: 5.000+ %79,2 → %77,5, scale comp %33,5 → %35,8.
+- Sonuç (60.000 draft; F3 sonu → bu tur): Mavi %50,1, süre 29,6 → 30,1, kill 27,1 → 27,7, kule 7,9 → 8,6, kuşatmayla biten %49,1 → %45,4, throw 0,37; 15. dk 3.000-4.999 önde %68,3 → **%67,3** (hedef %70-80, altında), 5.000+ %79,0 → **%77,4** ✓, scale comp kurtarıyor %35,6 → **%36,9 ±1,6** (hedef %25-35, hafif üstünde), erken comp kazanıyor %47,6, 35'ten önce bitiriyor %30,2 → %28,2 (hedef %30-45, hafif altında). Ruh alınan %49,6, ruhu alan %64,1. Kimlikler Engage %53,6 · Poke %49,6 · Pick %49,7 · Koruma %51,1 · Dive %49,8 · Split %47,8.
+- Bilinçli: geri dönüş istendiği için kartopu hedef bandın alt kenarına indi (3.000-4.999 %67,3, scale comp %36,9). Daha az geri dönüş istenirse düğmeler: `GateRunOnMaxDefenders` 3 → 4 (kapıda 1 ölü yeter), `AfterGateCooldownMinutes` 2 → 1.
+- Karar anları (`--decisions`, 10.000 draft): ejder önde savaş / takas %63,6 / %62,5, başa baş %49,9 / %50,1, geride %36,3 / %37,6; geç oyun önde %63,5 / %63,8, geride %37,2 / %35,4. Baskın seçenek yok ✓.
+- Planlar (`--plans`, 60.000 draft): Dengeli %49,7 · Ejder & late %49,9 · Erken baskı %50,0 · Bot baskısı %49,2 · Split %50,8 · Hızlı bitir %50,9 · İstila %49,5 ✓. Dengeli'ye karşı uyan / uymayan: Ejder & late %55,2 / %43,0, Erken baskı %52,0 / %46,8.
+- Şampiyonlar: üstte Sejuani %55,7, Orianna %55,3, Alistar %55,2, Hwei %55,0, K'Sante %54,9 (tanklar: sıradaki adım tank ayarı).
+
+**Tank ayarı: K10 hafifledi (2026-11-28, 170'lik havuz, §8.62; kullanıcı: "tank ayarını hafif kısabilirsin", değer Claude kararı)**
+- K10 frontline eksik cezası (30.000 draft, sınıf ortalaması maç sayısıyla ağırlıklı):
+
+  | K10 (normal / rakip en ≥ 4) | Tank | fl 0 / 3 | Engage | Engage vs Poke | Scale comp |
+  |---|---|---|---|---|---|
+  | −3 / −4 (eski) | %51,9 | %49,4 / %52,2 | %54,0 | %56,5 | %37,9 |
+  | −2,5 / −3,5 | %51,7 | %49,5 / %52,0 | %53,9 | %56,3 | %38,0 |
+  | −2 / −3 | %51,5 | %49,6 / %51,8 | %53,7 | %56,1 | %38,1 |
+  | **Seçilen:** −2,5 / −3 | %51,5 | %49,6 / %51,8 | %53,7 | %56,0 | %38,1 |
+
+  "Hafif" için en küçük değişiklik: −2 / −3 ile aynı etki, temel ceza daha az oynadı.
+- Sonuç (60.000 draft): tank %51,9 → %51,5 · enchanter 50,6 · fighter 50,2 · mage 49,7 · marksman 49,4 · assassin 48,8; `fl` 0/1/2/3 → %49,5 / 50,3 / 50,6 / 52,1. İlk 12'de tank 7 → 5 (Sejuani %55,2, Alistar %54,7, K'Sante %54,4, Nautilus %54,0, Zac %53,8). Engage %53,6 → %53,3. Genel değerler kuşatma tipleri turuyla aynı (süre 30,1, kuşatma %45,3, 15. dk 5.000+ %77,2, scale comp %36,9). Planlar %49,3-50,8 ✓.
+- Kenarda: Lucian %44,0, Elise %44,3 (önceki ölçümlerde de %44-45; gürültü + bilinen), Draven %41,9 ve Pyke %41,8 bilinçli.
+
+**Baron'un zamanı (2026-11-28, 170'lik havuz, §8.63; kullanıcı fikri, değerler Claude kararı)**
+- Sabit 23. dakika (22:30) yerine 21-26. dakika: dakika başı %30 iki takım savaşı, yoksa 42. sn'de sayı üstünlüğü olan başlar, 26'da kesin. 60.000 draft, tank ayarı sonrası → bu tur:
+
+  | Ölçüm | Sabit Baron | Rastgele Baron |
+  |---|---|---|
+  | Baron alınan maç / ortalama dakika | ölçülmedi / 22,5 (sabit) | %89,0 / 22,9 |
+  | Sayı üstünlüğüyle başlanan / Baron'u alan kazanıyor | — | %27,7 / %68,0 |
+  | 24. dakikada biten maç | %20,1 | %6,5 |
+  | Kuşatmayla biten / süre | %45,3 / 30,1 | %44,6 / 30,3 |
+  | 15. dk 3.000-4.999 / 5.000+ önde | %67,3 / %77,2 | %66,1 / %76,6 |
+  | Erken comp 35'ten önce bitiriyor / scale comp kurtarıyor | %28,1 / %36,9 | %26,7 / %37,8 |
+
+- Teşhis (60.000 draft): sayı üstünlüğü kapalı (sadece rastgele savaş) 5.000+ %77,5, scale comp %37,5, erken comp %26,9; savaş ihtimali %50 (Baron daha erken, 22,2) %76,5 / %38,0 / %26,9; kapıdan sonra bekleme 1 dk %76,9 / %37,4 / %27,1. Kaymanın kaynağı sayı üstünlüğü değil, Baron'un sabit dakikasının kalkması: eskiden önde olan 23'te Baron'u alıp 24'te buff'la (eşik yarıya) kuşatmaya giriyordu (maçların %20'si 24. dakikada bitiyordu). Bu kalıp gitti, bitişler 22-28'e yayıldı.
+- Rakipsiz Baron (2+ sayı üstünlüğünde) ilk turda vardı (Baron'ların %3,8'i); çıkarıldı (DESIGN §1).
+- Planlar (`--plans`): Dengeli %49,4 · Ejder & late %50,0 · Erken baskı %49,5 · Bot baskısı %49,3 · Split %50,9 · Hızlı bitir %51,1 · İstila %49,8 ✓. Karar anları (`--decisions`): ejder hücreleri ±1 (önde %62,9 / %63,1, geride %37,0 / %37,0), geç oyun önde %65,7 / %65,6, geride %33,7 / %35,0 ✓; maç başı geç oyun kararı 0,69 → 0,77 (maçlar biraz uzadı).
+- **Açık (kullanıcıya):** üç adım (kuşatma tipleri, K10, Baron) birlikte geri dönüşü artırdı: F3 sonu → şimdi 15. dk 3.000-4.999 önde %68,3 → %66,1 (hedef %70-80), 5.000+ %79,0 → %76,6 ✓, scale comp kurtarıyor %35,6 → %37,8 (hedef %25-35), erken comp 35'ten önce bitiriyor %30,2 → %26,7 (hedef %30-45). İstenen yön (geride olanın dönüş yolu) ama iki ölçü bandın 2-3 puan dışında. Geri almak istenirse düğmeler: `GateRunOnMaxDefenders` 3 → 4 (kapıda 1 ölü yeter), Baron buff'ının süresi (`BaronBuffSeconds` 180) ya da kuşatma eşiği.
+
+**Savaş sonrası ve ace kararları (2026-11-28, 170'lik havuz, §8.64; Claude kararı)**
+- Varsayılanla (kuleye dön, reset) denge raporu öncekiyle bayt bayt aynı (10.000 draft, diff). `--decisions` (yazı-tura; tek taraflı kararda sadece seçenin gözünden):
+
+  | Tur | Maç başı | Önde: kovala / kule | Başa baş | Geride | Ace maç başı | Ace önde: bitir / reset | Başa baş | Geride |
+  |---|---|---|---|---|---|---|---|---|
+  | Kovala %45, tam ace, yürüyüş 20 sn (10.000) | 1,16 | %75,0 / %74,2 | %66,8 / %63,4 | %54,6 / %53,8 | 0,01 | (12 / 13 karar) | | |
+  | Kovala %40, ace = en fazla 1 ayakta (10.000) | 1,09 | %75,2 / %74,7 | %64,5 / %62,8 | %55,5 / %53,1 | 0,06 | %92,8 / %84,9 | %87,8 / %72,3 | %76,4 / %64,3 |
+  | Aynı, 20.000 draft | 1,11 | %74,3 / %75,2 | %64,2 / %64,1 | %54,9 / %53,2 | 0,06 | %91,0 / %80,7 | %84,6 / %73,0 | %82,5 / %65,2 |
+  | **Seçilen:** + bitirme yürüyüşü 28 sn (20.000) | 1,11 | aynı | aynı | aynı | 0,06 | %84,2 / %80,7 | %75,8 / %72,9 | %75,2 / %63,2 |
+
+  Kovala / kule baskın değil (±1-2). Bitir önde ve başa başta hata payında; geride olan için +12 (ace geride olanın geri dönüş fırsatı). Savaş sonrası kararının kazananı önde olsa da sonucu ~%64-75: karar kazananın kararı.
+- Planlar (`--plans`, 60.000 draft; Hızlı bitir ace'de bitirir): Dengeli %49,3 · Ejder & late %50,0 · Erken baskı %49,5 · Bot baskısı %49,2 · Split %50,9 · Hızlı bitir %51,3 · İstila %49,8 ✓.

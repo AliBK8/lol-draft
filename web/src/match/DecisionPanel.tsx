@@ -10,11 +10,17 @@ const OPTION: Record<DecisionOption, { name: string; line: string }> = {
   trade: { name: 'Takas', line: 'Ejderi bırak, üst koridoru it' },
   split: { name: 'Split', line: 'Splitçi yanda, dört kişi grup' },
   group: { name: 'Grupla', line: 'Beş kişi tek koridorda' },
+  chase: { name: 'Kovala', line: 'Kaçanları ormana kadar kovala' },
+  push: { name: 'Kuleye dön', line: 'Yakındaki kuleyi al' },
+  finish: { name: 'Bitir', line: 'Dirilmeden üsse yürü' },
+  reset: { name: 'Reset', line: 'Kuleyi al, geri çekil' },
 }
 
-// Başlık: objektif kararında objektifin adı, geç oyunda "Geç oyun".
+// Başlık: objektif kararında objektifin adı, geç oyunda "Geç oyun"; savaş sonrası ve ace (§8.64) kendi adıyla.
 function title(prompt: DecisionPrompt): string {
   if (prompt.kind === 'lateGame') return 'Geç oyun'
+  if (prompt.kind === 'chase') return 'Savaş sonrası'
+  if (prompt.kind === 'ace') return 'Rakip dağıldı'
   return prompt.objective === 'elder' ? 'Elder' : 'Ejder'
 }
 
@@ -36,6 +42,10 @@ export function DecisionPanel({ prompt, status, state, sides, you, offsetMs, cho
   const [mine, setMine] = useState<DecisionOption | null>(null)
   const [error, setError] = useState<string | null>(null)
   const opponent: Side = you === 'blue' ? 'red' : 'blue'
+  // Tek taraflı kararda (§8.64) seçen sadece savaşı kazanan; diğeri bekler (sunucu onu baştan "seçti" sayar).
+  // Eski belgede alan yok (undefined): iki taraflı sayılır.
+  const decider = prompt.decider ?? null
+  const waiting = decider !== null && decider !== you
   const chosen = status[you === 'blue' ? 'blueChosen' : 'redChosen']
   const theirs = status[opponent === 'blue' ? 'blueChosen' : 'redChosen']
 
@@ -78,7 +88,7 @@ export function DecisionPanel({ prompt, status, state, sides, you, offsetMs, cho
           <button
             key={option}
             className={`plan-card${mine === option ? ' chosen' : ''}`}
-            disabled={chosen || mine !== null}
+            disabled={waiting || chosen || mine !== null}
             onClick={() => void pick(option)}
           >
             <strong>{OPTION[option].name}</strong>
@@ -87,8 +97,15 @@ export function DecisionPanel({ prompt, status, state, sides, you, offsetMs, cho
         ))}
       </div>
       <p className="decision-foot small muted">
-        {chosen || mine ? 'Seçimin gitti · ' : ''}
-        {theirs ? 'Rakip seçti' : 'Rakip düşünüyor…'}
+        {waiting
+          ? theirs
+            ? 'Rakip seçti'
+            : 'Kararı rakip veriyor…'
+          : decider !== null
+            ? chosen || mine
+              ? 'Seçimin gitti'
+              : 'Kararı sen veriyorsun'
+            : `${chosen || mine ? 'Seçimin gitti · ' : ''}${theirs ? 'Rakip seçti' : 'Rakip düşünüyor…'}`}
       </p>
       {error && <p className="error small">{error}</p>}
     </div>

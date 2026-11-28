@@ -31,6 +31,7 @@ internal sealed class DecisionStats
         var answers = new List<DecisionAnswer>();
         var leads = new List<double>();
         var kinds = new List<DecisionKind>();
+        var deciders = new List<TeamSide?>();
         var fightTimes = new List<double>();
         var progress = simulator.Play(input);
         while (progress.Pending is not null)
@@ -41,6 +42,7 @@ internal sealed class DecisionStats
             var options = Decisions.Options(progress.Pending.Kind);
             answers.Add(new DecisionAnswer(options[random.Next(options.Count)], options[random.Next(options.Count)]));
             kinds.Add(progress.Pending.Kind);
+            deciders.Add(progress.Pending.Decider);
             fightTimes.Add(progress.Pending.FightT);
             progress = simulator.Play(new MatchInput(input.Blue, input.Red, input.Seed, input.BluePlan, input.RedPlan, answers));
         }
@@ -49,9 +51,20 @@ internal sealed class DecisionStats
         var blueWon = result.End.Winner == TeamSide.Blue;
         for (var i = 0; i < answers.Count; i++)
         {
+            _decisions[(int)kinds[i]]++;
+            // Tek taraflı karar (§8.64): sadece seçen takımın gözünden; rakibin sütunu yok (ilk sütuna yazılır).
+            if (deciders[i] is { } decider)
+            {
+                var first = Decisions.Options(kinds[i])[0];
+                if (decider == TeamSide.Blue)
+                    Record(kinds[i], leads[i], answers[i].Blue, first, blueWon);
+                else
+                    Record(kinds[i], -leads[i], answers[i].Red, first, !blueWon);
+                continue;
+            }
+
             Record(kinds[i], leads[i], answers[i].Blue, answers[i].Red, blueWon);
             Record(kinds[i], -leads[i], answers[i].Red, answers[i].Blue, !blueWon);
-            _decisions[(int)kinds[i]]++;
 
             if (kinds[i] == DecisionKind.Dragon && answers[i].Blue != answers[i].Red && fightTimes[i] < result.End.Minute * 60)
             {
@@ -99,6 +112,13 @@ internal sealed class DecisionStats
             for (var b = 0; b < Buckets.Length; b++)
             {
                 w.WriteLine($"    {Buckets[b]}");
+                if (Decisions.IsOneSided(kind))
+                {
+                    // Tek taraflı: satır seçenin seçimi, tek hücre.
+                    for (var m = 0; m < 2; m++)
+                        w.WriteLine($"      {Name(options[m]),-8} {BalanceReport.Pct(_wins[k, b, m, 0], _games[k, b, m, 0])}{BalanceReport.Margin(_wins[k, b, m, 0], _games[k, b, m, 0])} ({_games[k, b, m, 0]})");
+                    continue;
+                }
                 w.WriteLine($"      {"",-8} {"rakip " + Name(options[0]),-22} {"rakip " + Name(options[1]),-22} toplam");
                 for (var m = 0; m < 2; m++)
                 {
@@ -124,6 +144,8 @@ internal sealed class DecisionStats
     {
         DecisionKind.Dragon => "Ejder (Elder dahil)",
         DecisionKind.LateGame => "Geç oyun",
+        DecisionKind.Chase => "Savaş sonrası (tek taraflı, kazanan seçer)",
+        DecisionKind.Ace => "Ace (tek taraflı, ace'i atan seçer)",
         _ => kind.ToString(),
     };
 
@@ -133,6 +155,10 @@ internal sealed class DecisionStats
         DecisionOption.Trade => "takas",
         DecisionOption.Split => "split",
         DecisionOption.Group => "grup",
+        DecisionOption.Chase => "kovala",
+        DecisionOption.Push => "kule",
+        DecisionOption.Finish => "bitir",
+        DecisionOption.Reset => "reset",
         _ => option.ToString(),
     };
 }

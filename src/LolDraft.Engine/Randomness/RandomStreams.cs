@@ -13,6 +13,7 @@ internal enum RandomStream
     Catch,
     Towers,
     Layout,
+    Baron,
 }
 
 /// <summary>

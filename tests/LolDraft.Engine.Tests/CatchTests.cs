@@ -62,7 +62,8 @@ public sealed class CatchTests
             foreach (var input in (MatchInput[])[TestTeams.Match(seed), TestTeams.Even(seed)])
             {
                 var result = simulator.Simulate(input);
-                var objectiveMinutes = result.Events.OfType<ObjectiveEvent>().Select(o => (int)(o.T / 60)).ToHashSet();
+                // Sayı üstünlüğüyle Baron (42. sn, §8.63) takvimde değil: o dakika yakalanma olabilir (Baron'u o başlatır).
+                var objectiveMinutes = result.Events.OfType<ObjectiveEvent>().Where(o => o.T % 60 == 30).Select(o => (int)(o.T / 60)).ToHashSet();
 
                 foreach (var kill in result.Events.OfType<KillEvent>().Where(IsCatch))
                 {

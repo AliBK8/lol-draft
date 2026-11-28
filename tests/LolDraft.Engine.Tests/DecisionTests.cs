@@ -24,7 +24,14 @@ public sealed class DecisionTests
             stops++;
             Assert.All(first.Events, e => Assert.True(e.T < pending.T));
             Assert.Equal(0, pending.Index);
-            Assert.Equal(pending.Kind == DecisionKind.LateGame ? pending.T : pending.T + 60, pending.FightT);
+            var lead = pending.Kind switch
+            {
+                DecisionKind.LateGame => 0,
+                DecisionKind.Chase => 6,
+                DecisionKind.Ace => 28,
+                _ => 60,
+            };
+            Assert.Equal(pending.T + lead, pending.FightT);
             foreach (var answer in AnswersFor(pending.Kind))
             {
                 var next = _simulator.Play(With(input, answer));
@@ -80,6 +87,12 @@ public sealed class DecisionTests
                     case DecisionKind.Dragon:
                         Assert.True(d.Objective is Objective.Dragon or Objective.Elder);
                         Assert.True(d.T + 60 >= 14 * 60 + 30, $"karar {d.T}");
+                        break;
+                    case DecisionKind.Chase or DecisionKind.Ace:
+                        // Savaş sonrası ve ace (§8.64): 20. dakikadan sonraki objektif savaşından 12 sn sonra.
+                        Assert.Null(d.Objective);
+                        Assert.True(d.T >= 19 * 60 + 30 + 12, $"karar {d.T}");
+                        Assert.Contains(events.OfType<ObjectiveEvent>(), o => o.T + 12 == d.T);
                         break;
                     default:
                         // Geç oyun: 24:30'da bir kez, objektifsiz.

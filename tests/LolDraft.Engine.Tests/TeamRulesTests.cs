@@ -141,14 +141,14 @@ public sealed class TeamRulesTests
         Assert.Equal(-0.15 * 10, Sum(FightKind.Final, unprotected, Early, 30, "K9", power: 10), 9);
     }
 
-    // K10: fl toplamı < 2 → −3; rakip en ≥ 4 ise −4. K11: AP payı < %20 ya da > %80 → −2.
+    // K10: fl toplamı < 2 → −2,5; rakip en ≥ 4 ise −3 (§8.62). K11: AP payı < %20 ya da > %80 → −2.
     [Fact]
     public void Frontline_eksigi_ve_tek_tip_hasar_cezalandirilir()
     {
         IReadOnlyList<ChampionProfile> noFrontline = Team(Tags(frontline: 1), Tags(), Tags(), Tags(), Tags());
 
-        Assert.Equal(-4.0, Sum(FightKind.Final, noFrontline, Early, 20, "K10"), 9);   // erken comp en 7
-        Assert.Equal(-3.0, Sum(FightKind.Final, noFrontline, Scale, 20, "K10"), 9);   // scale comp en 3
+        Assert.Equal(-3.0, Sum(FightKind.Final, noFrontline, Early, 20, "K10"), 9);   // erken comp en 7
+        Assert.Equal(-2.5, Sum(FightKind.Final, noFrontline, Scale, 20, "K10"), 9);   // scale comp en 3
         Assert.Equal(-2.0, Sum(FightKind.Final, noFrontline, Early, 20, "K11"), 9);   // hepsi AD
         Assert.Equal(0.0, Sum(FightKind.Final, Early, Scale, 20, "K10") + Sum(FightKind.Final, Early, Scale, 20, "K11"), 9);
     }

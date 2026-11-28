@@ -10,8 +10,8 @@ export type InvadeCamp = 'raptors' | 'wolves' | 'krugs'
 /** Harita düzeni (motorda MapLayout, DESIGN.md §4.11). */
 export type MapLayout = 'lanes' | 'group' | 'oneFour' | 'oneThreeOne'
 /** Karar anının türü ve seçenekleri (DESIGN.md §4.10 ②). */
-export type DecisionKind = 'dragon' | 'lateGame'
-export type DecisionOption = 'fight' | 'trade' | 'split' | 'group'
+export type DecisionKind = 'dragon' | 'lateGame' | 'chase' | 'ace'
+export type DecisionOption = 'fight' | 'trade' | 'split' | 'group' | 'chase' | 'push' | 'finish' | 'reset'
 
 interface Base {
   /** Oyun saniyesi. */
@@ -169,6 +169,8 @@ export interface DecisionPrompt {
   /** Objektif kararıysa objektif; geç oyun kararında null. */
   objective: ObjectiveKind | null
   options: DecisionOption[]
+  /** Tek taraflı kararda (savaş sonrası, ace; §8.64) seçen takım; iki taraflıda null. */
+  decider: Side | null
 }
 
 /** Oynatıcının çizdiği belge: bitmiş maç (Replay) ya da karar anına kadarki kısmı (LiveReplay). */

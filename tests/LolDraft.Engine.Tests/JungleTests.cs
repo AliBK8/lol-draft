@@ -45,7 +45,9 @@ public sealed class JungleTests
     {
         foreach (var events in Matches())
         {
-            var objectives = events.OfType<ObjectiveEvent>().ToList();
+            // Takvimdeki objektifler (30. sn). Sayı üstünlüğüyle Baron (42. sn, §8.63) takvimde değil: o dakikanın gank'ı
+            // öncesinde olabilir (gank'ın açtığı sayı üstünlüğü Baron'u başlatabilir).
+            var objectives = events.OfType<ObjectiveEvent>().Where(o => o.T % 60 == 30).ToList();
             foreach (var g in GankMoves(events))
             {
                 var sameMinute = objectives.Where(o => (int)(o.T / 60) == (int)(g.T / 60));

@@ -21,6 +21,8 @@ internal static class BalanceReport
         Row(w, "Maç başı kule", $"{(double)s.Towers / s.Matches:0.0}", "—");
         Row(w, "Maç başı ejder / Elder", $"{(double)s.Dragons / s.Matches:0.0} / {(double)s.Elders / s.Matches:0.00}", "—");
         Row(w, "Maç başı throw", $"{(double)s.Throws / s.Matches:0.00}", "—");
+        Row(w, "Baron alınan maç / ortalama dakika", $"{Pct(s.Barons, s.Matches)} / {s.BaronMinuteSum / Math.Max(1, s.Barons):0.0}", "—");
+        Row(w, "Baron: sayı üstünlüğüyle başlanan / alan kazanıyor", $"{Pct(s.BaronOpenings, s.Barons)} / {Pct(s.BaronWins, s.Barons)}", "—");
         Row(w, "Ruh alınan maç / ruhu alan kazanıyor", $"{Pct(s.SoulMatches, s.Matches)} / {Pct(s.SoulWins, s.SoulMatches)}", "— / %65-75");
         Row(w, "Sınıra (%10/%90) takılan savaş", $"{Pct(s.ClampedFights, s.Fights)} ({s.ClampedFights}/{s.Fights})", "düşük");
         w.WriteLine();

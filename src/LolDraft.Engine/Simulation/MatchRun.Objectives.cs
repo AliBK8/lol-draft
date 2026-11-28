@@ -24,11 +24,11 @@ internal sealed partial class MatchRun
     private const double SoulValue = 6;
     private const double SoulFightBonus = 2;
 
-    // Dinamik takvim: dakika → objektif. Herald, Baron ve son savaş sabit; ejder ve Elder alındıkça planlanır.
+    // Dinamik takvim: dakika → objektif. Herald ve son savaş sabit; ejder ve Elder alındıkça planlanır; Baron'un dakikası
+    // maç içinde belli olur (MatchRun.Baron.cs).
     private readonly Dictionary<int, Objective> _objectiveAt = new()
     {
-        [FirstDragonMinute] = Objective.Dragon, [14] = Objective.Herald, [23] = Objective.Baron,
-        [FinalMinute] = Objective.FinalFight,
+        [FirstDragonMinute] = Objective.Dragon, [14] = Objective.Herald, [FinalMinute] = Objective.FinalFight,
     };
 
     private readonly int[] _dragons = new int[2];
@@ -82,9 +82,11 @@ internal sealed partial class MatchRun
 
     // Zar sırası: split (gidiyor mu, cevap veriyor mu), kazanan, kill sayısı (kill'ler kendi saniyelerinde).
     // Son savaşsa Nexus'u kaydeder.
-    private void PlayObjective(int minute, Objective objective)
+    // at: savaşın saniyesi (verilmezse dakikanın 30. saniyesi); opening: log satırının başı (sayı üstünlüğüyle Baron'a
+    // başlanan savaş, MatchRun.Baron.cs).
+    private void PlayObjective(int minute, Objective objective, double? at = null, string? opening = null)
     {
-        var t = (minute - 1) * 60 + ObjectiveSecond;
+        var t = at ?? (minute - 1) * 60 + ObjectiveSecond;
         var kind = objective == Objective.FinalFight ? FightKind.Final : FightKind.Objective;
 
         // Objektif kararı (MatchRun.Decisions.cs): biri ya da ikisi takasa gittiyse savaş yok. Zar atmadan önce: iki taraf da
@@ -119,6 +121,8 @@ internal sealed partial class MatchRun
         var text = objective == Objective.FinalFight
             ? $"Son takım savaşını {winner.DisplayName()} kazandı"
             : $"{winner.DisplayName()} {Accusative(objective)} aldı";
+        if (opening is not null)
+            text = $"{opening}; {text}";
         _events.Add(new ObjectiveEvent(t, text, objective, winner, winnerProbability));
         GiveObjectiveGold(winner, objective);
         GiveBuff(winner, objective, t);
@@ -133,7 +137,8 @@ internal sealed partial class MatchRun
 
         if (objective != Objective.FinalFight)
         {
-            SchedulePostFightPush(winner, objective, losers, t);
+            // Savaş sonrası (MatchRun.FollowUp.cs): 20. dakikadan önce itiş, sonra kazananın kararı (kovala / kule, ace).
+            ScheduleFollowUp(winner, objective, losers, t, minute);
             return;
         }
 

@@ -13,6 +13,8 @@ public static class DecisionNames
     {
         MatchDecisionKind.Dragon => "dragon",
         MatchDecisionKind.LateGame => "lateGame",
+        MatchDecisionKind.Chase => "chase",
+        MatchDecisionKind.Ace => "ace",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -22,6 +24,10 @@ public static class DecisionNames
         MatchDecisionOption.Trade => "trade",
         MatchDecisionOption.Split => "split",
         MatchDecisionOption.Group => "group",
+        MatchDecisionOption.Chase => "chase",
+        MatchDecisionOption.Push => "push",
+        MatchDecisionOption.Finish => "finish",
+        MatchDecisionOption.Reset => "reset",
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 
@@ -35,6 +41,10 @@ public static class DecisionNames
         MatchDecisionOption.Trade => DecisionOption.Trade,
         MatchDecisionOption.Split => DecisionOption.Split,
         MatchDecisionOption.Group => DecisionOption.Group,
+        MatchDecisionOption.Chase => DecisionOption.Chase,
+        MatchDecisionOption.Push => DecisionOption.Push,
+        MatchDecisionOption.Finish => DecisionOption.Finish,
+        MatchDecisionOption.Reset => DecisionOption.Reset,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 
@@ -44,6 +54,10 @@ public static class DecisionNames
         DecisionOption.Trade => MatchDecisionOption.Trade,
         DecisionOption.Split => MatchDecisionOption.Split,
         DecisionOption.Group => MatchDecisionOption.Group,
+        DecisionOption.Chase => MatchDecisionOption.Chase,
+        DecisionOption.Push => MatchDecisionOption.Push,
+        DecisionOption.Finish => MatchDecisionOption.Finish,
+        DecisionOption.Reset => MatchDecisionOption.Reset,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 
@@ -51,6 +65,8 @@ public static class DecisionNames
     {
         DecisionKind.Dragon => MatchDecisionKind.Dragon,
         DecisionKind.LateGame => MatchDecisionKind.LateGame,
+        DecisionKind.Chase => MatchDecisionKind.Chase,
+        DecisionKind.Ace => MatchDecisionKind.Ace,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 

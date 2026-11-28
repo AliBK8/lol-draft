@@ -58,10 +58,11 @@ internal static class TeamRules
     private const int UnprotectedThreshold = 2;
     private const double UnprotectedCarryLoss = 0.15;
 
-    // K10 Frontline eksik (takım savaşı): fl toplamı < 2 → d −3; rakip en ≥ 4 ise −4.
+    // K10 Frontline eksik (takım savaşı): fl toplamı < 2 → d −2,5; rakip en ≥ 4 ise −3.
+    // 2026-11-28 (§8.62, kullanıcı: tank ödülünü hafif kıs): −3 / −4'ten. Tank sınıfı ortalaması %51,9 → %51,5.
     private const int FrontlineNeeded = 2;
-    private const double NoFrontlinePenalty = 3;
-    private const double NoFrontlineVsEngagePenalty = 4;
+    private const double NoFrontlinePenalty = 2.5;
+    private const double NoFrontlineVsEngagePenalty = 3;
     private const int EngageVsNoFrontline = 4;
 
     // K11 Tek tip hasar (takım savaşı): ortalama AP payı < %20 ya da > %80 → d −2 (rakip tek tip savunma dizer).

@@ -18,7 +18,7 @@ const champions = new Map<string, Champion>(
   ]),
 )
 
-const prompt = { index: 0, kind: 'dragon' as const, t: 13 * 60 + 30, fightT: 14 * 60 + 30, objective: 'dragon' as const, options: ['fight' as const, 'trade' as const] }
+const prompt = { index: 0, kind: 'dragon' as const, t: 13 * 60 + 30, fightT: 14 * 60 + 30, objective: 'dragon' as const, options: ['fight' as const, 'trade' as const], decider: null }
 
 // Gerçek maçın karar anına kadarki kısmı.
 const live: LiveReplay = {
@@ -80,6 +80,24 @@ describe('karar anı', () => {
     expect(lateHtml).toContain('Split')
     expect(lateHtml).toContain('Grupla')
     expect(lateHtml).not.toContain('Savaş')
+    // Savaş sonrası (§8.64, tek taraflı): seçen kazanan (Kırmızı); Mavi bekler, düğmeleri kapalı.
+    const chase = { ...prompt, kind: 'chase' as const, objective: null, options: ['chase' as const, 'push' as const], decider: 'red' as const }
+    const oneSided = { ...status, kind: 'chase' as const, blueChosen: true, redChosen: false }
+    const waiting = renderToString(<DecisionPanel prompt={chase} status={oneSided} state={state} sides={sides} you="blue" offsetMs={0} choose={choose} />)
+    const deciding = renderToString(<DecisionPanel prompt={chase} status={oneSided} state={state} sides={sides} you="red" offsetMs={0} choose={choose} />)
+    expect(waiting).toContain('Savaş sonrası kararı')
+    expect(waiting.match(/disabled=""/g)).toHaveLength(2)
+    expect(waiting).toContain('Kararı rakip veriyor')
+    expect(deciding).not.toContain('disabled=""')
+    expect(deciding).toContain('Kovala')
+    expect(deciding).toContain('Kuleye dön')
+    expect(deciding).toContain('Kararı sen veriyorsun')
+    // Ace: kendi başlığı ve seçenekleri.
+    const ace = { ...chase, kind: 'ace' as const, options: ['finish' as const, 'reset' as const] }
+    const aceHtml = renderToString(<DecisionPanel prompt={ace} status={{ ...oneSided, kind: 'ace' }} state={state} sides={sides} you="red" offsetMs={0} choose={choose} />)
+    expect(aceHtml).toContain('Rakip dağıldı kararı')
+    expect(aceHtml).toContain('Bitir')
+    expect(aceHtml).toContain('Reset')
     // Altın farkı iki tarafta ters işaretli.
     const lead = Math.abs(state.goldDiff).toLocaleString('tr-TR')
     expect(blue).toContain(lead)

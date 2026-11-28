@@ -447,10 +447,13 @@ public sealed class DraftHubTests : IAsyncDisposable
 
     // Maçı karar anlarıyla sonuna kadar oynar (DESIGN.md §4.10 ②): her karar anında belge iki oyuncuya gider (sonuç, plan,
     // seed yok), durumda kararın son anı ve kim seçti; seçim gizli (rakip sadece "seçti"yi görür). Mavi türün ilk
-    // seçeneğini (savaş / split), Kırmızı ikincisini (takas / grup) seçer. Sonunda maç belgesi (MatchReady) ve karar sayısı.
+    // seçeneğini (savaş / split), Kırmızı ikincisini (takas / grup) seçer. Tek taraflı kararda (§8.64: savaş sonrası, ace;
+    // belgede decider) sadece seçen takım seçer, ilk seçeneği; diğeri reddedilir. Sonunda maç belgesi (MatchReady) ve karar
+    // sayısı.
     private static async Task<(JsonElement Match, int Decisions)> PlayDecisions(Player host, Player guest, Player blue, Player red)
     {
-        var chosen = new List<(string Blue, string Red)>();
+        // Tek taraflı kararda seçmeyenin cevabı (varsayılanı) testte bilinmez: null, karşılaştırmada atlanır.
+        var chosen = new List<(string? Blue, string? Red)>();
         for (var decisions = 0; ; decisions++)
         {
             var (finished, document) = await host.NextProgressOrMatch();
@@ -459,7 +462,12 @@ public sealed class DraftHubTests : IAsyncDisposable
                 // Maç belgesinde kararlar açık: iki takımın seçimi.
                 var made = document.GetProperty("events").EnumerateArray().Where(e => e.GetProperty("type").GetString() == "decision")
                     .Select(d => (d.GetProperty("blue").GetString()!, d.GetProperty("red").GetString()!)).ToList();
-                Assert.Equal(chosen, made);
+                Assert.Equal(chosen.Count, made.Count);
+                Assert.All(chosen.Zip(made), pair =>
+                {
+                    if (pair.First.Blue is { } b) Assert.Equal(b, pair.Second.Item1);
+                    if (pair.First.Red is { } r) Assert.Equal(r, pair.Second.Item2);
+                });
                 return (document, decisions);
             }
 
@@ -469,13 +477,28 @@ public sealed class DraftHubTests : IAsyncDisposable
             var decision = document.GetProperty("decision");
             Assert.Equal(decisions, decision.GetProperty("index").GetInt32());
             var options = Strings(decision.GetProperty("options"));
-            Assert.Contains(options, (string[][])[["fight", "trade"], ["split", "group"]]);
+            Assert.Contains(options, (string[][])[["fight", "trade"], ["split", "group"], ["chase", "push"], ["finish", "reset"]]);
+            var decider = decision.TryGetProperty("decider", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
             var t = decision.GetProperty("t").GetDouble();
             Assert.All(document.GetProperty("events").EnumerateArray(), e => Assert.True(e.GetProperty("t").GetDouble() < t));
 
             var index = decisions;
             var asked = (await host.Until(s => Decision(s) is { } d && d.GetProperty("index").GetInt32() == index))
                 .GetProperty("live").GetProperty("decision");
+            if (decider is not null)
+            {
+                // Tek taraflı: seçmeyen baştan "seçti" görünür; seçmeye kalkarsa reddedilir.
+                var (chooser, waiter, side) = decider == "blue" ? (blue, red, "blue") : (red, blue, "red");
+                Assert.False(asked.GetProperty($"{side}Chosen").GetBoolean());
+                Assert.True(asked.GetProperty($"{(side == "blue" ? "red" : "blue")}Chosen").GetBoolean());
+                await Task.Delay(220);
+                Assert.Equal("not_your_decision", (await waiter.Invoke("Decide", options[0])).Error);
+                await Task.Delay(220);
+                Assert.True((await chooser.Invoke("Decide", options[0])).Ok);
+                chosen.Add(side == "blue" ? (options[0], null) : (null, options[0]));
+                continue;
+            }
+
             Assert.False(asked.GetProperty("blueChosen").GetBoolean());
 
             // Geçersiz ve ikinci seçim sadece ilk kararda denenir: her kararda üç çağrı hub'ın saniyede 5 sınırına takılıyordu.

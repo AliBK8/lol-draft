@@ -36,8 +36,9 @@ public sealed class NarratorTests
     {
         foreach (var events in Matches())
         {
-            // Savaş sonrası kule (objektiften 12 sn sonra) ve split kulesi (split'ten 10 sn sonra) anlatıcıdan gelmez.
-            var postFight = events.OfType<ObjectiveEvent>().Select(o => o.T + 12)
+            // Savaş sonrası kule (objektiften 12 sn sonra, kuşatmanın inhibitörü ve karşı atak: TestEvents.PostFightTimes)
+            // ve split kulesi (split'ten 10 sn sonra) anlatıcıdan gelmez.
+            var postFight = TestEvents.PostFightTimes(events)
                 .Concat(events.OfType<SplitEvent>().Select(s => s.T + 10))
                 .ToHashSet();
             var narrated = events

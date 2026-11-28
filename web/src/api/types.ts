@@ -115,7 +115,7 @@ export interface LiveState {
   gameNumber: number
   decision: {
     index: number
-    kind: 'dragon' | 'lateGame'
+    kind: 'dragon' | 'lateGame' | 'chase' | 'ace'
     /** Oynatmanın durduğu oyun saniyesi. */
     t: number
     /** Seçimin son anı (sunucu saati); kalan = deadline − serverNow. */

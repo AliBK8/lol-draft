@@ -39,23 +39,94 @@ public sealed class SiegeTests
         Assert.True(count > 0);
     }
 
+    // Kuşatma tipleri (§8.61): kapı kuşatması kazanılınca kuşatmanın koridorunda inhibitör düşer (t + 8), bitirme
+    // kuşatması Nexus'la biter (t + 8), tutulan kuşatma throw (t + 6). Kuşatmalar arası en az 3 dk; kazanılmış kapı
+    // kuşatmasından sonra 2 dk.
     [Fact]
-    public void Her_kusatma_ya_Nexus_ya_Throw_ile_sonuclanir_ve_arada_en_az_3_dakika_var()
+    public void Her_kusatma_inhibitor_Nexus_ya_da_Throw_ile_sonuclanir_ve_arada_bekleme_var()
     {
+        var gates = 0;
         foreach (var result in Results())
         {
             var sieges = result.Events.OfType<SiegeEvent>().Where(s => s.T % 60 == 45).ToList();
-
-            foreach (var siege in sieges)
+            var previousOpenedGate = false;
+            for (var i = 0; i < sieges.Count; i++)
             {
+                var siege = sieges[i];
                 var outcomes = result.Events.Where(e =>
-                    (e is NexusEvent && e.T == siege.T + 8) || (e is ThrowEvent && e.T == siege.T + 6)).ToList();
+                    (e is NexusEvent && e.T == siege.T + 8)
+                    || (e is TowerEvent { Tier: 2 } tower && tower.T == siege.T + 8 && tower.Side == siege.Side && tower.Lane == siege.Lane)
+                    || (e is ThrowEvent && e.T == siege.T + 6)).ToList();
                 Assert.Single(outcomes);
-            }
 
-            var minutes = sieges.Select(s => (int)(s.T / 60) + 1).ToList();
-            Assert.All(minutes.Zip(minutes.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 3));
+                if (i > 0)
+                {
+                    var gap = (int)(siege.T / 60) - (int)(sieges[i - 1].T / 60);
+                    Assert.True(gap >= (previousOpenedGate ? 2 : 3), $"kuşatmalar arası {gap} dk");
+                }
+
+                previousOpenedGate = outcomes[0] is TowerEvent;
+                if (previousOpenedGate)
+                    gates++;
+            }
         }
+
+        Assert.True(gates > 0);
+    }
+
+    // Bitirme kuşatması (Nexus'la biten, t + 8) sadece saldıranın önceden açtığı bir inhibitörü varken; kapıdan sonra
+    // durmadan Nexus (t + 14) savunanın en fazla 3'ü ayaktayken.
+    [Fact]
+    public void Nexus_ancak_acik_inhibitorle_ya_da_dagitilan_savunmayla_duser()
+    {
+        var (finishing, runOn) = (0, 0);
+        foreach (var result in Results().Where(r => r.End.Kind == MatchEndKind.Siege))
+        {
+            var nexus = result.Events.OfType<NexusEvent>().Single();
+            var siege = result.Events.OfType<SiegeEvent>().Last(s => s.T % 60 == 45 && s.T < nexus.T);
+            var inhibitors = result.Events.OfType<TowerEvent>().Where(e => e.Side == nexus.Side && e.Tier == 2).ToList();
+            if (nexus.T == siege.T + 8)
+            {
+                finishing++;
+                Assert.Contains(inhibitors, e => e.T < siege.T);
+            }
+            else
+            {
+                runOn++;
+                Assert.Equal(siege.T + 14, nexus.T);
+                Assert.DoesNotContain(inhibitors, e => e.T < siege.T);
+                Assert.Contains(inhibitors, e => e.T == siege.T + 8);
+                var deadDefenders = result.Events.OfType<KillEvent>().Count(k =>
+                    k.Side == nexus.Side && k.T < nexus.T && k.Until > nexus.T);
+                Assert.True(deadDefenders >= 2, $"{deadDefenders} ölü savunanla Nexus");
+            }
+        }
+
+        Assert.True(finishing > 0 && runOn > 0, $"bitirme {finishing}, kapıdan Nexus {runOn}");
+    }
+
+    // Karşı atak (§8.61): throw'dan 12 sn sonra savunanın kulesi, ancak saldıranlardan en az 2'si ölüyken.
+    [Fact]
+    public void Throwdan_sonra_karsi_atak_iki_olu_saldiranla()
+    {
+        var counters = 0;
+        foreach (var result in Results())
+        {
+            foreach (var throwEvent in result.Events.OfType<ThrowEvent>())
+            {
+                var pushT = throwEvent.T + 12;
+                var counter = result.Events.OfType<TowerEvent>().SingleOrDefault(e =>
+                    e.T == pushT && e.Side == throwEvent.Side && e.Text.Contains("karşı atak"));
+                var deadAttackers = result.Events.OfType<KillEvent>().Count(k =>
+                    k.Side == throwEvent.Side && k.T <= pushT && k.Until > pushT);
+                if (counter is null)
+                    continue;
+                counters++;
+                Assert.True(deadAttackers >= 2, $"{deadAttackers} ölü saldıranla karşı atak");
+            }
+        }
+
+        Assert.True(counters > 0);
     }
 
     [Fact]

@@ -96,13 +96,19 @@ async function decide(state) {
   const side = state.blueTeam === seat ? 'blue' : 'red'
   const draft = state.draft
 
-  // Maç oynanıyor (DESIGN.md §4.10 ②): karar anında yazı-tura (ejder: savaş / takas, geç oyun: split / grup); maç
-  // sürerken başka hamle yok.
+  // Maç oynanıyor (DESIGN.md §4.10 ②): karar anında yazı-tura (ejder: savaş / takas, geç oyun: split / grup, savaş
+  // sonrası: kovala / kule, ace: bitir / reset); maç sürerken başka hamle yok. Tek taraflı kararda (§8.64) seçmeyen
+  // taraf sunucuda baştan "seçti": bot onu atlar.
   if (state.live) {
     const decision = state.live.decision
     const chosen = decision && (side === 'blue' ? decision.blueChosen : decision.redChosen)
     if (decision && !chosen) {
-      const options = decision.kind === 'lateGame' ? ['split', 'group'] : ['fight', 'trade']
+      const options = {
+        dragon: ['fight', 'trade'],
+        lateGame: ['split', 'group'],
+        chase: ['chase', 'push'],
+        ace: ['finish', 'reset'],
+      }[decision.kind]
       const option = options[Math.floor(Math.random() * 2)]
       await act(`${game}:decision:${decision.index}`, 'Decide', option)
       log(`maç ${game}: karar ${decision.index + 1} (${decision.kind}) → ${option}`)

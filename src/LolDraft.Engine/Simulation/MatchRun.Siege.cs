@@ -2,7 +2,10 @@ using LolDraft.Engine.Events;
 
 namespace LolDraft.Engine.Simulation;
 
-/// <summary>Kuşatma ve throw (DESIGN.md §16.10): altında önde olan ve kapıya dayanan takım maçı erken bitirmeye gider.</summary>
+/// <summary>
+/// Kuşatma ve throw (DESIGN.md §16.10): altında önde olan ve kapıya dayanan takım maçı erken bitirmeye gider. Önce kapı
+/// (inhibitör), sonra Nexus (§8.61); tutulan kuşatmanın ardından savunan karşı atağa geçebilir.
+/// </summary>
 internal sealed partial class MatchRun
 {
     private const int SiegeMinMinute = 16;
@@ -34,6 +37,16 @@ internal sealed partial class MatchRun
     // -9: maç başında "son kuşatma çok önceydi" (JS: lastSiege = -9).
     private int _lastSiegeMinute = -9;
 
+    // Kuşatma tipleri (§8.61): kapı kuşatması (inhibitör) ve bitirme kuşatması (Nexus). Kapıyı kazanan, savunanın en
+    // fazla 3'ü ayaktaysa (savaşta en az 2'si düştü) durmadan Nexus'a yürür; daha çoğu ayaktaysa maç sürer ve sonraki
+    // kuşatma 2 dk sonra (kapı açık: bitirme kuşatması). Örnek: Mavi 24:45'te üst inhibitöre gelir, savaşı 1 kill'le
+    // kazanır, inhibitör düşer; Kırmızı'nın dördü ayakta, maç sürer. 26:45'te Mavi bitirmeye gelir.
+    private const int GateRunOnMaxDefenders = 3;
+    private const int AfterGateCooldownMinutes = 2;
+
+    // Son kuşatma kazanılmış bir kapı kuşatmasıysa (bekleme kısa).
+    private bool _lastSiegeOpenedGate;
+
     // [taraf]: buff'ın bittiği oyun saniyesi (yoksa 0).
     private readonly double[] _baronUntil = new double[2];
     private readonly double[] _elderUntil = new double[2];
@@ -57,33 +70,74 @@ internal sealed partial class MatchRun
             At((minute - 1) * 60 + SiegeSecond, () => PlaySiege(minute));
     }
 
-    // Zar sırası: başarı, sonra kill sayısı (kill'ler kendi saniyelerinde).
+    // Kuşatmanın şartları (altın farkı, kapı, bekleme); tutarsa kuşatma (RunSiege). Şartlar zar atmaz.
     private void PlaySiege(int minute)
     {
+        // Sayı üstünlüğüyle Baron'a başlanan dakika (MatchRun.Baron.cs) objektifli dakika sayılır: kuşatma yok.
+        if (_baronMinute == minute)
+            return;
+
         var t = (minute - 1) * 60 + SiegeSecond;
         var lead = TeamGold(TeamSide.Blue, t) - TeamGold(TeamSide.Red, t);
         var attacker = lead > 0 ? TeamSide.Blue : TeamSide.Red;
-        var defender = attacker.Opponent();
         var needed = SiegeLeadNeeded(minute) / (HasBaron(attacker, t) ? 2 : 1);
         // Hızlı bitir planı: eşik ×0,75 (uyumla ölçekli), kuşatmalar arası bekleme 1 dk kısa (Tactics.cs).
         var tactics = Tactics(attacker);
         if (tactics.Knobs.SiegeLeadDiscount > 0)
             needed *= tactics.SiegeLeadFactor;
 
+        var cooldown = _lastSiegeOpenedGate ? AfterGateCooldownMinutes : SiegeCooldownMinutes;
         if (Math.Abs(lead) < needed || !AtTheGates(attacker)
-            || minute - _lastSiegeMinute < SiegeCooldownMinutes - tactics.Knobs.SiegeCooldownCut)
+            || minute - _lastSiegeMinute < cooldown - tactics.Knobs.SiegeCooldownCut)
             return;
 
+        RunSiege(attacker, minute, t);
+    }
+
+    // Kuşatmanın kendisi: şartlar tuttu (PlaySiege) ya da ace'den sonra bitirmeye gidildi (MatchRun.FollowUp.cs, şart yok).
+    // Zar sırası: başarı, sonra kill sayısı (kill'ler kendi saniyelerinde).
+    private void RunSiege(TeamSide attacker, int minute, double t)
+    {
+        var defender = attacker.Opponent();
+        var tactics = Tactics(attacker);
+        _lastSiegeOpenedGate = false;
         _lastSiegeMinute = minute;
         // Başarı ihtimali = takım savaşı ihtimali (Baron buff'ı kuşatmada +4, K6 poke), önde olanın tarafından.
         var probability = FightProbability(attacker, minute, t, FightKind.Siege, report: RuleContext.Siege);
 
-        _events.Add(new SiegeEvent(t, "", attacker, Lead: 20, Tail: 4, SiegeLane(attacker)));
+        // Kuşatmanın türü (§8.61): saldıranın açık inhibitörü varsa bitirme kuşatması (Nexus), yoksa kapı kuşatması
+        // (inhibitör). Kapıyı kazanan ancak savunanı dağıttıysa maçı bitirir; dar kazandıysa bitirmek için bir kuşatma
+        // daha gerekir, savunanın arada bir şansı daha olur.
+        var finishing = HasOpenBase(attacker);
+        var lane = SiegeLane(attacker, finishing);
+        _events.Add(new SiegeEvent(t, "", attacker, Lead: 20, Tail: 4, lane));
         MarkAway([.. AliveAt(attacker, t), .. AliveAt(defender, t)], t + AwayAfterFightSeconds);
 
         if (SiegeRng.NextDouble() < probability)
         {
             ScheduleFightKills(SiegeRng, attacker, t, SiegeMaxKills);
+            if (!finishing)
+            {
+                // Kapı kuşatması kazanıldı: o koridorun inhibitörü düşer (kule altını, puan yazmaz: savaşın görünür sonucu).
+                // Savunanın ayakta kalanı azsa (kill'ler t + 2..t + 6.5'te çözülmüş olur) saldıran Nexus'a yürür.
+                _lastSiegeOpenedGate = true;
+                // Arada (t..t + 8) koridorun kule baskısı inhibitörü yıktıysa ikinci kez yıkılmaz.
+                At(t + 8, () =>
+                {
+                    if (_towersDestroyed[(int)attacker, (int)lane] < TowersPerLane)
+                        TakeTower(attacker, lane, t + 8, $"{attacker.DisplayName()} kuşatmayı kazandı, {LaneName(lane)} koridorda", scored: false);
+                });
+                At(t + 14, () =>
+                {
+                    if (AliveAt(defender, t + 14).Count > GateRunOnMaxDefenders)
+                        return;
+                    _events.Add(new NexusEvent(t + 14,
+                        $"{attacker.DisplayName()} kapıyı açıp durmadı ve Nexus'u yıktı, maç {minute}. dakikada bitti", attacker, probability));
+                    EndMatch(new MatchEnd(minute, attacker, MatchEndKind.Siege, probability));
+                });
+                return;
+            }
+
             At(t + 8, () =>
             {
                 _events.Add(new NexusEvent(t + 8,
@@ -97,9 +151,32 @@ internal sealed partial class MatchRun
         // kapanır (eskiden sabit +10 puan). Maç sürer.
         // Hızlı bitir planıyla tutulan kuşatma daha pahalı: savunan bir kill fazla alabilir.
         ScheduleFightKills(SiegeRng, defender, t, ThrowMaxKills + tactics.Knobs.ThrowExtraKills);
+        var goal = finishing ? "bitirmeye" : "inhibitöre";
         At(t + 6, () => _events.Add(new ThrowEvent(t + 6,
-            $"{attacker.DisplayName()} bitirmeye gitti ama {defender.DisplayName()} savunmayı tuttu. Throw!", defender, 1 - probability)));
+            $"{attacker.DisplayName()} {goal} gitti ama {defender.DisplayName()} savunmayı tuttu. Throw!", defender, 1 - probability)));
+        ScheduleCounterPush(defender, attacker, t + 6);
     }
+
+    // Karşı atak (§8.61, geride olanın dönüş yolu): throw'dan 12 sn sonra saldıranlardan en az 2 kişi ölüyse savunan
+    // karşıya iter ve en çok kulesi kalmış koridorda sıradaki kuleyi alır (kule altını; puan yazmaz). Örnek: Kırmızı
+    // inhibitöre gelir, Mavi tutar ve üçünü indirir; Mavi 12 sn sonra mid'de Kırmızı'nın dış kulesini yıkar (+450 altın).
+    // Zar yok: şart ölü sayısı (kill'ler kendi saniyelerinde çözülmüş olur).
+    private void ScheduleCounterPush(TeamSide defender, TeamSide attacker, double throwT)
+    {
+        var pushT = throwT + PostFightPushDelay;
+        At(pushT, () =>
+        {
+            if (Team(attacker).Champions.Count(c => !_deaths.IsAlive(c, pushT)) < PostFightMinDead)
+                return;
+
+            // Baron'dan sonraki itiş gibi: en çok kulesi kalmış koridor (eşitlikte mid, top, bot).
+            if (PushLane(defender, Objective.Baron) is { } target)
+                TakeTower(defender, target, pushT, $"{defender.DisplayName()} throw'un ardından karşı atakla {LaneName(target)} koridorda", scored: false);
+        });
+    }
+
+    // Açık üs: en az bir koridorda inhibitör de yıkılmış (o koridorun üç yapısı).
+    private bool HasOpenBase(TeamSide side) => Lanes.Any(lane => _towersDestroyed[(int)side, (int)lane] >= TowersPerLane);
 
     // Baron'suz eşik: 16. dk 7.000, 17. 6.250, 18. 5.500, 19. 4.750, 20+ 4.000.
     internal static double SiegeLeadNeeded(int minute) =>
@@ -110,10 +187,15 @@ internal sealed partial class MatchRun
         Lanes.Any(lane => _towersDestroyed[(int)side, (int)lane] >= SiegeTowersInLane);
 
     // Kuşatmanın koridoru (DESIGN.md §4.11): Grup düzenindeki takım grubun koridorundan girer (kapısı açıksa); yoksa en
-    // çok kulesi yıkılmış açık koridor (eşitlikte mid, top, bot). Sadece görüntü ve hareket: ihtimal değişmez.
-    private Lane SiegeLane(TeamSide side)
+    // çok kulesi yıkılmış açık koridor (eşitlikte mid, top, bot). Bitirme kuşatması inhibitörü düşmüş koridordan,
+    // kapı kuşatması inhibitörü ayakta olan koridordan (§8.61). İhtimal koridora göre değişmez.
+    private Lane SiegeLane(TeamSide side, bool finishing)
     {
-        var open = ((Lane[])[Lane.Mid, Lane.Top, Lane.Bot]).Where(l => _towersDestroyed[(int)side, (int)l] >= SiegeTowersInLane).ToList();
+        var open = ((Lane[])[Lane.Mid, Lane.Top, Lane.Bot]).Where(l =>
+        {
+            var destroyed = _towersDestroyed[(int)side, (int)l];
+            return finishing ? destroyed >= TowersPerLane : destroyed == SiegeTowersInLane;
+        }).ToList();
         if (_layout[(int)side] == MapLayout.Group && _posts[(int)side][0] is { } group && open.Contains(group))
             return group;
         return open.MaxBy(l => _towersDestroyed[(int)side, (int)l]);

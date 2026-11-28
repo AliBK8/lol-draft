@@ -73,8 +73,9 @@ public sealed class PlayMatch(PlanAdvisor advisor, IMatchSimulator simulator, IS
             var travel = TimeSpan.FromSeconds(Math.Max(0, pending.T - live.ResumeGameSecond) / GameSecondsPerSecond);
             var defaults = new MatchDecisionAnswer(
                 DecisionNames.FromEngine(pending.BlueDefault), DecisionNames.FromEngine(pending.RedDefault));
+            Side? decider = pending.Decider is { } side ? (side == TeamSide.Blue ? Side.Blue : Side.Red) : null;
             Ensure(lobby.AskDecision(new PendingDecision(pending.Index, DecisionNames.FromEngine(pending.Kind), pending.T,
-                defaults, now + travel + DecisionWindow + DecisionSlack), now));
+                defaults, now + travel + DecisionWindow + DecisionSlack, decider), now));
             return new MatchStep(null, MatchReplay.CreateLive(series.GameNumber, series.BlueTeam, progress, pending));
         }
 

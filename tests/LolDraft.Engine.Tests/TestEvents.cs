@@ -45,7 +45,11 @@ internal static class TestEvents
         return [.. team.Champions.Where((_, i) => posts[i] == lane)];
     }
 
-    // Objektiften 12 sn sonraki kuleler anlatıcıdan değil, savaş sonrası itişten gelir.
+    // Objektiften 12 sn sonraki kuleler anlatıcıdan değil, savaş sonrası itişten gelir. Kuşatma tipleri (§8.61):
+    // kazanılan kapı kuşatmasının inhibitörü (kuşatmadan 8 sn sonra) ve throw'dan 12 sn sonraki karşı atak da.
     public static HashSet<double> PostFightTimes(IReadOnlyList<MatchEvent> events) =>
-        events.OfType<ObjectiveEvent>().Select(o => o.T + 12).ToHashSet();
+        events.OfType<ObjectiveEvent>().Select(o => o.T + 12)
+            .Concat(events.OfType<SiegeEvent>().Where(s => s.T % 60 == 45).Select(s => s.T + 8))
+            .Concat(events.OfType<ThrowEvent>().Select(e => e.T + 12))
+            .ToHashSet();
 }

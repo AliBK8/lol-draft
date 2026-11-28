@@ -18,6 +18,13 @@ internal sealed class BalanceStats(IdentityClassifier identities)
     public int Dragons { get; private set; }
     public int Elders { get; private set; }
     public int Throws { get; private set; }
+
+    // Baron (§8.63): alındığı maç, dakika toplamı (oyun saniyesinden), sayı üstünlüğüyle başlanan, Baron'u alan kazanıyor.
+    public int Barons { get; private set; }
+    public double BaronMinuteSum { get; private set; }
+    public int BaronOpenings { get; private set; }
+
+    public int BaronWins { get; private set; }
     public int SoulMatches { get; private set; }
     public int SoulWins { get; private set; }
     public int Fights { get; private set; }
@@ -98,6 +105,14 @@ internal sealed class BalanceStats(IdentityClassifier identities)
         Dragons += events.OfType<ObjectiveEvent>().Count(o => o.Objective == Objective.Dragon);
         Elders += events.OfType<ObjectiveEvent>().Count(o => o.Objective == Objective.Elder);
         Throws += events.OfType<ThrowEvent>().Count();
+        if (events.OfType<ObjectiveEvent>().FirstOrDefault(o => o.Objective == Objective.Baron) is { } baron)
+        {
+            Barons++;
+            BaronMinuteSum += baron.T / 60;
+            if (baron.Text.Contains("sayı üstünlüğüyle")) BaronOpenings++;
+
+            if (baron.Side == winner) BaronWins++;
+        }
 
         if (events.OfType<DragonSoulEvent>().FirstOrDefault() is { } soul)
         {

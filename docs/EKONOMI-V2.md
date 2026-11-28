@@ -184,7 +184,7 @@ Her kuralın adı, koşulu, etkili olduğu yer, ağırlığı ve karne metni var
 | K7 | Pick | `pick` toplam farkı | nehir çatışması, gank, yakalanma | çatışma d += 1,0 × fark (±3); gank başarısı +%5 × fark (±%15) |
 | K8 | Dive | etkin dive = `dive` toplamı − rakip `peel` toplamı (≥ 0); iki takımın farkı | takım savaşları | d += 0,5 × fark (±3) (faz D tur 4: eskiden sadece rakipte hiper taşıyıcı ve `peel + fl` < 3 iken 0,8 × `dive`) |
 | K9 | Korunan taşıyıcı | takımda hiper taşıyıcı | dk ≥ 25 takım savaşları | `peel` ≥ 3 → d +2 · `peel + fl` < 2 → taşıyıcının `G_eff` × 0,85 |
-| K10 | Frontline eksik | `fl` toplamı < 2 | takım savaşları | d −3 (rakip `en` ≥ 4 ise −4) |
+| K10 | Frontline eksik | `fl` toplamı < 2 | takım savaşları | d −2,5 (rakip `en` ≥ 4 ise −3; 2026-11-28 −3 / −4'ten, §8.62) |
 | K11 | Tek tip hasar | AP payı < %20 ya da > %80 | takım savaşları | d −2 |
 | K12 | Split | top/mid'de `split` ≥ 2, takım savaşı kaybetmeye yakın | dk ≥ 14 ejder/Herald/Baron | bir karar zinciri (aşağıda): splitter savaşa gelmez; rakip ya cevap verir (4v4 + düello) ya da kuleyi kaybeder (4v5) |
 | K13 | Kombo | tablo (`TeamRules.Combos`, 18 ikili: Lulu/Yuumi + hiper taşıyıcı, Yasuo + knock-up, Orianna/Miss Fortune + Amumu, Xayah + Rakan, Lucian + Nami…; faz H4'te 7 → 15, parti 1'de 17, parti 2'de 18) | takım savaşları | d +2 (her ikili ayrı; toplam tavan ±8) |
@@ -246,6 +246,7 @@ Bugünkü sinerji kuralları (frontline, engage, AP dengesi, kombo) K5, K10, K11
 - Başarı ihtimali: takım savaşı (16.7) + K6 poke − **savunma avantajı 3** (savunan kule ve inhibitör altında; faz D ayar turu 2). Başarı → Nexus. Başarısız → **throw**: savunan savaşı kazanmış sayılır, kill'ler ödülle → fark kendiliğinden kapanır (sabit +10 kalktı).
 - Uygulandı (`MatchRun.Siege.cs`): saldıran = kuşatma anında altında önde olan; K6 poke adım 9'da. Puan (`ScoreSheet`) artık hiçbir karara girmiyor; sadece `Breakdown` çıktısında duruyor, karne gelince (adım 10) altın kaynakları dökümüyle değişecek.
 - Ölçüm (10.000 draft): süre 29,3 dk, maçların %52,7'si kuşatmayla bitiyor, erken comp %32,6'sını 35'ten önce bitiriyor (ilk kez hedefte), eşit draft'ta 15. dk 3.000+ önde olan %78,7 kazanıyor. **Bilinen:** bitişlerin %15'i tam 20. dakikada (ilk kuşatma dakikası birikiyor); faz D'de bakılacak (ör. ilk kuşatma için inhibitör şartı ya da eşiğin dakikayla artması).
+- **Kuşatma tipleri** (§8.61, 2026-11-28, geride olanın dönüş yolu): şart aynı; saldıranın açık inhibitörü yoksa **kapı kuşatması**, varsa **bitirme kuşatması**. Kapıyı kazanan o koridorun inhibitörünü yıkar (t + 8; kule altını); savunanın en fazla 3'ü ayaktaysa (en az 2'si düştü) durmadan Nexus'a yürür (t + 14), değilse maç sürer ve sonraki kuşatma 2 dk sonra (bitirme). Bitirme kuşatması eskisi gibi Nexus'la biter. Tutulan her kuşatmadan 12 sn sonra saldıranlardan en az 2'si ölüyse savunan **karşı atakla** en çok kulesi kalmış koridorda sıradaki kuleyi alır.
 - Son savaş (dk 35) aynı kalır: o anki `ΣG_eff`, kurallar ve buff'larla.
 
 ### 16.11 Çıktı (motor sözleşmesine eklenecekler)

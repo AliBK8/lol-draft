@@ -32,6 +32,16 @@ describe('duyuru bandı', () => {
     expect(a.icon).toBe('dragon')
   })
 
+  it('inhibitör düşünce duyuru (kapı kuşatması, §8.61); dış ve iç kule duyurulmaz', () => {
+    const tower = (tier: 0 | 1 | 2): MatchEvent => ({ type: 'tower', t: 1500, text: 'Mavi kuşatmayı kazandı', side: 'blue', lane: 'top', tier })
+    const a = announcementAt([tower(2)], 1501, 40)!
+    expect(a.title).toBe('İNHİBİTÖR DÜŞTÜ')
+    expect(a.side).toBe('blue')
+    expect(a.icon).toBe('inhibitor')
+    expect(announcementAt([tower(0)], 1501, 40)).toBeNull()
+    expect(announcementAt([tower(1)], 1501, 40)).toBeNull()
+  })
+
   it('istila: çalınırsa istila edenin, püskürtülürse savunanın renginde', () => {
     const invade = (stolen: boolean): MatchEvent => ({
       type: 'invade', t: 250, text: 'İstila', side: 'blue', camp: 'krugs', invaders: ['a'], defenders: stolen ? [] : ['b'],

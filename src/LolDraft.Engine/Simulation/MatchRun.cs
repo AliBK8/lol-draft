@@ -7,7 +7,7 @@ namespace LolDraft.Engine.Simulation;
 /// Tek bir maçın durumu ve dakika döngüsü (DESIGN.md §4.5). Kurallar ayrı dosyalarda (partial):
 /// <c>MatchRun.Lanes.cs</c> koridor akışı, sürpriz ve anlatıcı; <c>MatchRun.Jungle.cs</c> orman ve gank;
 /// <c>MatchRun.Skirmish.cs</c> nehir çatışması; <c>MatchRun.Objectives.cs</c> objektifler ve son savaş;
-/// <c>MatchRun.Siege.cs</c> kuşatma ve throw; <c>MatchRun.Gold.cs</c> altın kaynakları ve dakika kareleri;
+/// <c>MatchRun.Siege.cs</c> kuşatma ve throw; <c>MatchRun.Baron.cs</c> Baron'un zamanı; <c>MatchRun.Gold.cs</c> altın kaynakları ve dakika kareleri;
 /// <c>MatchRun.Farm.cs</c> CS ve farm altını; <c>MatchRun.Power.cs</c> altından gerçek güç; <c>MatchRun.Pick.cs</c> yakalanma.
 /// </summary>
 internal sealed partial class MatchRun
@@ -57,6 +57,7 @@ internal sealed partial class MatchRun
     private IRandomSource SiegeRng => _random[RandomStream.Siege];
     private IRandomSource CatchRng => _random[RandomStream.Catch];
     private IRandomSource TowerRng => _random[RandomStream.Towers];
+    private IRandomSource BaronRng => _random[RandomStream.Baron];
 
     public MatchProgress Play()
     {
@@ -71,6 +72,7 @@ internal sealed partial class MatchRun
         {
             // 1) Kayıt: sabit akışlar (koridor, orman) dakika başında puana yazılır; olaylar saniyesine kaydolur.
             ScheduleLayout(minute);
+            ScheduleBaron(minute);
             ScheduleLanes(minute);
             ScheduleJungle(minute);
             ScheduleSkirmish(minute);

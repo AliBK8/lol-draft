@@ -63,11 +63,13 @@ internal sealed record LiveMatchDto(
         [.. progress.GoldFrames.Select(GoldFrameDto.Of)],
         new DecisionDto(pending.Index, EngineNames.DecisionKind(pending.Kind), pending.T, pending.FightT,
             pending.Objective is { } objective ? EngineNames.Objective(objective) : null,
-            [.. Decisions.Options(pending.Kind).Select(EngineNames.DecisionOption)]));
+            [.. Decisions.Options(pending.Kind).Select(EngineNames.DecisionOption)],
+            pending.Decider is { } decider ? EngineNames.Side(decider) : null));
 }
 
 /// <param name="Objective">Objektif kararıysa objektif; geç oyun kararında null.</param>
-internal sealed record DecisionDto(int Index, string Kind, double T, double FightT, string? Objective, string[] Options);
+/// <param name="Decider">Tek taraflı kararda (savaş sonrası, ace; §8.64) seçen takım ("blue" / "red"); iki taraflıda null.</param>
+internal sealed record DecisionDto(int Index, string Kind, double T, double FightT, string? Objective, string[] Options, string? Decider);
 
 /// <param name="Version">Sözleşme sürümü (<see cref="Replay.CurrentVersion"/>): eski kayıtları istemci buna bakıp tanır.</param>
 /// <param name="BlueTeam">Bu maçta mavi olan koltuk (A/B): istemci renkleri koltuğa bununla çevirir.</param>
@@ -270,6 +272,8 @@ internal static class EngineNames
     {
         Engine.DecisionKind.Dragon => "dragon",
         Engine.DecisionKind.LateGame => "lateGame",
+        Engine.DecisionKind.Chase => "chase",
+        Engine.DecisionKind.Ace => "ace",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -279,6 +283,10 @@ internal static class EngineNames
         Engine.DecisionOption.Trade => "trade",
         Engine.DecisionOption.Split => "split",
         Engine.DecisionOption.Group => "group",
+        Engine.DecisionOption.Chase => "chase",
+        Engine.DecisionOption.Push => "push",
+        Engine.DecisionOption.Finish => "finish",
+        Engine.DecisionOption.Reset => "reset",
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 

@@ -34,6 +34,9 @@ function headline(e: MatchEvent): Omit<Announcement, 'index' | 'side' | 'detail'
       return { title: 'EJDER RUHU', icon: 'dragon' }
     case 'invade':
       return { title: e.stolen ? 'ORMAN İSTİLASI' : 'İSTİLA PÜSKÜRTÜLDÜ', icon: null }
+    case 'tower':
+      // Kapı kuşatması (§8.61): inhibitörün düşmesi büyük an; dış ve iç kule değil.
+      return e.tier === 2 ? { title: 'İNHİBİTÖR DÜŞTÜ', icon: 'inhibitor' } : null
     case 'throw':
       return { title: 'THROW!', icon: null }
     case 'nexus':

@@ -890,3 +890,61 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 | Ön hat | `positions.ts` `laneFront` | Kule yerleri gerçek kule noktalarından (`TOWER_S`); üç kulesi düşenin son durağı nexus önü (0,04 / 0,96). Motor değişmedi. |
 
 **Kontrol:** web 75 (1 yeni: dış kule düşünce hat yıkılan kuleyle iç kule arasında, ikisi de kaybedince iç kulelerin ortası, üçü düşünce üs kulesinin ötesi; başlangıç testi gerçek orta noktaya göre). Örnek maçta (fixture) kule düşüşlerinden 30 sn sonra hat: 0,31 (mavi dış 0,39 – iç 0,23 arası) · 0,51 · 0,83 · 0,92; eski kuralla ilki 0,41'di (yıkılan kulenin önü). Gözle denenmedi (sunucu kapalı).
+
+### 8.61 Uygulama: kuşatma tipleri (kapı, bitirme, karşı atak)
+
+**Kavram:** kullanıcı maçlarının analizinde açık kalan "geride olanın dönüş yolu" (DENGE.md, tank sorusu; kullanıcı 2026-11-28: sıradaki iş). Eskiden kapıya dayanan takım tek kuşatmayla maçı bitiriyordu. Artık iki tür var: inhibitörü ayakta olan koridora **kapı kuşatması**, açık inhibitörle **bitirme kuşatması**. Kapıyı kazanan inhibitörü yıkar; savunanı dağıttıysa (en fazla 3'ü ayakta) durmadan Nexus'a yürür, dar kazandıysa maç sürer ve 2 dk sonra bitirmeye gelir. Tutulan kuşatmadan sonra savunan karşı atağa geçebilir. Örnek: Mavi 24:45'te üst inhibitöre gelir, savaşı 1 kill'le kazanır, inhibitör düşer (büyük an: "İNHİBİTÖR DÜŞTÜ"); Kırmızı'nın dördü ayakta, maç sürer. 26:45'te Mavi bitirmeye gelir, Kırmızı tutar ve üçünü indirir: throw, 12 sn sonra Kırmızı mid'de Mavi'nin dış kulesini yıkar.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Tür | `MatchRun.Siege.cs` `PlaySiege`, `HasOpenBase` | Şart, eşik ve ihtimal aynı; tür sadece sonucu değiştirir. Zar sayısı aynı (başarı + kill'ler); kapıdan Nexus'a yürüyüş zar atmaz (ayakta kalan sayısı). |
+| Koridor | `SiegeLane(side, finishing)` | Bitirme inhibitörü düşmüş koridordan, kapı inhibitörü ayakta olan (dış + iç yıkık) koridordan; Grup düzeninin koridoru önce (eski kural). |
+| Kapı | `GateRunOnMaxDefenders` 3, `AfterGateCooldownMinutes` 2 | Kapıda inhibitör t + 8 (kule altını, puan yazmaz); arada kule baskısı yıktıysa ikinci kez yıkılmaz (ilk denemede `TowerName(3)` çöküyordu, `Uc_durumlarda_cokmeden_biter` yakaladı). Nexus t + 14. |
+| Karşı atak | `ScheduleCounterPush` | Throw'dan 12 sn sonra saldıranlardan en az 2'si ölüyse (savaş sonrası itişin şartı) en çok kulesi kalmış koridorda sıradaki kule. Zar yok. |
+| Ekran | `highlights.ts` | Tier 2 kule (inhibitör) büyük an: "İNHİBİTÖR DÜŞTÜ", oyunun inhibitör ikonu. Hareket değişmedi (kuşatma noktası zaten inhibitör kulesinin önü). |
+
+**Ölçüm:** DENGE.md, kuşatma tipleri (8 tur; seçilen: kapıda en fazla 3 ayakta → Nexus, kapıdan sonra 2 dk). 60.000 draft: kuşatmayla biten %49,1 → %45,4, süre 29,6 → 30,1, 15. dk 5.000+ önde %79,0 → %77,4, scale comp kurtarıyor %35,6 → %36,9; planlar %49,2-50,9, karar hücreleri ±1.
+
+**Testler:** motor 249 (yeni: her kuşatma inhibitör / Nexus / throw ile ve aradaki bekleme; Nexus ancak açık inhibitörle ya da dağıtılan savunmayla; karşı atak en az 2 ölü saldıranla; anlatıcı ve kule testleri kuşatmanın kulelerini savaş sonrası sayar), parmak izi yenilendi; web 76 (1 yeni: inhibitör duyurusu). Domain 158, Gateway 51, Api 105; tsc, build, oxlint.
+
+### 8.62 Uygulama: tank ayarı, K10 hafifledi
+
+**Kavram:** kullanıcı: tank / frontline hafif fazla ödüllü (DENGE.md tank sorusu), "hafif kısabilirsin". Frontline'ı eksik takımın takım savaşı cezası −3 → −2,5, rakibin engage'i güçlüyse (en ≥ 4) −4 → −3. Örnek: Mavi'de frontline yok (fl toplamı 1), Kırmızı Leona + Sejuani (en 6): ejder savaşında Mavi'nin d'si eskiden −4, artık −3 (eşit altında %43,4 → %45,0).
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Değerler | `TeamRules.cs` K10 sabitleri | 4 değer çifti ölçüldü (DENGE.md); en küçük değişiklikle tank %51,9 → %51,5. |
+
+**Testler:** motor 249 (K10 değer testi yeni değerlerle; parmak izi yenilendi). Ölçüm: DENGE.md, tank ayarı.
+
+### 8.63 Uygulama: Baron'un zamanı rastgele
+
+**Kavram:** kullanıcı fikri (2026-11-28): Baron için "savaş / bırak / beklet" karar anı yerine rastgele zaman. Rakipten 1-2 kişi eksilince bir takım Baron'a başlayabilir, ya da uygun bir dakikada iki takım Baron etrafında savaşır. Baron 20:00'de doğar; 21-25. dakikalarda her dakika başında %30 ihtimalle o dakika iki takım çukura gider (30. sn, öncesinde objektif öncesi yakalama ihtimali); savaş yazılmayan dakikanın 42. saniyesinde (yakalamalar 5-40. sn'de) bir takımın ayakta kalanı rakibinden fazlaysa Baron'a o başlar, rakip eksik kadroyla gelir. 26. dakikada (25:30) hâlâ alınmadıysa savaş kesin. Örnek: 21:12'de Kırmızı'nın Jinx'i yakalanır; 21:42'de log "Mavi sayı üstünlüğüyle Baron'a başladı; Mavi Baron'u aldı".
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Zaman | `MatchRun.Baron.cs` `ScheduleBaron` (dakika döngüsünde `ScheduleObjective`'den önce) | Savaş zarı kendi akışından (`RandomStream.Baron`, yeni): diğer alt sistemlerin zarları kaymaz. Savaş yazılırsa objektif takvimine girer (`_objectiveAt`): yakalanma, gank sıkıştırma, kuşatma, düzen kuralları eskisi gibi. Takvimden sabit `[23] = Baron` kalktı. |
+| Sayı üstünlüğü | `PlayBaronOpening` | Zar yok; savaş `PlayObjective(minute, Baron, at: 42. sn, opening)` (yeni isteğe bağlı parametreler: saniye ve log satırının başı). O dakika kuşatma yok (`_baronMinute`). |
+| Geç oyun kararı | `ScheduleBaron` | 25. dakikada savaş yazılmaz: 24:30'daki kararla aynı saniyeye düşüyordu, savaş eski düzenle oynanıyordu (arkadan kapatma testi yakaladı). O dakika sadece sayı üstünlüğü bakışı (karardan sonra). |
+| Rakipsiz | — | İlk turda 2+ sayı üstünlüğünde rakipsizdi; çıkarıldı (DESIGN §1): rakip her zaman eksik kadroyla gelir. |
+| Ölçüm | `BalanceStats`, `BalanceReport` | Rapora iki satır: Baron alınan maç / ortalama dakika; sayı üstünlüğüyle başlanan / Baron'u alan kazanıyor. |
+| Ekran | — | Değişmedi: Baron olayı her saniyede aynı şekilde oynanır (çukura yürüyüş olayın saniyesinden). |
+
+**Testler:** motor 250 (yeni: Baron 20:00'den sonra en fazla bir kez, 29. dakikaya kadar süren maçta alınmış, 25. dakikada savaş yok; objektif saniye testi 42. sn'yi tanır; gank ve yakalanma testleri takvimdeki objektiflere bakar), parmak izi yenilendi. Ölçüm: DENGE.md, Baron'un zamanı.
+
+### 8.64 Uygulama: savaş sonrası ve ace kararları (tek taraflı karar)
+
+**Kavram (DESIGN.md §4.10 ②):** sıradaki karar tipleri, "kazanılan savaş sonrası: kovala / objektife dön" ve "ace sonrası: bitir / reset". İkisi de **tek taraflı**: sadece savaşı kazanan seçer; kaybeden "Kararı rakip veriyor…" görür (oynatma iki tarafta da durur). 20. dakikadan sonraki objektif savaşından 12 sn sonra, kaybedenlerin en az 2'si ölüyse (eskiden burada kendiliğinden kule alınıyordu): rakibin en fazla 1'i ayakta ve kapıya dayanılmışsa ace kararı, değilse savaş sonrası kararı. Örnek: 24:30 Baron'unu Mavi kazanır, Kırmızı'nın üçü düşer. 24:42'de Mavi'ye sorulur: Kuleye dön (üst dış kule) ya da Kovala (iki kaçan, 5'e 2: kaçan başına %70). Mavi kovalar; 24:48'de Kırmızı'nın Jinx'i ormanda yakalanır (shutdown 450), Lulu kaçar, kule alınmaz.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Kural | `Simulation/MatchRun.FollowUp.cs` | `ScheduleFollowUp` objektif savaşının sonunda (`PlayObjective`, son savaş hariç); 20. dakikadan önce eski `SchedulePostFightPush`. Kovala: zarlar objektif akışından ve sadece kovala seçilince; kill'ler 1,5 sn arayla kendi saniyelerinde, arada ölen olursa düşer. Bitir: `RunSiege` (kuşatma şart ve savaş olarak ikiye ayrıldı, `MatchRun.Siege.cs`). |
+| Tek taraflı | `Decisions.cs` (`DecisionPoint.Decider`, `Decisions.IsOneSided`), Domain `PendingDecision(decider)` | Seçmeyenin cevabı baştan varsayılanı (durumda "seçti"); seçmeye kalkarsa `not_your_decision` (yeni hata kodu). Motor seçmeyenin cevabına bakmaz (test: iki farklı cevapta aynı maç). |
+| Sözleşme | `DecisionNames`, `MatchReplay` (`DecisionDto.Decider`), web `types.ts` | Yeni türler `chase`, `ace`; seçenekler `chase`, `push`, `finish`, `reset`; belgedeki kararda `decider: "blue" | "red" | null`. |
+| Ekran | `DecisionPanel.tsx` | Başlık "Savaş sonrası kararı" / "Rakip dağıldı kararı"; seçmeyende düğmeler kapalı, alt satır "Kararı rakip veriyor…" (seçende "Kararı sen veriyorsun"). Eski belgede `decider` yoksa iki taraflı sayılır. |
+| Geliştirme rakibi | `rakip.mjs` | Türe göre seçenekler; tek taraflıda seçmeyen zaten "seçti" görünür, atlar. |
+| Ölçüm | `DecisionBalance.cs` | Tek taraflı karar sadece seçenin gözünden, tek sütun. |
+
+**Ölçüm:** DENGE.md, savaş sonrası ve ace kararları (4 tur; seçilen: kovala %40 tabanı, ace = en fazla 1 ayakta, bitirme yürüyüşü 28 sn).
+
+**Testler:** motor 253 (yeni `FollowUpTests`: seçen savaşı kazanan ve diğerinin cevabı önemsiz; kovala kule yerine kaçanları yakalar, kuleye dön kuleyi alır; ace'de bitir yürüyüşten sonra kuşatma. `DecisionTests` yeni türleri tanır); Domain 159 (1 yeni: tek taraflı kararda sadece seçen seçer, süre dolunca varsayılan); Api 105 (hub testi tek taraflı kararda seçmeyenin reddini ve belgedeki seçimi kontrol eder; seed rastgele olduğu için önceki hâli tek taraflı karar çıkan maçta düşerdi); web 76 (panel testi tek taraflı iki görünüm ve ace); Gateway 51; tsc, build, oxlint. Parmak izi yenilendi (karar olayları). **Uçtan uca:** API + gateway yerelde, iki geliştirme rakibi gateway üzerinden bo1 (Split × Hızlı bitir): 6 karar (3 ejder, 1 geç oyun, 2 savaş sonrası; savaş sonrasını sadece kazanan A cevapladı), aynı maç kimliği ve skor, replay'de altı `decision` olayı. Panel tarayıcıda gözle denenmedi.

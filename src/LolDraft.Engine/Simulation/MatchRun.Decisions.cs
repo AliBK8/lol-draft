@@ -69,8 +69,10 @@ internal sealed partial class MatchRun
     };
 
     // Kararın cevabı: girdide varsa o (türüne uygun olmalı), yoksa etkileşimli simülasyon durur (null), değilse planın
-    // varsayılanı. Kararın olayı cevapla birlikte yazılır.
-    private DecisionAnswer? Resolve(DecisionKind kind, double t, double resultT, Objective? objective, DecisionAnswer defaults)
+    // varsayılanı. Kararın olayı cevapla birlikte yazılır. decider: tek taraflı kararda seçen takım (§8.64); diğerinin
+    // cevabına motor bakmaz.
+    private DecisionAnswer? Resolve(DecisionKind kind, double t, double resultT, Objective? objective, DecisionAnswer defaults,
+        TeamSide? decider = null)
     {
         var index = _decisionCount++;
         DecisionAnswer answer;
@@ -83,7 +85,7 @@ internal sealed partial class MatchRun
         else if (_interactive)
         {
             // Cevap yok: simülasyon burada durur (Play döngüsü _pending'i görür).
-            _pending = new DecisionPoint(index, kind, t, resultT, objective, defaults.Blue, defaults.Red);
+            _pending = new DecisionPoint(index, kind, t, resultT, objective, defaults.Blue, defaults.Red, decider);
             return null;
         }
         else
@@ -91,7 +93,7 @@ internal sealed partial class MatchRun
             answer = defaults;
         }
 
-        _events.Add(new DecisionEvent(t, DecisionText(kind, objective, answer), index, kind, objective, answer.Blue, answer.Red));
+        _events.Add(new DecisionEvent(t, DecisionText(kind, objective, answer, decider), index, kind, objective, answer.Blue, answer.Red));
         return answer;
     }
 
@@ -289,8 +291,20 @@ internal sealed partial class MatchRun
         _ => Splitter(Team(side)).Tags.Split >= StrongSplitTag ? DecisionOption.Split : DecisionOption.Group,
     };
 
-    private static string DecisionText(DecisionKind kind, Objective? objective, DecisionAnswer answer)
+    private static string DecisionText(DecisionKind kind, Objective? objective, DecisionAnswer answer, TeamSide? decider)
     {
+        if (decider is { } side)
+        {
+            var call = side == TeamSide.Blue ? answer.Blue : answer.Red;
+            return call switch
+            {
+                DecisionOption.Chase => $"Savaş sonrası kararı: {side.DisplayName()} kaçanları kovalıyor",
+                DecisionOption.Push => $"Savaş sonrası kararı: {side.DisplayName()} kuleye dönüyor",
+                DecisionOption.Finish => $"Rakip dağıldı! {side.DisplayName()} bitirmeye gidiyor",
+                _ => $"Rakip dağıldı! {side.DisplayName()} kuleyi alıp geri çekiliyor",
+            };
+        }
+
         if (kind == DecisionKind.LateGame)
         {
             static string Word(DecisionOption o) => o == DecisionOption.Split ? "split" : "grup";

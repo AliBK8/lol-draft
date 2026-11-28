@@ -10,16 +10,44 @@ public sealed class ObjectiveTests
     private readonly IMatchSimulator _simulator = MatchEngine.CreateSimulator();
 
     [Fact]
-    public void Herald_Baron_ve_son_savas_sabit_dakikalarda_hepsi_30_saniyede()
+    public void Herald_ve_son_savas_sabit_dakikalarda_objektifler_30_saniyede()
     {
         foreach (var objective in Results().SelectMany(r => r.Events.OfType<ObjectiveEvent>()))
         {
-            Assert.Equal(30, objective.T % 60);
+            // Sayı üstünlüğüyle başlanan Baron (§8.63) 42. saniyede; diğer her objektif 30. saniyede.
+            Assert.Equal(objective.Text.Contains("sayı üstünlüğüyle") ? 42 : 30, objective.T % 60);
             Assert.InRange(objective.Probability, 0.1 - 1e-9, 0.9 + 1e-9);
             if (objective.Objective == Objective.Herald) Assert.Equal(14, Minute(objective));
-            if (objective.Objective == Objective.Baron) Assert.Equal(23, Minute(objective));
             if (objective.Objective == Objective.FinalFight) Assert.Equal(35, Minute(objective));
         }
+    }
+
+    // Baron'un zamanı (§8.63): maçta en fazla bir Baron, 21. dakikadan (20:00 doğar) sonra ve son savaştan önce; geç oyun
+    // kararının dakikasında (25.) sadece sayı üstünlüğüyle. 26. dakikadan sonra kesin savaş: 29. dakikaya kadar süren
+    // maçta Baron alınmıştır (26-27. dakika objektifliyse bir sonraki boş dakika).
+    [Fact]
+    public void Baron_20_dakikadan_sonra_bir_kez_ve_26_dakikaya_kadar_kesin()
+    {
+        var (barons, openings) = (0, 0);
+        foreach (var result in Results())
+        {
+            var all = result.Events.OfType<ObjectiveEvent>().Where(o => o.Objective == Objective.Baron).ToList();
+            Assert.True(all.Count <= 1, $"{all.Count} Baron");
+            if (all.FirstOrDefault() is not { } baron)
+            {
+                Assert.True(result.End.Minute < 29, $"{result.End.Minute}. dakikada biten maçta Baron yok");
+                continue;
+            }
+
+            barons++;
+            Assert.InRange(Minute(baron), 21, 34);
+            if (baron.T % 60 == 42)
+                openings++;
+            else if (Minute(baron) == 25)
+                Assert.Fail("geç oyun kararının dakikasında Baron savaşı");
+        }
+
+        Assert.True(barons > 0 && openings > 0, $"Baron {barons}, sayı üstünlüğüyle {openings}");
     }
 
     [Fact]
