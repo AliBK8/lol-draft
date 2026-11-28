@@ -431,3 +431,20 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 
   Kovala / kule baskın değil (±1-2). Bitir önde ve başa başta hata payında; geride olan için +12 (ace geride olanın geri dönüş fırsatı). Savaş sonrası kararının kazananı önde olsa da sonucu ~%64-75: karar kazananın kararı.
 - Planlar (`--plans`, 60.000 draft; Hızlı bitir ace'de bitirir): Dengeli %49,3 · Ejder & late %50,0 · Erken baskı %49,5 · Bot baskısı %49,2 · Split %50,9 · Hızlı bitir %51,3 · İstila %49,8 ✓.
+
+**Kapıda 1 ölü yeter (2026-11-28, 170'lik havuz, §8.65; kullanıcı kararı)**
+- Kullanıcı (f) için "biraz geri al" dedi: `GateRunOnMaxDefenders` 3 → 4 (kapı kuşatmasını kazanan, savunanın en az 1'i düştüyse durmadan Nexus'a yürür). 60.000 draft:
+
+  | Ölçüm | Önce (§8.64) | Kapıda 1 ölü |
+  |---|---|---|
+  | Süre / kuşatmayla biten | 30,3 / %44,6 | 29,9 / %47,5 |
+  | Kill / kule / throw | 27,9 / 8,6 / 0,36 | 27,4 / 8,4 / 0,34 |
+  | 15. dk 3.000-4.999 / 5.000+ önde | %66,1 / %76,6 | %67,0 / %77,8 |
+  | Erken comp 35'ten önce bitiriyor / scale comp kurtarıyor | %26,7 / %37,8 | %28,9 / %36,0 ±1,6 |
+  | Baron alınan / alan kazanıyor | %89,0 / %68,0 | %87,8 / %69,3 |
+
+- İki ölçü bandın kenarına geldi (scale comp hata payıyla bantta, erken comp 1 puan altında); "biraz" için yeterli. Daha fazlası gerekirse sıradaki düğme `AfterGateCooldownMinutes` 2 → 1 (kuşatma tipleri turunda scale comp kurtarmayı %42,0'a çıkarıyordu, ama o turda eşik 3'tü).
+- Sınıflar: tank %51,5 (aynı) · enchanter 50,6 · fighter 50,2 · mage 49,8 · marksman 49,4 · assassin 48,7; `fl` 0/1/2/3 → %49,6 / 50,1 / 50,6 / 52,1. Engage %53,1.
+- Planlar (`--plans`): Dengeli %49,2 · Ejder & late %49,7 · Erken baskı %49,8 · Bot baskısı %49,3 · Split %50,9 · Hızlı bitir %51,3 · İstila %49,7 ✓.
+- Karar anları (`--decisions`, 20.000 draft): ejder önde savaş / takas %63,4 / %63,1, başa baş %50,2 / %49,8, geride %36,4 / %37,1; geç oyun önde %65,8 / %65,6, geride %34,2 / %34,4; savaş sonrası önde kovala / kule %77,1 / %77,0, başa baş %66,4 / %65,1, geride %55,0 / %52,9; ace bitir / reset önde %82,5 / %81,0, başa baş %83,8 / %75,7, geride %81,5 / %60,1 ✓ (maç başı 3,20 + 0,74 + 1,08 + 0,06).
+- Kullanıcının aynı turdaki kararları: takas oranı motorda %45 kalsın (gerçek %74; mini savaş), maç başı ~5,1 karar kalsın, Claude'un §8.61-8.64 değerleri (kapı bekleme 2 dk, rakipsiz Baron yok, K10 −2,5 / −3, kovala %40 + %10 × fark, ace = en fazla 1 ayakta, yürüyüş 28 sn) onaylı.

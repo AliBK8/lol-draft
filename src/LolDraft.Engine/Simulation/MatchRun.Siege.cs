@@ -38,10 +38,11 @@ internal sealed partial class MatchRun
     private int _lastSiegeMinute = -9;
 
     // Kuşatma tipleri (§8.61): kapı kuşatması (inhibitör) ve bitirme kuşatması (Nexus). Kapıyı kazanan, savunanın en
-    // fazla 3'ü ayaktaysa (savaşta en az 2'si düştü) durmadan Nexus'a yürür; daha çoğu ayaktaysa maç sürer ve sonraki
-    // kuşatma 2 dk sonra (kapı açık: bitirme kuşatması). Örnek: Mavi 24:45'te üst inhibitöre gelir, savaşı 1 kill'le
-    // kazanır, inhibitör düşer; Kırmızı'nın dördü ayakta, maç sürer. 26:45'te Mavi bitirmeye gelir.
-    private const int GateRunOnMaxDefenders = 3;
+    // fazla 4'ü ayaktaysa (savaşta en az 1'i düştü) durmadan Nexus'a yürür; beşi de ayaktaysa maç sürer ve sonraki
+    // kuşatma 2 dk sonra (kapı açık: bitirme kuşatması). Örnek: Mavi 24:45'te üst inhibitöre gelir, savaşı kill almadan
+    // kazanır, inhibitör düşer; Kırmızı'nın beşi ayakta, maç sürer. 26:45'te Mavi bitirmeye gelir. 3 → 4 (§8.65):
+    // geri dönüş bandın üstündeydi, kullanıcı "biraz geri al" dedi.
+    private const int GateRunOnMaxDefenders = 4;
     private const int AfterGateCooldownMinutes = 2;
 
     // Son kuşatma kazanılmış bir kapı kuşatmasıysa (bekleme kısa).

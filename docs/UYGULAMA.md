@@ -899,7 +899,7 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 |---|---|---|
 | Tür | `MatchRun.Siege.cs` `PlaySiege`, `HasOpenBase` | Şart, eşik ve ihtimal aynı; tür sadece sonucu değiştirir. Zar sayısı aynı (başarı + kill'ler); kapıdan Nexus'a yürüyüş zar atmaz (ayakta kalan sayısı). |
 | Koridor | `SiegeLane(side, finishing)` | Bitirme inhibitörü düşmüş koridordan, kapı inhibitörü ayakta olan (dış + iç yıkık) koridordan; Grup düzeninin koridoru önce (eski kural). |
-| Kapı | `GateRunOnMaxDefenders` 3, `AfterGateCooldownMinutes` 2 | Kapıda inhibitör t + 8 (kule altını, puan yazmaz); arada kule baskısı yıktıysa ikinci kez yıkılmaz (ilk denemede `TowerName(3)` çöküyordu, `Uc_durumlarda_cokmeden_biter` yakaladı). Nexus t + 14. |
+| Kapı | `GateRunOnMaxDefenders` 3 (§8.65'te 4), `AfterGateCooldownMinutes` 2 | Kapıda inhibitör t + 8 (kule altını, puan yazmaz); arada kule baskısı yıktıysa ikinci kez yıkılmaz (ilk denemede `TowerName(3)` çöküyordu, `Uc_durumlarda_cokmeden_biter` yakaladı). Nexus t + 14. |
 | Karşı atak | `ScheduleCounterPush` | Throw'dan 12 sn sonra saldıranlardan en az 2'si ölüyse (savaş sonrası itişin şartı) en çok kulesi kalmış koridorda sıradaki kule. Zar yok. |
 | Ekran | `highlights.ts` | Tier 2 kule (inhibitör) büyük an: "İNHİBİTÖR DÜŞTÜ", oyunun inhibitör ikonu. Hareket değişmedi (kuşatma noktası zaten inhibitör kulesinin önü). |
 
@@ -948,3 +948,15 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Ölçüm:** DENGE.md, savaş sonrası ve ace kararları (4 tur; seçilen: kovala %40 tabanı, ace = en fazla 1 ayakta, bitirme yürüyüşü 28 sn).
 
 **Testler:** motor 253 (yeni `FollowUpTests`: seçen savaşı kazanan ve diğerinin cevabı önemsiz; kovala kule yerine kaçanları yakalar, kuleye dön kuleyi alır; ace'de bitir yürüyüşten sonra kuşatma. `DecisionTests` yeni türleri tanır); Domain 159 (1 yeni: tek taraflı kararda sadece seçen seçer, süre dolunca varsayılan); Api 105 (hub testi tek taraflı kararda seçmeyenin reddini ve belgedeki seçimi kontrol eder; seed rastgele olduğu için önceki hâli tek taraflı karar çıkan maçta düşerdi); web 76 (panel testi tek taraflı iki görünüm ve ace); Gateway 51; tsc, build, oxlint. Parmak izi yenilendi (karar olayları). **Uçtan uca:** API + gateway yerelde, iki geliştirme rakibi gateway üzerinden bo1 (Split × Hızlı bitir): 6 karar (3 ejder, 1 geç oyun, 2 savaş sonrası; savaş sonrasını sadece kazanan A cevapladı), aynı maç kimliği ve skor, replay'de altı `decision` olayı. Panel tarayıcıda gözle denenmedi.
+
+### 8.65 Uygulama: kapıda 1 ölü yeter (geri dönüş biraz geri)
+
+**Kavram:** §8.61-8.63 birlikte geri dönüşü artırdı; iki ölçü bandın 2-3 puan dışındaydı (DENGE.md, Baron'un zamanı). Kullanıcı "biraz geri al" dedi. Kapı kuşatmasını kazanan artık savunanın en az 1'ini düşürdüyse durmadan Nexus'a yürür (önce en az 2'si). Örnek: Mavi 24:45'te üst inhibitöre gelir, savaşı 1 kill'le kazanır; Kırmızı'nın dördü ayakta. Önce maç sürüyordu, şimdi 24:59'da Nexus düşer. Savaşı kill almadan kazanırsa maç sürer, 2 dk sonra bitirmeye gelir.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Eşik | `MatchRun.Siege.cs` `GateRunOnMaxDefenders` 3 → 4 | DENGE.md kuşatma tipleri turunda düğme olarak not edilmişti; bekleme (2 dk → 1) daha sert. |
+
+**Ölçüm:** DENGE.md, kapıda 1 ölü yeter (scale comp kurtarıyor %37,8 → %36,0, erken comp 35'ten önce bitiriyor %26,7 → %28,9, 15. dk 3.000-4.999 önde %66,1 → %67,0; planlar ve kararlar bantta).
+
+**Testler:** motor 253 (`SiegeTests` kapıdan Nexus'ta en az 1 ölü savunan; parmak izi yenilendi), Domain 159, Api 105, Gateway 51.

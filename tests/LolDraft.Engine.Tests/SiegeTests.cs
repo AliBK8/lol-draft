@@ -75,7 +75,7 @@ public sealed class SiegeTests
     }
 
     // Bitirme kuşatması (Nexus'la biten, t + 8) sadece saldıranın önceden açtığı bir inhibitörü varken; kapıdan sonra
-    // durmadan Nexus (t + 14) savunanın en fazla 3'ü ayaktayken.
+    // durmadan Nexus (t + 14) savunanın en fazla 4'ü ayaktayken (§8.65).
     [Fact]
     public void Nexus_ancak_acik_inhibitorle_ya_da_dagitilan_savunmayla_duser()
     {
@@ -98,7 +98,7 @@ public sealed class SiegeTests
                 Assert.Contains(inhibitors, e => e.T == siege.T + 8);
                 var deadDefenders = result.Events.OfType<KillEvent>().Count(k =>
                     k.Side == nexus.Side && k.T < nexus.T && k.Until > nexus.T);
-                Assert.True(deadDefenders >= 2, $"{deadDefenders} ölü savunanla Nexus");
+                Assert.True(deadDefenders >= 1, $"{deadDefenders} ölü savunanla Nexus");
             }
         }
 
