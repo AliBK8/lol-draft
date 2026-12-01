@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import fixture from './__fixtures__/match.json'
-import { BASE, PIT, TOWER_S } from './geometry'
-import { laneFront, placement } from './positions'
 import { clock, endTime, goldDiffAt, roster, stateAt } from './timeline'
 import type { Replay } from './types'
 
@@ -71,58 +69,5 @@ describe('zaman çizelgesi', () => {
   it('saat biçimi', () => {
     expect(clock(0)).toBe('00:00')
     expect(clock(2098.7)).toBe('34:58')
-  })
-})
-
-describe('konumlar', () => {
-  const r = roster(replay)
-
-  it('ölü şampiyon kendi üssünde', () => {
-    const kill = replay.events.find((e) => e.type === 'kill')!
-    if (kill.type !== 'kill') throw new Error('kill bekleniyordu')
-    const victim = r.get(kill.victim)!
-    const p = placement(replay.events, stateAt(replay, kill.t + 1), kill.victim, victim.side, victim.role, victim.slot)
-
-    expect(p.dead).toBe(true)
-    expect(Math.hypot(p.point[0] - BASE[victim.side][0], p.point[1] - BASE[victim.side][1])).toBeLessThan(30)
-  })
-
-  it('objektif anında yaşayanlar çukurun yanında', () => {
-    const objective = replay.events.find((e) => e.type === 'objective')!
-    if (objective.type !== 'objective') throw new Error('objective bekleniyordu')
-    const state = stateAt(replay, objective.t - 5)
-    const pit = PIT[objective.objective]
-
-    for (const [id, c] of r) {
-      const p = placement(replay.events, state, id, c.side, c.role, c.slot)
-      // Diziliş iki sıra: arka sıra ~56 birim geride, dar çukurda nehre taşar.
-      if (!p.dead) expect(Math.hypot(p.point[0] - pit[0], p.point[1] - pit[1])).toBeLessThan(90)
-    }
-  })
-
-  it('kule kaybeden tarafa doğru ön hat kayar', () => {
-    const base = stateAt(replay, 0)
-    const blueLostTop = { ...base, towers: { lost: { blue: { top: 2, mid: 0, bot: 0 }, red: { top: 0, mid: 0, bot: 0 } } } }
-
-    expect(laneFront(base, 'top')).toBeCloseTo((TOWER_S.blue.top[0] + TOWER_S.red.top[0]) / 2)
-    expect(laneFront(blueLostTop, 'top')).toBeLessThan(0.5)
-  })
-
-  // §8.60: kule düşünce savaş yıkılan kuleyle sıradaki kule arasına taşınır (eskiden iki dış kule arasında kalıyordu).
-  it('dış kule düşünce ön hat yıkılan kuleyle iç kule arasında', () => {
-    const base = stateAt(replay, 0)
-    const lost = (blue: number, red: number) => ({ ...base, towers: { lost: { blue: { top: blue, mid: 0, bot: 0 }, red: { top: red, mid: 0, bot: 0 } } } })
-
-    const redOuter = laneFront(lost(0, 1), 'top')
-    expect(redOuter).toBeGreaterThan(TOWER_S.red.top[0])
-    expect(redOuter).toBeLessThan(TOWER_S.red.top[1])
-
-    // İkisi de dış kulesini kaybetti: iki iç kulenin arasında.
-    const both = laneFront(lost(1, 1), 'top')
-    expect(both).toBeGreaterThan(TOWER_S.blue.top[1])
-    expect(both).toBeLessThan(TOWER_S.red.top[1])
-
-    // Üç kulesi de düşen: üs kulesiyle nexus arasında.
-    expect(laneFront(lost(0, 3), 'top')).toBeGreaterThan(TOWER_S.red.top[2])
   })
 })

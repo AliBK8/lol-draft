@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { Champion } from '../api/types'
 import fixture from './__fixtures__/match.json'
 import { DecisionPanel } from './DecisionPanel'
-import { engagement } from './engagement'
-import { PIT } from './geometry'
 import { MatchPlayer } from './MatchPlayer'
 import { roster, stateAt } from './timeline'
-import type { LiveReplay, MatchEvent, Replay } from './types'
+import type { LiveReplay, Replay } from './types'
 
 // Karar anları (DESIGN.md §4.10 ②): oynatıcı karar anında durur, rakipsiz objektife sadece alan takım gider.
 const replay = fixture as unknown as Replay
@@ -22,30 +20,16 @@ const prompt = { index: 0, kind: 'dragon' as const, t: 13 * 60 + 30, fightT: 14 
 
 // Gerçek maçın karar anına kadarki kısmı.
 const live: LiveReplay = {
-  version: 1,
+  version: 2,
   gameNumber: 1,
   blueTeam: replay.blueTeam,
   events: replay.events.filter((e) => e.t < prompt.t),
   goldFrames: replay.goldFrames.filter((f) => f.minute <= 13),
   decision: prompt,
+  tracks: replay.tracks!,
 }
 
 describe('karar anı', () => {
-  it('rakipsiz ejderde çukura sadece alan takım gider', () => {
-    const t = 20 * 60
-    const objective: MatchEvent = { type: 'objective', t, text: 'Mavi ejderi rakipsiz aldı', objective: 'dragon', side: 'blue', probability: 1, contested: false }
-    const events = [objective]
-    const [blueId] = [...roster(replay)].find(([, c]) => c.side === 'blue')!
-    const [redId] = [...roster(replay)].find(([, c]) => c.side === 'red')!
-
-    const blue = engagement(events, t - 5, blueId, 'blue', 0)
-    expect(blue).toEqual({ kind: 'fight', t, center: PIT.dragon })
-    expect(engagement(events, t - 5, redId, 'red', 0)).toBeUndefined()
-    // Savaşla alınan (eski kayıtlarda alan yok) objektifte iki takım da çukurda.
-    const contested = engagement([{ ...objective, contested: undefined }], t - 5, redId, 'red', 0)
-    expect(contested?.kind).toBe('fight')
-  })
-
   it('canlı belgede oynatıcı karar anında biter sayılmaz: karne yok, panel karar anında', () => {
     const panel = (marker: string) => ({ t: prompt.t, render: () => <p>{marker}</p> })
     const html = renderToString(<MatchPlayer replay={live} champions={champions} you="A" hold={panel('PANEL')} />)

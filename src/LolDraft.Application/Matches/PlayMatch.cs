@@ -65,7 +65,8 @@ public sealed class PlayMatch(PlanAdvisor advisor, IMatchSimulator simulator, IS
         if (live.Pending is { IsComplete: true })
             Ensure(lobby.CommitDecision(now));
 
-        var progress = simulator.Play(Input(lobby));
+        var input = Input(lobby);
+        var progress = simulator.Play(input);
         if (progress.Pending is { } pending)
         {
             // Son an: oynatmanın karar anına varacağı tahmini an (son kaldığı yerden 20× hızla) + seçim süresi.
@@ -76,10 +77,10 @@ public sealed class PlayMatch(PlanAdvisor advisor, IMatchSimulator simulator, IS
             Side? decider = pending.Decider is { } side ? (side == TeamSide.Blue ? Side.Blue : Side.Red) : null;
             Ensure(lobby.AskDecision(new PendingDecision(pending.Index, DecisionNames.FromEngine(pending.Kind), pending.T,
                 defaults, now + travel + DecisionWindow + DecisionSlack, decider), now));
-            return new MatchStep(null, MatchReplay.CreateLive(series.GameNumber, series.BlueTeam, progress, pending));
+            return new MatchStep(null, MatchReplay.CreateLive(series.GameNumber, series.BlueTeam, input, progress, pending));
         }
 
-        return new MatchStep(Finish(lobby, progress.Result!, now), null);
+        return new MatchStep(Finish(lobby, input, progress.Result!, now), null);
     }
 
     /// <summary>
@@ -92,9 +93,10 @@ public sealed class PlayMatch(PlanAdvisor advisor, IMatchSimulator simulator, IS
 
         if (lobby.Series.Live?.Pending is null)
             return null;
-        var progress = simulator.Play(Input(lobby));
+        var input = Input(lobby);
+        var progress = simulator.Play(input);
         return progress.Pending is { } pending
-            ? MatchReplay.CreateLive(lobby.Series.GameNumber, lobby.Series.BlueTeam, progress, pending)
+            ? MatchReplay.CreateLive(lobby.Series.GameNumber, lobby.Series.BlueTeam, input, progress, pending)
             : null;
     }
 
@@ -108,7 +110,7 @@ public sealed class PlayMatch(PlanAdvisor advisor, IMatchSimulator simulator, IS
             PlanAdvisor.ToEngine(draft.RedPlan), [.. live.Answers.Select(DecisionNames.ToEngine)]);
     }
 
-    private MatchRecord Finish(Lobby lobby, MatchResult result, Instant now)
+    private MatchRecord Finish(Lobby lobby, MatchInput input, MatchResult result, Instant now)
     {
         var series = lobby.Series;
         var draft = series.CurrentDraft!.Outcome!;
@@ -123,7 +125,7 @@ public sealed class PlayMatch(PlanAdvisor advisor, IMatchSimulator simulator, IS
         // Belge seriye yazmadan önce üretilir: çeviri hata verirse (sözleşmede olmayan olay) skor da yazılmaz.
         var gameNumber = series.GameNumber;
         var blueTeam = series.BlueTeam;
-        var replay = MatchReplay.Create(id, gameNumber, blueTeam, result, plans);
+        var replay = MatchReplay.Create(id, gameNumber, blueTeam, input, result, plans);
         var record = new MatchRecord(id, lobby.Code, gameNumber, blueTeam, seed, EngineVersion, now, replay);
 
         var winner = result.End.Winner == TeamSide.Blue ? Side.Blue : Side.Red;

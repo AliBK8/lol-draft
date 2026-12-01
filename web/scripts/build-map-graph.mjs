@@ -90,6 +90,12 @@ for (const side of SIDES)
     TOWERS[side][lane].forEach((p, tier) => add(`${side}-${lane}-${tier}`, p, { kind: 'tower', side, lane, tier }))
 // Koridor ortası: iki dış kulenin ortası (lane fazının ön hattı, positions.ts laneFront).
 for (const lane of LANES) add(`${lane}-center`, pathPoint(lane, (TOWER_S.blue[lane][0] + TOWER_S.red[lane][0]) / 2), { kind: 'lane', lane })
+// Kule araları: bir tarafın dış-iç (front 1) ve iç-üs (front 2) kulelerinin ortası. Kule düşünce ön hat buraya kayar
+// (§8.60): Kırmızı dış kulesi düştü → savaş hattı red-top-f1. Motorun "koridorda nerede" sorusunun cevabı bu düğümler.
+for (const side of SIDES)
+  for (const lane of LANES)
+    for (const k of [1, 2])
+      add(`${side}-${lane}-f${k}`, pathPoint(lane, (TOWER_S[side][lane][k - 1] + TOWER_S[side][lane][k]) / 2), { kind: 'lane', side, lane, front: k })
 for (const side of SIDES) for (const camp of CAMP_KINDS) add(`${side}-${camp}`, JUNGLE[side][camp], { kind: 'camp', side, camp })
 add('river-top', RIVER_SPOT.top, { kind: 'river', river: 'top' })
 add('river-bot', RIVER_SPOT.bottom, { kind: 'river', river: 'bottom' })

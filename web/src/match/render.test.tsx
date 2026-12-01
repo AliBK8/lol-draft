@@ -5,7 +5,7 @@ import fixture from './__fixtures__/match.json'
 import { MapView } from './MapView'
 import { MatchPlayer } from './MatchPlayer'
 import { MatchReport } from './MatchReport'
-import { placement } from './positions'
+import { poseAt } from './tracks'
 import { endTime, roster, stateAt } from './timeline'
 import type { Replay } from './types'
 
@@ -35,7 +35,7 @@ describe('oynatıcı çizimi', () => {
     const state = stateAt(replay, endTime(replay) - 5)
     const players = roster(replay)
     const placements = new Map(
-      [...players].map(([id, c]) => [id, { side: c.side, placement: placement(replay.events, state, id, c.side, c.role, c.slot) }]),
+      [...players].map(([id, c]) => [id, { side: c.side, placement: poseAt(replay.tracks![id], state.t, c.side, c.slot, state.dead.has(id)) }]),
     )
     const html = renderToString(<MapView state={state} events={replay.events} placements={placements} champions={champions} />)
 
@@ -45,6 +45,16 @@ describe('oynatıcı çizimi', () => {
     const inhibitorsDown = Object.values(state.towers.lost).flatMap((l) => Object.values(l)).filter((n) => n > 2).length
     expect(html.match(/map-inhibitor down/g) ?? []).toHaveLength(inhibitorsDown)
     expect(html.match(/map-inhibitor/g) ?? []).toHaveLength(6)
+  })
+
+  // Sürüm 1 (iz yok, konumlu simülasyondan önce; DESIGN.md §17.11 S2): harita yok, sadece karne.
+  it('eski sürüm maç: harita oynatılmaz, karne görünür', () => {
+    const old = { ...replay, version: 1, tracks: undefined }
+    const html = renderToString(<MatchPlayer replay={old} champions={champions} you="A" />)
+
+    expect(html).toContain('eski bir sürümünde')
+    expect(html).not.toContain('map-champ')
+    expect(html).toContain('Altın kaynakları')
   })
 
   it('karne: kazanan, altın tablosu, kurallar; koltuğa göre "kazandın/kaybettin"', () => {

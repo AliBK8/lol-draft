@@ -20,7 +20,11 @@ describe('duyuru bandı', () => {
   })
 
   it('sıradan kill duyurulmaz; ejder alan takımla duyurulur', () => {
-    const second = events.filter((e) => e.type === 'kill')[1]
+    // İlk kan olmayan, yanında (1 sn içinde) başka olay olmayan bir kill (belge değişse de test aynı şeyi sorsun).
+    const second = events
+      .filter((e) => e.type === 'kill')
+      .slice(1)
+      .find((k) => !events.some((e) => e.type !== 'kill' && e.t >= k.t - 1 && e.t <= k.t))!
     const dragon = events.find((e) => e.type === 'objective' && e.objective === 'dragon')!
     if (dragon.type !== 'objective') throw new Error('objective bekleniyordu')
 

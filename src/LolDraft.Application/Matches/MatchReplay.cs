@@ -16,7 +16,10 @@ namespace LolDraft.Application.Matches;
 /// </summary>
 public sealed class Replay
 {
-    public const int CurrentVersion = 1;
+    /// <summary>
+    /// 2: iz eklendi (DESIGN.md §17, konumlu simülasyon). İstemci 1'i oynatmaz, sadece karnesini gösterir (§17.11 S2).
+    /// </summary>
+    public const int CurrentVersion = 2;
 
     public Replay(int version, ReadOnlyMemory<byte> json)
     {
@@ -37,15 +40,17 @@ internal static class MatchReplay
     // ASP.NET'in Results.Ok ve SignalR'ın kullandığı biçimle aynı (camelCase); 4f-1'deki alanlar aynen korunur.
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static Replay Create(MatchId id, int gameNumber, TeamSlot blueTeam, MatchResult result, MatchPlans plans) =>
-        new(Replay.CurrentVersion, JsonSerializer.SerializeToUtf8Bytes(MatchDto.Of(id, gameNumber, blueTeam, result, plans), Json));
+    public static Replay Create(MatchId id, int gameNumber, TeamSlot blueTeam, MatchInput input, MatchResult result, MatchPlans plans) =>
+        new(Replay.CurrentVersion, JsonSerializer.SerializeToUtf8Bytes(
+            MatchDto.Of(id, gameNumber, blueTeam, result, plans, TrackDto.Of(MatchEngine.Tracks(input, result.Events, result.Events[^1].T))), Json));
 
     /// <summary>
     /// Oynanmakta olan maçın karar anına kadarki belgesi (DESIGN.md §4.10 ②, MatchProgress olayı). Saklanmaz: her karar
     /// anında yeniden üretilir. Planlar, sonuç ve karne yok (rakibin planı maç sonunda görünür).
     /// </summary>
-    public static LiveReplay CreateLive(int gameNumber, TeamSlot blueTeam, MatchProgress progress, DecisionPoint pending) =>
-        new(gameNumber, JsonSerializer.SerializeToUtf8Bytes(LiveMatchDto.Of(gameNumber, blueTeam, progress, pending), Json));
+    public static LiveReplay CreateLive(int gameNumber, TeamSlot blueTeam, MatchInput input, MatchProgress progress, DecisionPoint pending) =>
+        new(gameNumber, JsonSerializer.SerializeToUtf8Bytes(
+            LiveMatchDto.Of(gameNumber, blueTeam, progress, pending, TrackDto.Of(MatchEngine.Tracks(input, progress.Events, pending.T))), Json));
 }
 
 /// <summary>Oynanmakta olan maçın karar anına kadarki belgesi: UTF-8 JSON (camelCase).</summary>
@@ -53,9 +58,11 @@ public sealed record LiveReplay(int GameNumber, ReadOnlyMemory<byte> Json);
 
 /// <param name="Decision">Oynatmanın durduğu karar anı; durum (son an, kim seçti) lobi durumunda.</param>
 internal sealed record LiveMatchDto(
-    int Version, int GameNumber, string BlueTeam, object[] Events, GoldFrameDto[] GoldFrames, DecisionDto Decision)
+    int Version, int GameNumber, string BlueTeam, object[] Events, GoldFrameDto[] GoldFrames, DecisionDto Decision,
+    Dictionary<string, object[][]> Tracks)
 {
-    public static LiveMatchDto Of(int gameNumber, TeamSlot blueTeam, MatchProgress progress, DecisionPoint pending) => new(
+    public static LiveMatchDto Of(int gameNumber, TeamSlot blueTeam, MatchProgress progress, DecisionPoint pending,
+        Dictionary<string, object[][]> tracks) => new(
         Replay.CurrentVersion,
         gameNumber,
         blueTeam.ToString(),
@@ -64,7 +71,21 @@ internal sealed record LiveMatchDto(
         new DecisionDto(pending.Index, EngineNames.DecisionKind(pending.Kind), pending.T, pending.FightT,
             pending.Objective is { } objective ? EngineNames.Objective(objective) : null,
             [.. Decisions.Options(pending.Kind).Select(EngineNames.DecisionOption)],
-            pending.Decider is { } decider ? EngineNames.Side(decider) : null));
+            pending.Decider is { } decider ? EngineNames.Side(decider) : null),
+        tracks);
+}
+
+/// <summary>
+/// İz (DESIGN.md §17.8): şampiyon → adımlar, her adım [t0, t1, from, to, f0, f1] (dizi: belge küçük kalsın).
+/// t oyun saniyesi (0,1 hassasiyet), from / to yürüme grafiğinin düğümleri (data/map-graph.json), f kenar üstünde oran
+/// (0 from, 1 to; 0,001 hassasiyet). t0 = t1 ve from = to: ışınlanma (doğma, recall).
+/// </summary>
+internal static class TrackDto
+{
+    public static Dictionary<string, object[][]> Of(IReadOnlyDictionary<string, IReadOnlyList<Engine.Movement.TrackStep>> tracks) =>
+        tracks.ToDictionary(kv => kv.Key, kv => kv.Value
+            .Select(s => new object[] { Math.Round(s.T0, 1), Math.Round(s.T1, 1), s.From, s.To, Math.Round(s.F0, 3), Math.Round(s.F1, 3) })
+            .ToArray());
 }
 
 /// <param name="Objective">Objektif kararıysa objektif; geç oyun kararında null.</param>
@@ -74,11 +95,13 @@ internal sealed record DecisionDto(int Index, string Kind, double T, double Figh
 /// <param name="Version">Sözleşme sürümü (<see cref="Replay.CurrentVersion"/>): eski kayıtları istemci buna bakıp tanır.</param>
 /// <param name="BlueTeam">Bu maçta mavi olan koltuk (A/B): istemci renkleri koltuğa bununla çevirir.</param>
 /// <param name="Plans">İki takımın oyun planı ve draft'a uyumu (DESIGN.md §4.10; eklendi 2026-11-24, eski kayıtlarda yok).</param>
+/// <param name="Tracks">Şampiyonların izi (DESIGN.md §17.8, sürüm 2'den beri; <see cref="TrackDto"/>).</param>
 internal sealed record MatchDto(
     int Version, string Id, int GameNumber, string BlueTeam, MatchEndDto End, object[] Events, GoldFrameDto[] GoldFrames,
-    ReportDto Report, PlansDto Plans)
+    ReportDto Report, PlansDto Plans, Dictionary<string, object[][]> Tracks)
 {
-    public static MatchDto Of(MatchId id, int gameNumber, TeamSlot blueTeam, MatchResult result, MatchPlans plans)
+    public static MatchDto Of(MatchId id, int gameNumber, TeamSlot blueTeam, MatchResult result, MatchPlans plans,
+        Dictionary<string, object[][]> tracks)
     {
         return new MatchDto(
             Replay.CurrentVersion,
@@ -91,7 +114,8 @@ internal sealed record MatchDto(
             [.. result.GoldFrames.Select(GoldFrameDto.Of)],
             ReportDto.Of(result.Report),
             new PlansDto(new PlanDto(PlanNames.Plan(plans.Blue), PlanNames.Fit(plans.BlueFit)),
-                new PlanDto(PlanNames.Plan(plans.Red), PlanNames.Fit(plans.RedFit))));
+                new PlanDto(PlanNames.Plan(plans.Red), PlanNames.Fit(plans.RedFit))),
+            tracks);
     }
 
     // Her olay: type + t (oyun saniyesi) + text (boşsa log'a yazılmaz, sadece haritayı yönlendirir) + kendi alanları.

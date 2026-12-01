@@ -11,8 +11,8 @@ COPY src/LolDraft.Domain/LolDraft.Domain.csproj src/LolDraft.Domain/
 COPY src/LolDraft.Engine/LolDraft.Engine.csproj src/LolDraft.Engine/
 COPY src/LolDraft.Infrastructure/LolDraft.Infrastructure.csproj src/LolDraft.Infrastructure/
 RUN dotnet restore src/LolDraft.Api/LolDraft.Api.csproj
-# Şampiyon dosyası derlemeye gömülür (Infrastructure, EmbeddedResource).
-COPY data/champions.json data/
+# Şampiyon dosyası (Infrastructure) ve yürüme grafiği (Engine, DESIGN.md §17.3) derlemeye gömülür (EmbeddedResource).
+COPY data/champions.json data/map-graph.json data/
 COPY src/LolDraft.Api/ src/LolDraft.Api/
 COPY src/LolDraft.Application/ src/LolDraft.Application/
 COPY src/LolDraft.Domain/ src/LolDraft.Domain/

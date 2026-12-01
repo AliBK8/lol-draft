@@ -5,11 +5,11 @@ import { EventLog } from './EventLog'
 import { announcementAt, BANNER_SECONDS, timelineMarkers } from './highlights'
 import { MapView } from './MapView'
 import { MatchReport } from './MatchReport'
-import { buildTracks, poseAt, type Pose } from './movement'
 import { scoreboard } from './scoreboard'
 import type { SeriesHeader } from '../live/seriesHeader'
 import { ScoreBand, TeamRoster } from './ScoreBand'
 import { Scrubber } from './Scrubber'
+import { poseAt, type Pose } from './tracks'
 import { endTime, GAME_SECONDS_PER_SECOND, roster, stateAt, type MatchState } from './timeline'
 import type { LiveReplay, MatchEvent, Replay } from './types'
 
@@ -44,7 +44,22 @@ interface Props {
 // Maç oynatıcısı (DESIGN.md §7, §8.19): tek değişken oyun saati T; her karede T ilerler, ekran stateAt(T)'den çizilir.
 // Duraklat / hız / sona atla yok (kullanıcı, 2026-11-24): maç hep 1x akar, bitince durur; zaman çizelgesinden
 // geri sarılınca kendiliğinden yeniden akar. Atlamak isteyen çizelgeyi kullanır.
-export function MatchPlayer({ replay, champions, you, onFinished, header, onClose, hold }: Props) {
+export function MatchPlayer(props: Props) {
+  // Sürüm 1 (iz yok, konumlu simülasyondan önce): harita oynatılmaz, sadece karne (DESIGN.md §17.11 S2).
+  if (!props.replay.tracks) return <OldReplay {...props} />
+  return <Player {...props} />
+}
+
+function OldReplay({ replay, champions, you }: Props) {
+  return (
+    <div className="player">
+      <p className="muted">Bu maç oyunun eski bir sürümünde oynandı; harita artık oynatılamıyor, sadece karnesi var.</p>
+      {'report' in replay && <MatchReport replay={replay} champions={champions} you={you} />}
+    </div>
+  )
+}
+
+function Player({ replay, champions, you, onFinished, header, onClose, hold }: Props) {
   // Karar bekliyorsa oynatmanın sonu karar anı; maç bitmiş sayılmaz (karne yok, skor açılmaz).
   const holdT = hold?.t
   const end = useMemo(() => holdT ?? endTime(replay), [replay, holdT])
@@ -78,16 +93,16 @@ export function MatchPlayer({ replay, champions, you, onFinished, header, onClos
     }
   }, [finished, onFinished])
 
-  // Güzergâhlar maç başına bir kez (movement.ts: hedeflere yürüyüş); her karede sadece T'nin noktası okunur.
-  const tracks = useMemo(() => buildTracks(replay), [replay])
+  // Yerler motorun izinden (tracks.ts, DESIGN.md §17.8): her karede T'nin noktası okunur, ekran tahmin etmez.
+  const tracks = replay.tracks!
   const placements = useMemo(() => {
     const map = new Map<string, { side: Side; placement: Pose }>()
     for (const [id, c] of players) {
-      const track = tracks.get(id)
-      if (track) map.set(id, { side: c.side, placement: poseAt(track, t) })
+      const track = tracks[id]
+      if (track) map.set(id, { side: c.side, placement: poseAt(track, t, c.side, c.slot, state.dead.has(id)) })
     }
     return map
-  }, [players, tracks, t])
+  }, [players, tracks, t, state])
 
   // Skor bandı ve kadrolar her karede T'den (scoreboard.ts); log kartlarının anahtarı olayın belgedeki sırası.
   const board = useMemo(() => scoreboard(replay, state), [replay, state])

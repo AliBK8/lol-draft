@@ -282,7 +282,12 @@ public sealed class DraftHubTests : IAsyncDisposable
         var id = match.GetProperty("id").GetString()!;
         Assert.Equal(id, seenByGuest.GetProperty("id").GetString());
         Assert.Equal(1, match.GetProperty("gameNumber").GetInt32());
-        Assert.Equal(1, match.GetProperty("version").GetInt32());   // sözleşme sürümü (DESIGN.md §8.16)
+        Assert.Equal(2, match.GetProperty("version").GetInt32());   // sözleşme sürümü (DESIGN.md §8.16; 2: iz, §17)
+        // İz (§17.8): 10 şampiyon, her biri üste ışınlanarak başlar ([t0, t1, from, to, f0, f1]).
+        var tracks = match.GetProperty("tracks");
+        Assert.Equal(10, tracks.EnumerateObject().Count());
+        foreach (var track in tracks.EnumerateObject())
+            Assert.EndsWith("-base", track.Value[0][2].GetString());
 
         var events = match.GetProperty("events").EnumerateArray().ToList();
         Assert.Equal("nexus", events[^1].GetProperty("type").GetString());

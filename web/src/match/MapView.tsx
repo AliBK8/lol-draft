@@ -1,6 +1,6 @@
 import type { Champion, Side } from '../api/types'
 import { BASE, INHIBITORS, JUNGLE, MAP_IMAGE, MAP_SIZE, PIT, RIVER_SPOT, TOWERS } from './geometry'
-import type { Pose } from './movement'
+import type { Pose } from './tracks'
 import type { MatchState } from './timeline'
 import { winnerSide, type Lane, type MatchEvent } from './types'
 

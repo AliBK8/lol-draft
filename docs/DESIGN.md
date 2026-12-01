@@ -354,6 +354,8 @@ Draft biter → ① oyun planı (iki oyuncu gizli, eşzamanlı)
 
 ## 5. Hareket sistemi
 
+> **Yerine geçti (2026-12-01): §17 konumlu simülasyon (`KONUM.md`).** Hareket artık motorda (yürüme grafiği + iz, §8.70-8.71); aşağıdaki §5.1 kuralları ekrandan motora taşındı (`Choreography.cs`), 3. adımda olaylar konumdan doğacak. §5.2 tarihçe.
+
 ### 5.1 Şu anki kurallar (prototip v2)
 Bu kurallar **hedefi** verir; şampiyon hedefine haritada yürür (2026-11-19, §8.26): duvardan geçmeyen yol (görselden çıkan ızgara, A*; koridorda koridorun orta çizgisi), ~345 birim/sn; olaya zamanında varmak için erken yola çıkar, yetişemezse en fazla 2 kat hızlanır. Ölen öldüğü yerde silik kalır, üste doğar; recall 8 sn kanal + üsse ışınlanma; ikisinden sonra yürüyerek döner.
 

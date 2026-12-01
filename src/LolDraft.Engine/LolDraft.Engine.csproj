@@ -4,4 +4,9 @@
     <InternalsVisibleTo Include="LolDraft.Engine.Tests" />
   </ItemGroup>
 
+  <!-- Yürüme grafiği (DESIGN.md §17.3): motor dosya sistemi bilmez, grafik derlemeye gömülür. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\data\map-graph.json" LogicalName="LolDraft.Engine.map-graph.json" Link="Map\map-graph.json" />
+  </ItemGroup>
+
 </Project>
