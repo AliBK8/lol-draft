@@ -7,6 +7,7 @@ Arkadaşa link atıp LoL turnuva draft'ı (ban/pick, bo1/3/5, fearless) yapılan
 - `SISTEM.md`: §8.1-8.9 (mimari, kapsülleme, rate limiting, güvenlik, API)
 - `UYGULAMA.md`: §8.10+ (adım adım uygulama notları; **yeni adım bitince buraya yeni §8.x**)
 - `EKONOMI-V2.md`: §16 (şampiyon modeli v2, ekonomi, kurallar K1-K13)
+- `KONUM.md`: §17 konumlu simülasyon (taslak)
 - `DENGE.md`: §9 + §16.13 (denge aracı, ölçümler, ayar turları)
 
 ## Stack
@@ -65,3 +66,6 @@ Bitenler (ayrıntı ve kararlar dokümanda): veri hattı 01-05, 07 · 4a çözü
 5. (v0.2) Prototipte/motorda gerçek `transitions.json` ile hareket.
 6. Sunucuya kurulum: alan adı (`SITE_ADDRESS`), yedeklerin makine dışına kopyası (§8.20).
 7. ~~Turnuva modu~~ → bitti (§8.69). Açık: bekleyen oyuncu için canlı izleme (şimdi sadece ağaç ve biten maçlar); turnuva kararları DESIGN §1 "Turnuva modu".
+8. **Öncelikli (kullanıcı, 2026-11-29): haritadaki hareketler olaylarla alakasız.** Bazı yollar saçma: karşı üssün içinden geçip bottan topa giden şampiyonlar. Kullanıcı yolu bilmiyor: daha detaylı gerçek veri mi, başka bir düzeltme mi. Önce birkaç maçta teşhis (hangi yol, neden), sonra seçenekleri kullanıcıyla konuş: A* maliyet haritası (rakip üs yasak, rakip bölge pahalı), ara nokta grafiği (koridor, nehir, orman girişleri), hareketi olaylara bağlamak, timeline `position` verisiyle (dakikada 1) rol/dakika ısı haritası (madde 5 ile ilgili).
+   - **Teşhis bitti (2026-12-01, 13 taze maç, iki botla güncel motor):** (1) kule yıkılırken en yakın saldıran medyan 125 birim uzakta, %91'inde 80 birim içinde kimse yok (kule olayı yürüme hedefi değil, takım ön hatta bekliyor); (2) katil-kurban > 120 birim: yakalama %47, sürpriz %32, gank %27 (takım savaşı %10, nehir %0, objektifte çukurda 8,1/9,8: bunlar sağlıklı); (3) düzen (`layout`) maç başı ~17 kez değişiyor, takım haritayı log'da karşılığı olmadan boydan boya koşuyor; (4) Herald/Baron dizilişinde kırmızı çukurun top koridoru tarafında: bot'tan gelen kırmızı mavi üsten dolanıyor (şikâyetin birebir kaynağı); (5) A* duvar dibi cezası yolu ortalama sadece %4 uzatıyor, rakip üs yasağı yok. Gerçek veri ısı haritası bunları çözmez.
+   - **Karar (kullanıcı, 2026-12-01): konumlu simülasyon** (DESIGN §1). Motor her şeyi halleder (yer, yürüme süresi, yetişemeyen savaşa girmez), harita sadece gösterir. Ekrana yama yok. Sıra: (1) tasarım, §5'in yerine → (2) veri `08_positions.py` → (3) motor sadece kayıt, parmak izi aynı → (4) olaylar konuma bağlı + denge → (5) ekran. (1) taslak `docs/KONUM.md` §17 ve (2) `08_positions.py` → `out/positions.json` hazır, kullanıcı onayladı (S1-S4 Claude önerileri: top'ta basit TP, eski replay'de sadece karne, çağrı ~35 sn, gelemeyen kule baskısı). (1. adım) yürüme grafiği bitti (§8.70: `npm run mapgraph` → `data/map-graph.json`, 39 düğüm, 267 kenar). **Sıradaki: 2. adım, motor sadece kayıt** (şampiyonlar görevine göre yürür, `path` yazılır, sonuçlar bit bit aynı).

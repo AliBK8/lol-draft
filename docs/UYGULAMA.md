@@ -1017,3 +1017,19 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Testler:** Domain 165 (yeni `TournamentTests`: kura, final ve şampiyon, kazanansız yarı final, kapanış, turnuva lobisinde gelmeyenin hükmen kaybı); Api 107 (uçtan uca: kura, eşleşme lobileri, maça girme, hükmen biten yarı finaller ve final, şampiyon, eşleşme seçimi); Gateway 52; Engine 253; web 82 (yeni `tournament.test.ts`: girilecek eşleşme, durum satırı, ağaç); tsc, lint, build. **Uçtan uca:** API + gateway + Vite yerelde, 4 geliştirme rakibi bütün turnuvayı oynadı (yarı finaller 2-0 ve 3-1, final 2-1, şampiyon koltuk 2; ret ve 429 yok). Headless Chrome: izleyici panosu (yarı finaller bitti, final draft'ta), 4. oyuncu olarak maç lobisinin hazır ekranı (turnuva ağacı), ana sayfanın turnuva modu. İlk denemede ağacın ortasında bu serinin formatı finalin altında duruyordu, düzeltildi; turnuva sınırına takılan açılışın mesajı lobi mesajıydı, turnuvaya özel hata eklendi.
 
 **Bilinen:** canlı izleme yok (bekleyen sadece ağacı ve biten maçları görür). Turnuva sayfası yenilenince "Turnuvaya dön" denmiş eşleşmeler sekmede (sessionStorage) hatırlanır; yeni sekmede biten yarı finale bir kez daha girilir, "Turnuvaya dön"le geçilir.
+
+### 8.70 Uygulama: konumlu simülasyon, adım 1: yürüme grafiği (§17.3)
+
+**Kavram:** motor ile ekranın ortak haritası. Motor "X buradan oraya kaç sn'de varır"ı, ekran "hangi çizgiden yürür"ü aynı dosyadan okur (`data/map-graph.json`). Ekran artık kendi A*'ını kurmayacak (adım 4), motor yolu grafikte seçecek (adım 2-3).
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Düğümler (39) | `web/scripts/build-map-graph.mjs` (`npm run mapgraph`) | geometry.ts'ten: 2 üs, 18 kule (3 koridor × 2 taraf × 3 kademe; 3. kademe üs kulesi + inhibitör, motordaki gibi), 3 koridor ortası (iki dış kulenin ortası), 12 kamp, 2 nehir noktası, 2 çukur. Duvara düşen nokta duvara en az 2 hücre uzak en yakın hücreye oturur. |
+| Kenarlar (267) | aynı | Her düğümden ızgarada en iyi yol (adım bedeli uzunluk × (1 + 1 / duvara uzaklık); ekranın eski 2'si dar orman geçitlerini cezalandırıp yolları koridorlara itiyordu). Yol başka bir düğümün 14 birim yanından geçiyorsa kenar yok (o düğümden geçen iki kenar zaten var). Çizgi RDP (1 birim) ile ayıklanır; süre = çizginin uzunluğu / yürüme hızı. |
+| Rakip üs | `baseRegion`, `base` | Üs bölgesi görseldeki üs karesi (mavi x ≤ 165, y ≥ 435; kırmızı aynası). Bölgeden geçen kenar (50 tane) ve bölgedeki düğüm (üs, mid üs kulesi) o tarafın. Kural (motorun yol araması, adım 2): rakip bu düğümden devam edemez, bu kenara giremez; sadece varış (kuşatma). |
+| Sağlama | betiğin çıktısı | Grafikte en kısa süre / ızgaradaki doğrudan yolun süresi: ortalama 1,001, en kötü 1,09 (`blue-top-0 → blue-blue`, 13,9 / 12,7 sn). Rakip üs kuralıyla da her takım her düğüme ulaşıyor. Örnekler: mavi top dış kule → ejder 37 sn; kırmızı, bot koridorundan Herald'a 38 sn, bot nehri → mid → üst nehir (teşhisteki mavi üs yolu yok). |
+| Biçim | `data/map-graph.json` (147 KB) | `nodes`: id, x, y (harita birimi, 600×600), kind (base / tower / lane / camp / river / pit), side, lane, tier, camp, base. `edges`: a, b, seconds, base?, points. Elle düzenlenmez; görsel ya da geometri değişince yeniden üretilir. |
+
+**Testler:** web 87 (yeni `mapGraph.test.ts`: kenarlar düğümden düğüme ve süre çizgiyle tutarlı, düğümler ve köşeler yürünebilir, rakip üs kuralıyla her yere ulaşım, örnek süreler, kırmızı bot → Herald üsten geçmeden ~38 sn); tsc, lint. **Gözle:** grafik ve dört örnek yol harita üstüne çizildi (headless Chrome).
+
+**Veri:** `data-pipeline/08_positions.py` → `out/positions.json` (§17.2: yürüme süresi → savaşa katılım, kule yanında kim var, rol × faz bölge payı).

@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "icons": "node scripts/fetch-champion-icons.mjs",
     "navgrid": "node scripts/build-navgrid.mjs",
+    "mapgraph": "node scripts/build-map-graph.mjs",
     "rakip": "node scripts/rakip.mjs"
   },
   "dependencies": {
