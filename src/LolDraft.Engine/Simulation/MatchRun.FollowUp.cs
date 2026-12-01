@@ -76,10 +76,15 @@ internal sealed partial class MatchRun
         switch (winner == TeamSide.Blue ? answer.Blue : answer.Red)
         {
             case DecisionOption.Chase:
+                // Kovalama (§17.12): kaçanlar kendi ormanlarına (çukurun yarısı) koşar, kovalayanlar peşinden.
+                Gather([.. AliveAt(winner, t), .. AliveAt(loser, t)], t,
+                    CampNode(loser, JungleHalfCamp(loser, top: objective is Objective.Herald or Objective.Baron)));
                 At(resultT, () => PlayChase(winner, resultT));
                 break;
             case DecisionOption.Finish:
-                // Yürüyüş sırasında maç bittiyse (başka bir kuşatma) zaman çizelgesi zaten durur.
+                // Yürüyüş sırasında maç bittiyse (başka bir kuşatma) zaman çizelgesi zaten durur. İki takım şimdi kuşatma
+                // yerine çağrılır (§17.12): savaşa yetişen girer.
+                MusterSiege(winner, resultT, t);
                 At(resultT, () => RunSiege(winner, (int)(resultT / 60) + 1, resultT));
                 break;
             default:
@@ -92,7 +97,8 @@ internal sealed partial class MatchRun
     private void TakePostFightTower(TeamSide winner, Objective objective, double t)
     {
         if (PushLane(winner, objective) is { } target)
-            TakeTower(winner, target, t, $"{winner.DisplayName()} savaşın ardından {LaneName(target)} koridorda", scored: false);
+            TakeTowerOnFoot(winner, target, t, $"{winner.DisplayName()} savaşın ardından {LaneName(target)} koridorda", scored: false,
+                AliveAt(winner, t));
     }
 
     // Zar sırası: her kaçan için yakalandı mı (takım sırasıyla), yakalandıysa katil; hiçbiri yakalanmadıysa ters döndü mü,
@@ -105,8 +111,6 @@ internal sealed partial class MatchRun
         if (chasers.Count == 0 || prey.Count == 0)
             return;
 
-        // Kovalayanlar rakibin ormanında: koridorlarından uzak.
-        MarkAway(chasers, t + AwayAfterFightSeconds);
         var chance = Probability.Clamp(ChaseBaseChance + ChaseChancePerPlayer * (chasers.Count - prey.Count));
         var caught = 0;
         foreach (var victim in prey)

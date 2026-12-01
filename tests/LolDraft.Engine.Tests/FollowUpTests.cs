@@ -68,7 +68,11 @@ public sealed class FollowUpTests
                 _ => [Lane.Top, Lane.Mid, Lane.Bot],
             };
             var left = lanes.Any(l => events.OfType<TowerEvent>().Count(e => e.Side == side && e.Lane == l && e.T < pending.T) < 3);
-            Assert.Equal(left, push.Events.OfType<TowerEvent>().Any(e => e.T == pending.T && e.Side == side));
+            // Kule yürüyerek (§17.12): kazananlar karar anında kuleye yürür, kule varınca düşer (yolda bir çağrı gelmezse);
+            // o koridorda kule kalmadıysa yürüyüş yok.
+            if (!left)
+                Assert.DoesNotContain(push.Events.OfType<TowerEvent>(), e => e.T >= pending.T && e.T <= pending.T + 40 && e.Side == side
+                                                                                && e.Text.Contains("savaşın ardından") && lanes.Contains(e.Lane));
             chases++;
             kills += chaseKills.Count;
         }
@@ -82,7 +86,9 @@ public sealed class FollowUpTests
     public void Ace_bitir_yuruyusten_sonra_kusatma()
     {
         var aces = 0;
-        foreach (var (input, answers, pending, events) in FollowUps().Where(f => f.Pending.Kind == DecisionKind.Ace))
+        // Konumlu simülasyonda ace seyrek (savaşa yetişemeyen ölmez, kaybeden takımın ayakta kalanı artar): kovalamalar
+        // varsayılanla geçilip maçtaki ilk ace aranır.
+        foreach (var (input, answers, pending, events) in FollowUps(skipChases: true).Where(f => f.Pending.Kind == DecisionKind.Ace))
         {
             var side = pending.Decider!.Value;
             var dead = events.OfType<KillEvent>().Count(k => k.Side == side && k.T < pending.T && k.Until > pending.T);
@@ -98,16 +104,17 @@ public sealed class FollowUpTests
     }
 
     // Kararlar cevapsızken varsayılanla oynayarak ilk savaş sonrası ya da ace kararına kadar gider.
-    private IEnumerable<(MatchInput Input, List<DecisionAnswer> Answers, DecisionPoint Pending, IReadOnlyList<MatchEvent> Events)> FollowUps()
+    private IEnumerable<(MatchInput Input, List<DecisionAnswer> Answers, DecisionPoint Pending, IReadOnlyList<MatchEvent> Events)> FollowUps(
+        bool skipChases = false)
     {
-        for (uint seed = 0; seed < MatchCount; seed++)
+        for (uint seed = 0; seed < (skipChases ? 3 * MatchCount : MatchCount); seed++)
         {
             var input = seed % 2 == 0 ? TestTeams.Match(seed) : TestTeams.Even(seed);
             var answers = new List<DecisionAnswer>();
             var progress = _simulator.Play(input);
             while (progress.Pending is { } pending)
             {
-                if (Decisions.IsOneSided(pending.Kind))
+                if (Decisions.IsOneSided(pending.Kind) && !(skipChases && pending.Kind == DecisionKind.Chase))
                 {
                     yield return (input, answers, pending, progress.Events);
                     break;

@@ -62,16 +62,14 @@ public sealed class CatchTests
             foreach (var input in (MatchInput[])[TestTeams.Match(seed), TestTeams.Even(seed)])
             {
                 var result = simulator.Simulate(input);
-                // Sayı üstünlüğüyle Baron (42. sn, §8.63) takvimde değil: o dakika yakalanma olabilir (Baron'u o başlatır).
-                var objectiveMinutes = result.Events.OfType<ObjectiveEvent>().Where(o => o.T % 60 == 30).Select(o => (int)(o.T / 60)).ToHashSet();
 
                 foreach (var kill in result.Events.OfType<KillEvent>().Where(IsCatch))
                 {
                     catches++;
+                    // Konumlu simülasyon (§17.12): karar 5-40. saniyede, kill avcı ve kurban buluşunca (yürüme kadar sonra,
+                    // bir sonraki dakikaya taşabilir).
                     var minute = (int)(kill.T / 60);
                     Assert.True(minute + 1 >= 15, kill.Text);
-                    Assert.DoesNotContain(minute, objectiveMinutes);
-                    Assert.InRange(kill.T - minute * 60, 5, 40);
                     Assert.Null(kill.Lane);
 
                     var victimSide = kill.Side == TeamSide.Blue ? TeamSide.Red : TeamSide.Blue;
@@ -113,7 +111,8 @@ public sealed class CatchTests
             foreach (var kill in result.Events.OfType<KillEvent>().Where(IsPreObjectiveCatch))
             {
                 Assert.Equal(TeamSide.Blue, kill.Side);
-                Assert.Contains(fights, f => f - kill.T is >= 8 and <= 25);
+                // Karar savaştan 8-25 sn önce, kill buluşmada: savaştan en az 2 sn önce (§17.12).
+                Assert.Contains(fights, f => f - kill.T is >= 2 and <= 25);
                 count++;
             }
         }

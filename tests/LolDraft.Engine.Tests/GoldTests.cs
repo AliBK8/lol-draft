@@ -127,10 +127,15 @@ public sealed class GoldTests
                 {
                     var id = result.GoldFrames[m].Champions[i].ChampionId;
                     var alive = Enumerable.Range(0, 6).Select(k => (m - 1) * 60 + 5 + k * 10.0)
-                        .Count(t => !kills.Any(x => x.VictimId == id && x.T <= t && t < x.Until));
+                        // Aynı saniyedeki ölüm dilimden sonra işlenir (dilim dakika başında kaydedilir, kill sonra).
+                        .Count(t => !kills.Any(x => x.VictimId == id && x.T < t && t < x.Until));
                     var gained = result.GoldFrames[m].Champions[i].Cs - result.GoldFrames[m - 1].Champions[i].Cs;
+                    // Ejder kararında takas (§4.10 ②): savaş anında yaşayanlar dalgaları toplar (+3 CS), aynı dakika sonra
+                    // ölebilir (konumlu simülasyonda kill'ler varışa göre kayar).
+                    var traded = result.Events.OfType<DecisionEvent>().Any(d => (int)(d.T / 60) + 1 >= m && (int)(d.T / 60) + 1 <= m + 1
+                                                                               && (d.Blue == DecisionOption.Trade || d.Red == DecisionOption.Trade));
 
-                    Assert.True(gained <= alive * 1.75 + 1, $"{id} {m}. dk: {gained} CS, {alive} dilim yaşadı");
+                    Assert.True(gained <= alive * 1.75 + 1 + (traded ? 3 : 0), $"{id} {m}. dk: {gained} CS, {alive} dilim yaşadı");
                 }
             }
         }
@@ -143,6 +148,7 @@ public sealed class GoldTests
     public void Ezilen_koridorcu_daha_az_cs_ve_farm_altini_alir()
     {
         var goldAhead = 0;
+        var ahead = new int[4];
         for (var seed = 0u; seed < MatchCount; seed++)
         {
             var input = TestTeams.Stomp(seed);
@@ -153,14 +159,20 @@ public sealed class GoldTests
             var blue = frame.Champions.Take(5).ToList();
             var red = frame.Champions.Skip(5).ToList();
 
+            // Koridorcular ve ormancı çoğunlukla önde (konumlu simülasyonda güçlü taraf da yolda, savaşta, recall'da kamp ve
+            // minyon kaçırabilir; §17.12).
             foreach (var i in (int[])[0, 1, 2, 3])
-                Assert.True(blue[i].Cs > red[i].Cs, $"seed {seed}, rol {i}: {blue[i].Cs} ≤ {red[i].Cs}");
+            {
+                if (blue[i].Cs > red[i].Cs)
+                    ahead[i]++;
+            }
             Assert.Equal((0, 0), (blue[4].Cs, red[4].Cs));
             if (frame.TeamGold(TeamSide.Blue) > frame.TeamGold(TeamSide.Red))
                 goldAhead++;
         }
 
         Assert.True(goldAhead > MatchCount * 0.98, $"{goldAhead}/{MatchCount}");
+        Assert.All(Enumerable.Range(0, 4), i => Assert.True(ahead[i] > MatchCount * (i == 1 ? 0.8 : 0.95), $"rol {i} önde {ahead[i]}/{MatchCount}"));
     }
 
     // Defter olaylarla tutarlı: her kaynak, olay listesindeki karşılığının altını kadar.

@@ -108,8 +108,10 @@ internal sealed partial class MatchRun
 
         // Koridorda yaşayan ilk rakip hedeftir; kimse yoksa ya da ormancı ölüyse gank olmaz. Koridorda kim var, harita
         // düzenine göre (DESIGN.md §4.11; 14. dk'dan önce herkes kendi koridorunda, bot'ta önce adc).
-        var victim = Team(side.Opponent()).Champions.FirstOrDefault(c => Post(c) == lane && _deaths.IsAlive(c, t));
-        if (victim is null || !_deaths.IsAlive(jungler, t))
+        // Konumlu simülasyon (§17.12): hedef o an koridorunda olan rakip; ormancı da müsait olmalı (ormanında ya da
+        // düzenin koridorunda, savaşta / yolda değil).
+        var victim = Team(side.Opponent()).Champions.FirstOrDefault(c => Post(c) == lane && IsInLane(c, t));
+        if (victim is null || !_deaths.IsAlive(jungler, t) || _world.ModeAt(jungler.Id, t) != Movement.Mode.Idle)
             return;
 
         // Support sadece lane fazında ve bot dışındaki koridora katılır (bot'ta zaten orada).
@@ -119,15 +121,31 @@ internal sealed partial class MatchRun
                           && _deaths.IsAlive(support, t)
                           && JungleRng.NextDouble() < SupportRoamChance;
 
-        // Gank'a giden support bot koridorundan çıkmış olur. Harita düzeni ormancıyı bir koridora koymuşsa (Grup) ve
-        // gank başka koridoraysa ormancı da 20 sn grubunda yok (kule baskısında sayılmaz; DESIGN.md §4.11).
+        // Gank yürüyerek (§17.12): ormancı (ve support) şimdi yola çıkar; gank varışta çözülür. Başarı zarı şimdi atılır
+        // (ormancının zar sırası aynı), sonucu varıştaki duruma göre.
+        var front = FrontNode(lane);
+        var arrival = t + _world.SecondsTo(jungler.Id, t, front);
+        var supportArrival = withSupport ? t + _world.SecondsTo(support.Id, t, front) : double.PositiveInfinity;
+        var roll = JungleRng.NextDouble();
+        _world.Send(jungler.Id, t, front, arrival + GankMoveTail);
         if (withSupport)
-            MarkAway([support], t + AwayAfterRoamSeconds);
-        if (Post(jungler) is { } post && post != lane)
-            MarkAway([jungler], t + AwayAfterRoamSeconds);
+            _world.Send(support.Id, t, front, Math.Max(arrival, supportArrival) + GankMoveTail);
+        var supportInTime = withSupport && supportArrival <= arrival + GankSupportLate;
+        AtAnyTime(arrival, () => ResolveGank(side, lane, jungler, support, victim, supportInTime, roll, arrival, arrival - t));
+    }
 
+    // Support gank'a ormancıdan en fazla bu kadar sn sonra varırsa gank'ta sayılır.
+    private const double GankSupportLate = 3;
+
+    // Gank varışta: kurban hâlâ koridorunda değilse (öldü, recall, savaşa gitti) gank boşa gider, yazılmaz.
+    private void ResolveGank(TeamSide side, Lane lane, ChampionProfile jungler, ChampionProfile support, ChampionProfile victim,
+        bool withSupport, double roll, double t, double walked)
+    {
+        // Yürüyüş sırasında düzen değiştiyse kurban başka koridora geçmiş olabilir: o koridorda değilse gank yok.
+        if (!_deaths.IsAlive(jungler, t) || Post(victim) != lane || !IsInLane(victim, t))
+            return;
         string[] parts = withSupport ? [jungler.Id, support.Id] : [jungler.Id];
-        _events.Add(new MoveEvent(t, "", parts, lane, River: null, GankMoveLead, GankMoveTail));
+        _events.Add(new MoveEvent(t, "", parts, lane, River: null, (int)Math.Ceiling(walked), GankMoveTail));
 
         // Başarı: tek başına %60, support'la %75; K7: ± %5 × (gelenlerin pick toplamı − hedefin mob'u), ±%15.
         // Örnek: Lee Sin (pick 3) Kayle'a (mob 1) tek başına → %70.
@@ -138,7 +156,7 @@ internal sealed partial class MatchRun
         // Bot baskısı planı: bot'a gank +%10 (uyumla ölçekli).
         if (lane == Lane.Bot && Tactics(side).BotGankSuccessBonus > 0)
             success += Tactics(side).BotGankSuccessBonus;
-        if (JungleRng.NextDouble() < success)
+        if (roll < success)
         {
             _scores.Add(ScoreCategory.Jungle, side.Sign() * (withSupport ? GankWinValueWithSupport : GankWinValueSolo));
             var text = withSupport

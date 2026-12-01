@@ -42,7 +42,7 @@ internal static class MatchReplay
 
     public static Replay Create(MatchId id, int gameNumber, TeamSlot blueTeam, MatchInput input, MatchResult result, MatchPlans plans) =>
         new(Replay.CurrentVersion, JsonSerializer.SerializeToUtf8Bytes(
-            MatchDto.Of(id, gameNumber, blueTeam, result, plans, TrackDto.Of(MatchEngine.Tracks(input, result.Events, result.Events[^1].T))), Json));
+            MatchDto.Of(id, gameNumber, blueTeam, result, plans, TrackDto.Of(result.Tracks)), Json));
 
     /// <summary>
     /// Oynanmakta olan maçın karar anına kadarki belgesi (DESIGN.md §4.10 ②, MatchProgress olayı). Saklanmaz: her karar
@@ -50,7 +50,7 @@ internal static class MatchReplay
     /// </summary>
     public static LiveReplay CreateLive(int gameNumber, TeamSlot blueTeam, MatchInput input, MatchProgress progress, DecisionPoint pending) =>
         new(gameNumber, JsonSerializer.SerializeToUtf8Bytes(
-            LiveMatchDto.Of(gameNumber, blueTeam, progress, pending, TrackDto.Of(MatchEngine.Tracks(input, progress.Events, pending.T))), Json));
+            LiveMatchDto.Of(gameNumber, blueTeam, progress, pending, TrackDto.Of(progress.Tracks)), Json));
 }
 
 /// <summary>Oynanmakta olan maçın karar anına kadarki belgesi: UTF-8 JSON (camelCase).</summary>

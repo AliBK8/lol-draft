@@ -24,6 +24,20 @@ internal static class TestEvents
     public static bool IsAbsent(IReadOnlyList<MatchEvent> events, string id, double t) =>
         IsDead(events, id, t) || IsAway(events, id, t);
 
+    /// <summary>
+    /// Konumlu simülasyon (DESIGN.md §17.12): t anında koridorunda mı. Yaşıyor ve izi bir koridor düğümüne (ön hat,
+    /// kule arası, kule) 45 birimden yakın (motor evine 3 sn yürümeye kadar koridorunda sayar): savaşta, yolda, ormanda,
+    /// üste değil.
+    /// </summary>
+    public static bool InLane(MatchResult result, string id, double t)
+    {
+        if (IsDead(result.Events, id, t))
+            return false;
+        var graph = Map.MapGraph.Default;
+        var (x, y) = Movement.TrackMath.PositionAt(graph, result.Tracks[id], t);
+        return graph.Nodes.Any(n => n.Kind is "lane" or "tower" && Math.Sqrt((n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y)) < 45);
+    }
+
     // Koridorun "yüzü" (bot'ta adc) ve tüm koridorcular.
     public static IReadOnlyList<ChampionProfile> LaneChampions(TeamDraft team, Lane lane) => lane switch
     {

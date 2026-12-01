@@ -85,6 +85,7 @@ internal sealed partial class MatchRun
         _layout[(int)side] = layout;
         _posts[(int)side] = posts;
         _events.Add(new LayoutEvent(t, "", side, layout, posts));
+        _world.HomeChanged(t);
     }
 
     private double[] LayoutWeights(TeamSide side, int minute, double t)

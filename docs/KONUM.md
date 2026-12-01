@@ -120,7 +120,7 @@ Replay sürümü artar (v2). Eski replay'ler için bkz. S2.
 
 1. ~~**Grafik:** `data/map-graph.json` üretme aracı (düğümler, süreler, çizgiler) ve onu ekranda gösteren bir kontrol çizimi.~~ → bitti (§8.70): 39 düğüm, 267 kenar, grafik / doğrudan yol ortalama 1,001.
 2. ~~**Motor, sadece kayıt:** şampiyonlar görevlerine göre yürür, `path` yazılır. **Sonuçlar bit bit aynı** (parmak izi testi). Denge riski yok. Ekran `path`'i çizer; kontrol: kill / kule / savaş anında kim nerede (bu oturumdaki teşhis ölçümünün aynısı).~~ → bitti (§8.71): iz olaylardan (`Choreography`), replay v2, ekran çizer; parmak izi aynı. Not: bu adımda iz maç bittikten sonra olaylardan kurulur; 3. adımda simülasyon sırasında sorulacak (alt sistemler kim nerede, kaç sn'de varır diye bakacak).
-3. **Olaylar konuma bağlanır:** savaş katılımı, kill yeri, kule baskısı, gank yürüyüşü. Ardından denge turu (60.000 draft, DENGE.md). Ek doğrulama: simülasyondaki "yürüme süresi → katılım" ve "rol × faz bölge payı" tabloları, gerçek veriyle (17.2) yan yana.
+3. ~~**Olaylar konuma bağlanır:** savaş katılımı, kill yeri, kule baskısı, gank yürüyüşü. Ardından denge turu (60.000 draft, DENGE.md). Ek doğrulama: simülasyondaki "yürüme süresi → katılım" ve "rol × faz bölge payı" tabloları, gerçek veriyle (17.2) yan yana.~~ → motor kısmı bitti (§8.72, §17.12); denge turu açık (DENGE.md: erken comp ve Pick zayıfladı).
 4. ~~**Ekranın tahmin katmanı silinir.**~~ → 2. adımda yapıldı (§8.71): ekran artık izi çiziyordu.
 
 ## 17.10 Riskler
@@ -137,3 +137,31 @@ Replay sürümü artar (v2). Eski replay'ler için bkz. S2.
 - **S2. Eski replay'ler** (v1, en fazla 180 gün): (a) eski oynatıcı küçük bir uyumluluk katmanı olarak kalır; (b) eski maç linki "eski sürüm, oynatılamıyor" der, sadece karne açılır. Önerim (b): oyun yayında değil, yerelde sadece test maçları var.
 - **S3. Çağrı ne zaman:** objektiften kaç sn önce "toplanın"? Uzun olursa herkes yetişir (bugünkü gibi), kısa olursa uzaktaki kaçırır. Önerim: ~35 sn. Uzaktaki top (36 sn) TP'siz tam sınırda kalır; mid / bot / orman rahat yetişir.
 - **S4. Gelemeyen ne yapar:** savaşa yetişemeyeceğini bilen şampiyon (a) yine yürür, savaş bitince oradadır; (b) koridorunda kalıp kule baskısı yapar (karşı taraf da çukurdaysa kule için). Önerim (b): gerçekte de böyle, ekranda da anlamlı ("top savaşa gelmedi, kuleyi aldı").
+
+## 17.12 3. adımın ayrıntısı (Claude kararları, 2026-12-01; kullanıcının S1-S4 kararları üstüne)
+
+**Dünya (`Engine/Movement/World.cs`):** simülasyon sırasında, zaman sırasıyla. Her şampiyonun planı (iz adımları) ve
+durumu: boşta (evi: düzenin koridorunun ön hattı; ormancıda orman programı), görevde (bir düğüme git, şu ana kadar kal),
+ölü, recall. Alt sistemler görev verir ("şimdi şuraya git"), dünya varış anını söyler. Boşta olan evine yürür; ev
+değişince (düzen, kule düştü) yeniden yürür. Recall periyodik, yaklaşan savaşta basılmaz. İz bu dünyadan çıkar
+(`Choreography` kalkar).
+
+**Kurallar:**
+- **Savaş çağrısı** (objektif, son savaş, kuşatma): savaştan 35 sn önce (S3), takvimden. Kuşatma kararı 10. saniyede
+  (şartları zar atmaz), savaş 45'te. Çağrılan: iki takımın yaşayanları; ejderde takasa giden takım ve splitçi hariç.
+  Yürüme süresi 25 sn'den uzun olan çağrılmaz, koridorunda kalır (S4).
+- **TP (S1):** top laner, çağrıda yürüme > 25 sn ise ve TP hazırsa: 4 sn kanal, çukurun nehrine ışınlanır (ward), kalan
+  yolu yürür. Bekleme 240 sn.
+- **Katılım:** savaş anında varmış ya da ≤ 10 sn kalmış: baştan; 10-25 sn kalmış: geç (ilk kill'lerde yok, varınca
+  girer; savaş ihtimalinde sayılır); daha uzak ya da çağrılmamış: yok (savaş 4'e 5). Arkadan kapatma: geç gelen,
+  düzende çukurun öbür yan koridorundaysa (eski seçim kuralı) arkadan girer.
+- **Gank:** ormancı kararı verdiği an yürür; kurban o an koridorunun ön hattında olan rakip. Kill varışta; kurban o anda
+  orada değilse (öldü, recall, savaşa gitti) gank boşa gider, yazılmaz.
+- **Kule:** kule baskısı koridorda **fiziksel olarak** bulunanlarla (ön hat ya da kule düğümü). Tutarsa oradakiler kuleye
+  yürür, kule varışta düşer.
+- **Koridor anlatıcısı, CS, sürpriz, split, yakalanma, istila:** "koridorunda mı" ve "orada kim var" dünyadan (eski
+  `Post` + `MarkAway` kalkar). Yakalanma ve istilada avcı / savunan sadece yetişebiliyorsa (≤ olayın öncesi kadar yürüme).
+- Savaş sonrası (kovala / kule) ve kararlar aynı; katılanlar savaş yerinden yürür.
+
+**Sıra:** dünya + ölüm + ev → savaş çağrısı ve katılım → kuşatma → varlık (koridor, kule) → gank → diğerleri → TP →
+testler ve denge turu (DENGE.md; kimlikler %47-53, geride olanın şansı, maç başı kill / kule sayıları gerçekle).

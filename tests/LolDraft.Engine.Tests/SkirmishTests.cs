@@ -17,14 +17,16 @@ public sealed class SkirmishTests
         {
             var skirmishes = result.Events.OfType<SkirmishEvent>().ToList();
 
+            // Konumlu simülasyon (§17.12): çatışma son gelen varınca yazılır; karar anı = olay − yürüme (MoveEvent.Lead).
             Assert.All(skirmishes, s =>
             {
-                Assert.Contains(Windows, w => Minute(s) >= w.From && Minute(s) <= w.To);
-                Assert.InRange(s.T % 60, 15, 30);
+                var decided = Decided(result.Events, s);
+                Assert.Contains(Windows, w => Minute(decided) >= w.From && Minute(decided) <= w.To);
+                Assert.InRange(decided % 60, 14, 30);
                 // 1 − 0.9 double'da 0.09999999999999998; sınırda küçük tolerans.
                 Assert.InRange(s.Probability, 0.1 - 1e-9, 0.9 + 1e-9);
             });
-            Assert.All(Windows, w => Assert.True(skirmishes.Count(s => Minute(s) >= w.From && Minute(s) <= w.To) <= 1));
+            Assert.All(Windows, w => Assert.True(skirmishes.Count(s => Minute(Decided(result.Events, s)) >= w.From && Minute(Decided(result.Events, s)) <= w.To) <= 1));
         }
     }
 
@@ -33,9 +35,9 @@ public sealed class SkirmishTests
     {
         var skirmishes = Results().SelectMany(r => r.Events.OfType<SkirmishEvent>()).ToList();
 
-        // Her aralığın her dakikası kullanılıyor (sabit dakika değil).
-        Assert.All(Windows, w => Assert.All(Enumerable.Range(w.From, w.To - w.From + 1),
-            m => Assert.Contains(skirmishes, s => Minute(s) == m)));
+        // Aralığın dakikaları dağılır (sabit dakika değil): en az iki farklı dakika. Her dakika şart değil: çağrının olduğu
+        // dakikada (ejder) herkes çukura yürür, nehre gelecek boşta kimse kalmaz (§17.12).
+        Assert.All(Windows, w => Assert.True(skirmishes.Select(s => Minute(s)).Where(m => m >= w.From && m <= w.To).Distinct().Count() >= Math.Min(2, w.To - w.From + 1)));
 
         Assert.All(skirmishes, s =>
         {
@@ -47,7 +49,12 @@ public sealed class SkirmishTests
         Assert.Contains(skirmishes, s => s.BlueCount == s.RedCount);
     }
 
-    private static int Minute(MatchEvent e) => (int)(e.T / 60) + 1;
+    private static int Minute(MatchEvent e) => Minute(e.T);
+    private static int Minute(double t) => (int)(t / 60) + 1;
+
+    // Çatışmanın karar anı: aynı saniyedeki nehir hareketinin yürüme süresi kadar önce.
+    private static double Decided(IReadOnlyList<MatchEvent> events, SkirmishEvent s) =>
+        s.T - events.OfType<MoveEvent>().First(m => m.T == s.T && m.River is not null).Lead;
 
     [Fact]
     public void Kazanan_katilimcilar_kaybeden_katilimcilardan_1_2_kill_alir()
@@ -61,7 +68,7 @@ public sealed class SkirmishTests
                 var move = events.OfType<MoveEvent>().Single(m => m.T == skirmish.T && m.River is not null);
                 var winnerIds = move.ParticipantIds.Where(id => blueIds.Contains(id) == (skirmish.Side == TeamSide.Blue)).ToHashSet();
                 var loserIds = move.ParticipantIds.Except(winnerIds).ToHashSet();
-                var kills = events.OfType<KillEvent>().Where(k => k.T == skirmish.T + 1 || k.T == skirmish.T + 2.5).ToList();
+                var kills = events.OfType<KillEvent>().Where(k => (k.T == skirmish.T + 1 || k.T == skirmish.T + 2.5) && k.Text.Contains("nehirde yakaladı")).ToList();
 
                 Assert.InRange(kills.Count, 1, 2);
                 Assert.All(kills, k =>

@@ -36,9 +36,19 @@ internal sealed partial class MatchRun
             _awayUntil[champion.Id] = Math.Max(until, _awayUntil.GetValueOrDefault(champion.Id));
     }
 
-    // Koridorda mı: yaşıyor ve başka yerde meşgul değil.
-    private bool IsInLane(ChampionProfile champion, double t) =>
-        _deaths.IsAlive(champion, t) && _awayUntil.GetValueOrDefault(champion.Id) <= t;
+    // Koridorda mı (konumlu simülasyon, §17.12): yaşıyor, başka yerde meşgul değil (dünyada boşta, eski meşguliyet
+    // işareti de bitmiş) ve evinde: düzenin koridorunun ön hattında ya da oraya en fazla 3 sn (~40 birim). Ormancı (koridoru yoksa)
+    // boştaysa ormanında müsait. Savaştan dönen, yeni doğup yürüyen, recall'dan gelen koridorunda sayılmaz.
+    private bool IsInLane(ChampionProfile champion, double t)
+    {
+        if (!_deaths.IsAlive(champion, t) || _awayUntil.GetValueOrDefault(champion.Id) > t || _world.ModeAt(champion.Id, t) != Movement.Mode.Idle)
+            return false;
+        return HomeNode(champion.Id) is not { } home || _world.SecondsTo(champion.Id, t, home) <= AtHomeSeconds;
+    }
+
+    // Evine bu kadar sn yakın olan koridorunda sayılır (kule düşüp ön hat kayarken kısa yürüyüş). Daha uzaktaki fiziksel
+    // olarak koridorda değil (nehirde, ormanda yürüyor).
+    private const double AtHomeSeconds = 3;
 
     // Kule baskısı (DESIGN.md §4.11 C): koridordaki kişi sayıları (harita düzenine göre, müsait olanlar) kule ihtimaline
     // döner. Karşıda kimse yoksa 1 kişi %35, her ek kişi +%20 (en fazla %85); savunan varsa sadece sayı üstünlüğüyle,
@@ -73,7 +83,60 @@ internal sealed partial class MatchRun
             _scores.Add(LaneCategory(lane), side.Sign() * (tier == 2 ? InhibitorValue : TowerValue));
         GiveTowerGold(side, lane, takers);
         _events.Add(new TowerEvent(t, $"{text} {TowerName(tier)} yıktı", side, lane, tier));
+        _world.HomeChanged(t);
     }
+
+    /// <summary>
+    /// Kule yürüyerek (konumlu simülasyon, §17.12): kuleyi alacak olanlar (verilmezse koridorda bulunanlar) sıradaki
+    /// kuleye yürür, kule ilk varanla düşer. Arada kule düştüyse ya da yürüyenlerin hepsi öldüyse düşmez; kimse yoksa hiç.
+    /// Örnek: mid'de 2'ye 1, fırsat tuttu: iki mid laner ön hattan kırmızı dış kuleye 5 sn yürür, kule 5 sn sonra düşer.
+    /// </summary>
+    /// <param name="walkers">Kuleye yürüyenler; verilmezse koridorda bulunanlar.</param>
+    /// <param name="goldTakers">Kule altınının "yıkan grubu" (MatchRun.Gold.cs); verilmezse koridorun oyuncuları (eski kural).</param>
+    private void TakeTowerOnFoot(TeamSide side, Lane lane, double t, string text, bool scored,
+        IReadOnlyList<ChampionProfile>? walkers = null, IReadOnlyList<ChampionProfile>? goldTakers = null)
+    {
+        var group = (walkers ?? PresentIn(side, lane, t)).Where(c => _deaths.IsAlive(c, t)).ToList();
+        var tier = _towersDestroyed[(int)side, (int)lane];
+        if (group.Count == 0 || tier >= TowersPerLane)
+            return;
+        var node = Node($"{Name(side.Opponent())}-{Name(lane)}-{tier}");
+        var arrivals = new List<(double T, ChampionProfile Champion)>();
+        foreach (var c in group)
+        {
+            var arrival = t + _world.SecondsTo(c.Id, t, node);
+            _world.Send(c.Id, t, node, arrival + TowerStaySeconds);
+            arrivals.Add((arrival, c));
+        }
+
+        // Kule biri gerçekten dibine vardığında düşer: ilk varan yolda öldüyse ya da yeni bir görevle (çağrı) yön
+        // değiştirdiyse sıradaki varanı bekler; kimse varmazsa düşmez.
+        arrivals.Sort((a, b) => a.T.CompareTo(b.T));
+        TowerFallsOnArrival(side, lane, tier, node, text, scored, goldTakers, arrivals, 0);
+    }
+
+    private void TowerFallsOnArrival(TeamSide side, Lane lane, int tier, int node, string text, bool scored,
+        IReadOnlyList<ChampionProfile>? goldTakers, List<(double T, ChampionProfile Champion)> arrivals, int next)
+    {
+        if (next >= arrivals.Count)
+            return;
+        var (at, champion) = arrivals[next];
+        AtAnyTime(at, () =>
+        {
+            if (_towersDestroyed[(int)side, (int)lane] != tier)
+                return;
+            if (!_deaths.IsAlive(champion, at) || _world.NodeAt(champion.Id, at) != node)
+            {
+                TowerFallsOnArrival(side, lane, tier, node, text, scored, goldTakers, arrivals, next + 1);
+                return;
+            }
+
+            TakeTower(side, lane, at, text, scored, goldTakers);
+        });
+    }
+
+    // Kuleyi alan kule düğümünde bu kadar kalır, sonra evine döner.
+    private const double TowerStaySeconds = 3;
 
     // Anlatıcı anında koridor fırsatı: önce önde olan taraf, sonra diğeri. Kule düştüyse true.
     private bool TryLaneTower(TeamSide ahead, Lane lane, int minute, double t)
@@ -93,7 +156,7 @@ internal sealed partial class MatchRun
             if (chance > 0 && TowerRng.NextDouble() < chance)
             {
                 var how = theirs == 0 ? "" : " sayı üstünlüğüyle";
-                TakeTower(side, lane, t, $"{side.DisplayName()}, {LaneName(lane)} koridorda{how}", scored: true);
+                TakeTowerOnFoot(side, lane, t, $"{side.DisplayName()}, {LaneName(lane)} koridorda{how}", scored: true);
                 return true;
             }
         }
@@ -113,7 +176,7 @@ internal sealed partial class MatchRun
 
             if (TowerRng.NextDouble() < chance)
             {
-                TakeTower(side, lane, t, $"{side.DisplayName()} poke'la {LaneName(lane)} koridorda", scored: true);
+                TakeTowerOnFoot(side, lane, t, $"{side.DisplayName()} poke'la {LaneName(lane)} koridorda", scored: true);
                 return true;
             }
 
@@ -134,7 +197,8 @@ internal sealed partial class MatchRun
 
             var lane = PushLane(winner, objective);
             if (lane is { } target)
-                TakeTower(winner, target, pushT, $"{winner.DisplayName()} savaşın ardından {LaneName(target)} koridorda", scored: false);
+                TakeTowerOnFoot(winner, target, pushT, $"{winner.DisplayName()} savaşın ardından {LaneName(target)} koridorda", scored: false,
+                    AliveAt(winner, pushT));
         });
     }
 

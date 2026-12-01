@@ -172,6 +172,7 @@ internal sealed partial class MatchRun
         _layout[(int)side] = layout;
         _posts[(int)side] = posts;
         _events.Add(new LayoutEvent(t, "", side, layout, posts));
+        _world.HomeChanged(t);
     }
 
     // Objektif dakikasında: karar savaşsız sonuçlandıysa onu oynar ve true döner (savaş yok).
@@ -256,7 +257,7 @@ internal sealed partial class MatchRun
         if (count == 0 || tier >= TowersPerLane || TowerRng.NextDouble() >= TowerChance(count, 0, tier))
             return false;
 
-        TakeTower(side, lane, t, text, scored: true, group);
+        TakeTowerOnFoot(side, lane, t, text, scored: true, group ?? AliveAt(side, t), group);
         return true;
     }
 

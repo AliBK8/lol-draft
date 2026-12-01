@@ -50,9 +50,8 @@ public sealed class MovementTests(ITestOutputHelper output)
         {
             var input = TestTeams.Match(seed);
             var result = MatchEngine.CreateSimulator().Simulate(input);
-            var end = result.Events[^1].T;
-            var tracks = MatchEngine.Tracks(input, result.Events, end);
-            var again = MatchEngine.Tracks(input, result.Events, end);
+            var tracks = result.Tracks;
+            var again = MatchEngine.CreateSimulator().Simulate(input).Tracks;
 
             Assert.Equal(10, tracks.Count);
             foreach (var (id, steps) in tracks)
@@ -84,7 +83,7 @@ public sealed class MovementTests(ITestOutputHelper output)
             foreach (var input in (MatchInput[])[TestTeams.Match(seed), TestTeams.Stomp(seed)])
             {
                 var result = MatchEngine.CreateSimulator().Simulate(input);
-                var tracks = MatchEngine.Tracks(input, result.Events, result.Events[^1].T);
+                var tracks = result.Tracks;
                 foreach (var (id, steps) in tracks)
                 {
                     var enemy = input.Blue.Champions.Any(c => c.Id == id) ? TeamSide.Red : TeamSide.Blue;
@@ -115,7 +114,7 @@ public sealed class MovementTests(ITestOutputHelper output)
         {
             var input = TestTeams.Match(seed);
             var result = MatchEngine.CreateSimulator().Simulate(input);
-            var tracks = MatchEngine.Tracks(input, result.Events, result.Events[^1].T);
+            var tracks = result.Tracks;
             foreach (var e in result.Events)
             {
                 switch (e)
@@ -144,16 +143,20 @@ public sealed class MovementTests(ITestOutputHelper output)
         Assert.True(median < 120, $"kill medyanı {median:0}");
     }
 
-    // --- Kurallar (ekrandan taşındı: eski web positions / layout / jungle / decision testleri, §8.71) ---
+    // --- Dünyanın kuralları (World, §17.12): görev, varış, ölüm, ev, ormancı programı ---
 
     private static readonly MatchInput Teams = TestTeams.Match(1);
-    private static readonly string[] Blue = [.. Teams.Blue.Champions.Select(c => c.Id)];
-    private static readonly string[] Red = [.. Teams.Red.Champions.Select(c => c.Id)];
 
-    private static IReadOnlyDictionary<string, IReadOnlyList<TrackStep>> TracksOf(params MatchEvent[] events) =>
-        MatchEngine.Tracks(Teams, events, events.Length == 0 ? 600 : events.Max(e => e.T) + 60);
+    // Sade dünya: herkesin evi koridorunun ortası (ormancı kamp programında), takvimde savaş yok.
+    private static World NewWorld(Func<string, int?>? home = null) => new(Graph, Teams.Blue, Teams.Red,
+        home ?? (id => id switch
+        {
+            "renekton" or "kayle" => Graph["top-center"].Index,
+            "leblanc" or "kassadin" => Graph["mid-center"].Index,
+            "leesin" or "sejuani" => null,
+            _ => Graph["bot-center"].Index,
+        }), (_, _) => false);
 
-    // t anında düğümde mi (düğümün noktasına 1 birim yakın).
     private static bool At(IReadOnlyDictionary<string, IReadOnlyList<TrackStep>> tracks, string id, double t, string node)
     {
         var n = Graph[node];
@@ -161,62 +164,69 @@ public sealed class MovementTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Savasli_objektifte_herkes_cukurda_rakipsizde_sadece_alan_takim()
+    public void Gorev_varis_anini_soyler_orada_kalir_sonra_evine_doner()
     {
-        var contested = TracksOf(new ObjectiveEvent(600, "", Objective.Dragon, TeamSide.Blue, 0.5));
-        Assert.All([.. Blue, .. Red], id => Assert.True(At(contested, id, 600, "pit-dragon"), id));
+        var world = NewWorld();
+        var pit = Graph["pit-dragon"].Index;
+        var arrival = world.Send("draven", 300, pit, 340);
+        var tracks = world.Finish(400);
 
-        // Ejder kararında rakip takasa gitti (§4.10 ②): çukurda sadece alan takım.
-        var free = TracksOf(new ObjectiveEvent(600, "", Objective.Dragon, TeamSide.Blue, 1, Contested: false));
-        Assert.All(Blue, id => Assert.True(At(free, id, 600, "pit-dragon"), id));
-        Assert.All(Red, id => Assert.False(At(free, id, 600, "pit-dragon"), id));
+        Assert.InRange(arrival - 300, 5, 25);                       // bot ortasından çukura
+        Assert.True(At(tracks, "draven", arrival + 1, "pit-dragon"));
+        Assert.True(At(tracks, "draven", 339, "pit-dragon"));
+        Assert.True(At(tracks, "draven", 399, "bot-center"));       // evine döndü
     }
 
     [Fact]
-    public void Olen_oldugu_yerde_kalir_doguna_ussunde_belirir()
+    public void Olen_oldugu_yerde_kalir_doguna_ussunde_belirir_evine_yurur()
     {
-        // Draven 5:00'te nehirde (çatışma) öldü, 5:30'da doğar.
-        var tracks = TracksOf(
-            new MoveEvent(300, "", ["draven", "jinx"], Lane: null, RiverSide.Bottom, 14, 4),
-            new KillEvent(300, "", TeamSide.Red, "jinx", "draven", 330, null, 0));
-        Assert.True(At(tracks, "draven", 299, "river-bot"));
-        Assert.True(At(tracks, "draven", 320, "river-bot"));   // ölü, öldüğü yerde
-        Assert.True(At(tracks, "draven", 330, "blue-base"));   // doğdu
+        var world = NewWorld();
+        world.Send("draven", 300, Graph["river-bot"].Index, 400);
+        world.Die("draven", 330, 360);
+        Assert.Equal(double.PositiveInfinity, world.SecondsTo("draven", 340, Graph["pit-dragon"].Index));   // ölü: hiçbir yere
+        var tracks = world.Finish(420);
+
+        Assert.True(At(tracks, "draven", 329, "river-bot"));
+        Assert.True(At(tracks, "draven", 350, "river-bot"));        // ölü, öldüğü yerde
+        Assert.True(At(tracks, "draven", 360, "blue-base"));        // doğdu
+        Assert.True(At(tracks, "draven", 419, "bot-center"));       // görev ölümle bitti, evine yürüdü
     }
 
     [Fact]
-    public void Grup_duzeninde_ormanci_dahil_besi_ayni_koridorun_on_hattinda()
+    public void Ev_degisince_bostaki_yeni_evine_yurur()
     {
-        var tracks = TracksOf(new LayoutEvent(900, "", TeamSide.Blue, MapLayout.Group, [Lane.Top, Lane.Top, Lane.Top, Lane.Top, Lane.Top]));
-        Assert.All(Blue, id => Assert.True(At(tracks, id, 950, "top-center"), id));
-    }
+        var top = true;
+        var world = NewWorld(id => id == "draven" ? Graph[top ? "bot-center" : "mid-center"].Index : null);
+        world.Advance(200);
+        top = false;
+        world.HomeChanged(200);
+        var tracks = world.Finish(300);
 
-    [Fact]
-    public void Koridorlu_kusatmada_iki_takim_da_savunanin_inhibitor_kulesinde()
-    {
-        var tracks = TracksOf(new SiegeEvent(1500, "", TeamSide.Blue, Lead: 20, Tail: 4, Lane.Top));
-        Assert.All([.. Blue, .. Red], id => Assert.True(At(tracks, id, 1500, "red-top-2"), id));
-    }
-
-    [Fact]
-    public void Kule_dusunce_on_hat_yikilan_kuleyle_siradaki_arasi()
-    {
-        // Kırmızı top dış kulesi düştü (§8.60): top laner'lar red-top-f1'de.
-        var tracks = TracksOf(new TowerEvent(700, "", TeamSide.Blue, Lane.Top, 0));
-        Assert.True(At(tracks, "renekton", 760, "red-top-f1"));
-        Assert.True(At(tracks, "kayle", 760, "red-top-f1"));
+        Assert.True(At(tracks, "draven", 199, "bot-center"));
+        Assert.True(At(tracks, "draven", 299, "mid-center"));
     }
 
     [Fact]
     public void Ormanci_ilk_turda_alti_kampin_hepsine_ugrar()
     {
-        var tracks = TracksOf();
+        var tracks = NewWorld().Finish(300);
         foreach (var (id, side) in (ValueTuple<string, string>[])[("leesin", "blue"), ("sejuani", "red")])
         {
             var camps = tracks[id].Where(s => s.T1 <= 270 && s.F1 >= 1).Select(s => s.To).Where(n => Graph[n].Kind == "camp").Distinct().ToList();
             Assert.Equal(6, camps.Count);
             Assert.All(camps, c => Assert.StartsWith(side, c));
         }
+    }
+
+    [Fact]
+    public void Tp_ile_isinlanir_sonra_yurur_bekleme_sayar()
+    {
+        var world = NewWorld();
+        var arrival = world.SendByTeleport("renekton", 600, Graph["river-bot"].Index, Graph["pit-dragon"].Index, 650);
+        Assert.False(world.TpReady("renekton", 700));
+        Assert.True(world.TpReady("renekton", 600 + World.TpCooldown));
+        var walk = Graph.Seconds(TeamSide.Blue, Graph["river-bot"].Index, Graph["pit-dragon"].Index);
+        Assert.Equal(600 + World.TpChannel + walk, arrival, 3);
     }
 
     private static bool Siege(TeamSide enemy, string id)

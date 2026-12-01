@@ -95,14 +95,17 @@ internal sealed partial class MatchRun
             return;
 
         // Split (K12): splitter (ve cevap veren) savaşta yok; savaş 4v5 ya da 4v4.
-        var split = PlanSplit(minute, objective, t);
-        ChampionProfile[] absent = split?.Absent ?? [];
+        // Split çağrıda planlandı (MatchRun.World.cs); çağrısız savaşta (eski kural) şimdi.
+        var split = _plannedSplits.Remove(t, out var planned) ? planned : PlanSplit(minute, objective, t);
+        // Savaşta olmayanlar: splitçi ve cevap veren, çağrılmayan, 25 sn'den geç varacak olan (§17.6).
+        var arrivals = Arrivals(t);
+        ChampionProfile[] absent = [.. (split?.Absent ?? []).Union(NotInFight(t))];
         if (split is not null)
             PlaySplit(split, minute, t);
 
         // Arkadan kapatma (DESIGN.md §4.11 D): çukurun öbür ucundaki yan koridordan gelenler.
-        var blueFlank = Flankers(TeamSide.Blue, objective, minute, t, absent);
-        var redFlank = Flankers(TeamSide.Red, objective, minute, t, absent);
+        var blueFlank = Flankers(TeamSide.Blue, objective, minute, t, absent, arrivals);
+        var redFlank = Flankers(TeamSide.Red, objective, minute, t, absent, arrivals);
         foreach (var (side, flankers) in ((TeamSide, List<ChampionProfile>)[])[(TeamSide.Blue, blueFlank), (TeamSide.Red, redFlank)])
         {
             if (flankers.Count > 0)
@@ -131,9 +134,9 @@ internal sealed partial class MatchRun
 
         // Savaşa iki takımın yaşayanları gelir (split'tekiler hariç); bir süre koridorlarında değiller.
         var losers = AliveAt(winner.Opponent(), t).Except(absent).ToList();
-        MarkAway([.. AliveAt(winner, t).Except(absent), .. losers], t + AwayAfterFightSeconds);
         var winnerFlank = winner == TeamSide.Blue ? blueFlank : redFlank;
-        ScheduleFightKills(ObjectiveRng, winner, t, MaxKills(objective), absent, opener: winnerFlank.FirstOrDefault(), trades: true);
+        ScheduleFightKills(ObjectiveRng, winner, t, MaxKills(objective), absent, opener: winnerFlank.FirstOrDefault(), trades: true,
+            arrivals: arrivals);
 
         if (objective != Objective.FinalFight)
         {
@@ -161,8 +164,9 @@ internal sealed partial class MatchRun
     private const double FlankBonus = 1;
     private const int MaxFlankers = 2;
 
+    // Konumlu simülasyonda (§17.12) arkadan gelen, savaşa geç varan (savaş anından sonra) uzak koridordaki.
     private List<ChampionProfile> Flankers(TeamSide side, Objective objective, int minute, double t,
-        IReadOnlyCollection<ChampionProfile> absent)
+        IReadOnlyCollection<ChampionProfile> absent, IReadOnlyDictionary<string, double>? arrivals)
     {
         // Düzenler gibi 14. dakikadan sonra (lane fazında herkes kendi koridorunda, top ejdere gelmez sayılmaz).
         if (minute < LayoutMinMinute)
@@ -175,7 +179,8 @@ internal sealed partial class MatchRun
         };
         if (far is null)
             return [];
-        return [.. Team(side).Champions.Where(c => Post(c) == far && _deaths.IsAlive(c, t) && !absent.Contains(c)).Take(MaxFlankers)];
+        return [.. Team(side).Champions.Where(c => Post(c) == far && _deaths.IsAlive(c, t) && !absent.Contains(c)
+            && (arrivals is null || (arrivals.TryGetValue(c.Id, out var a) && a > t))).Take(MaxFlankers)];
     }
 
     // Takım savaşı ihtimali (DESIGN.md §16.7):

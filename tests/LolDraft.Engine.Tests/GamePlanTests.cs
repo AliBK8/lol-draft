@@ -67,13 +67,16 @@ public sealed class GamePlanTests
         var (planned, balanced) = (0, 0);
         foreach (var (withPlan, without) in Pairs(TestTeams.Even, GamePlan.EarlyPressure))
         {
-            planned += Ganks(withPlan).Count(g => (int)(g.T / 60) + 1 is 8 or 11);
-            balanced += Ganks(without).Count(g => (int)(g.T / 60) + 1 is 8 or 11);
+            // Gank yürüyerek (§17.12): karar anı = varış − yürüme (Lead).
+            planned += Ganks(withPlan).Count(g => (int)((g.T - g.Lead) / 60) + 1 is 8 or 11);
+            balanced += Ganks(without).Count(g => (int)((g.T - g.Lead) / 60) + 1 is 8 or 11);
         }
 
         Assert.Equal(0, balanced);
         // Nötr uyum: her pencerede %100 → maç başı ~2 (ormancı ölü ya da hedef yoksa düşer).
-        Assert.InRange(planned / (double)MatchCount, 1.6, 2.0);
+        // Konumlu simülasyonda (§17.12) kurban o an koridorunda değilse gank sessizce boşa gider: 1,6-2,0 → ~1,05
+        // (2026-12-01). Planın etkisi denge turunda (--plans) ölçülür.
+        Assert.True(planned / (double)MatchCount is >= 0.9 and <= 2.0, $"maç başı ek gank {planned / (double)MatchCount:0.00}");
     }
 
     [Fact]

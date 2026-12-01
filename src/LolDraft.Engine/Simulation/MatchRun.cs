@@ -43,6 +43,7 @@ internal sealed partial class MatchRun
         _answers = input.Decisions;
         _interactive = interactive;
         AssignRoles();
+        CreateWorld();
     }
 
     private TeamTactics Tactics(TeamSide side) => _tactics[(int)side];
@@ -71,12 +72,15 @@ internal sealed partial class MatchRun
         for (var minute = 1; _end is null && _pending is null; minute++)
         {
             // 1) Kayıt: sabit akışlar (koridor, orman) dakika başında puana yazılır; olaylar saniyesine kaydolur.
+            _loopMinute = minute;
+            RestoreCarried();
             ScheduleLayout(minute);
             ScheduleBaron(minute);
             ScheduleLanes(minute);
             ScheduleJungle(minute);
             ScheduleSkirmish(minute);
             ScheduleObjective(minute);
+            ScheduleCalls(minute);
             ScheduleDecision(minute);
             ScheduleSiege(minute);
             ScheduleCatch(minute);
@@ -98,7 +102,7 @@ internal sealed partial class MatchRun
         if (_pending is { } pending)
         {
             var before = _events.Where(e => e.T < pending.T).OrderBy(e => e.T).ToList();
-            return new MatchProgress(null, pending, before, [.. _goldFrames]);
+            return new MatchProgress(null, pending, before, [.. _goldFrames]) { Tracks = _world.Finish(pending.T) };
         }
 
         // Döngü ancak maç bitince ya da karar beklerken çıkar; ikincisi yukarıda döndü.
@@ -109,8 +113,9 @@ internal sealed partial class MatchRun
         var nexusT = ordered.OfType<NexusEvent>().First().T;
         RecordGoldFrame(end.Minute, nexusT);
         var events = ordered.Where(e => e.T <= nexusT).ToArray();
-        var result = new MatchResult(events, _scores.ToBreakdown(), end, _goldFrames, BuildReport(end.Minute, nexusT));
-        return new MatchProgress(result, null, events, _goldFrames);
+        var tracks = _world.Finish(nexusT);
+        var result = new MatchResult(events, _scores.ToBreakdown(), end, _goldFrames, BuildReport(end.Minute, nexusT)) { Tracks = tracks };
+        return new MatchProgress(result, null, events, _goldFrames) { Tracks = tracks };
     }
 
     /// <summary>İşi zaman çizelgesine yazar; dakika içinde saniyesi gelince çözülür.</summary>
@@ -153,6 +158,7 @@ internal sealed partial class MatchRun
         // Ödül, kurbanın ölmeden önceki altınıyla hesaplanır.
         var bounty = KillBounty(victim, t);
         var until = _deaths.Kill(victim, t);
+        _world.Die(victim.Id, t, until);
         _gold.Died(victim, t, until);
         GiveKillGold(killer, assists ?? [], bounty);
         // Maçın ilk kill'i "İlk kan!" ön ekiyle yazılır (DESIGN.md §4.7). Kill'ler zaman sırasıyla çözüldüğü için

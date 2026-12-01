@@ -39,7 +39,8 @@ internal sealed partial class MatchRun
     // Zar sırası: kazananın kill sayısı, kaybedenin kill sayısı, (kaybeden kill aldıysa) dönen savaş mı, sıralama
     // (karıştırma), sonra her kill'de kurban ve katil.
     private void ScheduleFightKills(IRandomSource rng, TeamSide winner, double t, int maxKills,
-        IReadOnlyCollection<ChampionProfile>? absent = null, ChampionProfile? opener = null, bool trades = false)
+        IReadOnlyCollection<ChampionProfile>? absent = null, ChampionProfile? opener = null, bool trades = false,
+        IReadOnlyDictionary<string, double>? arrivals = null)
     {
         var loser = winner.Opponent();
         var winners = AliveAt(winner, t).Except(absent ?? []).ToList();
@@ -66,30 +67,51 @@ internal sealed partial class MatchRun
         order.Add(!turned);
         order.AddRange(rest);
 
+        // Kill'ler savaştan 2 sn sonra başlar; arkadan dolanan varsa onun varışında (savaşı o açar, §17.12).
+        var startT = t + 2;
+        if (opener is not null && arrivals is not null && arrivals.TryGetValue(opener.Id, out var openerArrival))
+            startT = Math.Max(startT, openerArrival);
+        var minute = (int)(t / 60) + 1;
         for (var i = 0; i < order.Count; i++)
         {
-            var killT = t + 2 + i * KillInterval;
+            var killT = startT + i * KillInterval;
             var byWinner = order[i];
             var first = i == 0;
             var flank = first && byWinner && opener is not null;
-            At(killT, () => PlayFightKill(rng, byWinner ? winner : loser, byWinner ? winners : losers,
-                byWinner ? losers : winners, killT, first, flank ? opener : null));
+            AtAnyTime(killT, () => PlayFightKill(rng, byWinner ? winner : loser, byWinner ? winners : losers,
+                byWinner ? losers : winners, killT, first, flank ? opener : null, arrivals, t + LateJoinSeconds));
         }
     }
 
     // Bir savaş kill'i: kurban rol ağırlığıyla kurbanın takımının yaşayanlarından, katil rol ağırlığıyla katilin takımının
     // yaşayanlarından (arkadan dolanan varsa o). Aradaki olaylarda biri öldüyse yaşayanlardan seçilir; kimse yoksa düşer.
     private void PlayFightKill(IRandomSource rng, TeamSide side, IReadOnlyList<ChampionProfile> killers,
-        IReadOnlyList<ChampionProfile> victims, double t, bool first, ChampionProfile? flanker)
+        IReadOnlyList<ChampionProfile> victims, double t, bool first, ChampionProfile? flanker,
+        IReadOnlyDictionary<string, double>? arrivals, double lastT)
     {
-        var aliveVictims = victims.Where(c => _deaths.IsAlive(c, t)).ToList();
-        var aliveKillers = killers.Where(c => _deaths.IsAlive(c, t)).ToList();
+        // Kill'e ancak savaşa varmış olan girer (geç gelen ilk kill'leri kaçırır, §17.6).
+        double ArrivalOf(ChampionProfile c) => arrivals is not null && arrivals.TryGetValue(c.Id, out var a) ? a : 0;
+        bool Here(ChampionProfile c) => _deaths.IsAlive(c, t) && ArrivalOf(c) <= t;
+        var aliveVictims = victims.Where(Here).ToList();
+        var aliveKillers = killers.Where(Here).ToList();
         if (aliveVictims.Count == 0 || aliveKillers.Count == 0)
+        {
+            // Bir taraftan henüz kimse varmadı: kill, yolda olan ilk kişi varınca (savaşın geç katılım sınırına kadar).
+            // Eksik olan taraf beklenir (kurban yoksa kurbanlar, katil yoksa katiller).
+            var missing = aliveVictims.Count == 0 ? victims : killers;
+            var waiting = missing.Where(c => _deaths.IsAlive(c, t) && ArrivalOf(c) > t).Select(ArrivalOf).ToList();
+            if (waiting.Count > 0 && waiting.Min() <= lastT)
+            {
+                var retryT = waiting.Min();
+                AtAnyTime(retryT, () => PlayFightKill(rng, side, killers, victims, retryT, first, flanker, arrivals, lastT));
+            }
+
             return;
+        }
 
         var victimWeights = flanker is not null ? FlankVictimWeights : first ? FirstVictimWeights : VictimWeights;
         var victim = aliveVictims[Pick([.. aliveVictims.Select(c => victimWeights[_slotOf[c.Id]])], rng.NextDouble())];
-        var killer = flanker is not null && _deaths.IsAlive(flanker, t)
+        var killer = flanker is not null && Here(flanker)
             ? flanker
             : aliveKillers[Pick([.. aliveKillers.Select(c => KillerWeights[_slotOf[c.Id]])], rng.NextDouble())];
         var text = killer == flanker

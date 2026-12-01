@@ -109,7 +109,9 @@ public sealed class DecisionTests
         }
 
         Assert.True(decisions > 0);
-        Assert.Equal(Enum.GetValues<DecisionKind>().Length, kinds.Count);
+        // Ace konumlu simülasyonda seyrek (savaşa yetişemeyen ölmez, §17.12; ~%1 maç): varlığı FollowUpTests'te geniş
+        // örneklemle aranır. Diğer türlerin hepsi görülür.
+        Assert.Equal(Enum.GetValues<DecisionKind>().Where(k => k != DecisionKind.Ace).Order(), kinds.Where(k => k != DecisionKind.Ace).Order());
     }
 
     // Savaş × takas: savaşan ejderi rakipsiz alır (kill yok), takas eden karar anında kule koridorunda toplanır ve
@@ -147,8 +149,10 @@ public sealed class DecisionTests
             }
 
             Assert.DoesNotContain(events.OfType<KillEvent>(), k => k.T > pending.FightT && k.T <= pending.FightT + 8 && k.Text.Contains("Takım savaşında"));
-            // Bölünmüş takasta iki grup ayrı kule dener: o saniyede en fazla iki kule, her biri bir grubun koridorunda.
-            var traded = events.OfType<TowerEvent>().Where(w => w.T == pending.FightT && w.Side == TeamSide.Red).ToList();
+            // Bölünmüş takasta iki grup ayrı kule dener: en fazla iki kule, her biri bir grubun koridorunda. Kule yürüyerek
+            // (§17.12): grup o saniyede kuleye yürür, varınca düşer.
+            var traded = events.OfType<TowerEvent>().Where(w => w.T >= pending.FightT && w.T <= pending.FightT + 30
+                                                                 && w.Side == TeamSide.Red && w.Text.Contains("takasta")).ToList();
             Assert.True(traded.Count <= layout.Posts.Distinct().Count());
             foreach (var tower in traded)
             {

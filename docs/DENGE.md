@@ -448,3 +448,12 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 - Planlar (`--plans`): Dengeli %49,2 · Ejder & late %49,7 · Erken baskı %49,8 · Bot baskısı %49,3 · Split %50,9 · Hızlı bitir %51,3 · İstila %49,7 ✓.
 - Karar anları (`--decisions`, 20.000 draft): ejder önde savaş / takas %63,4 / %63,1, başa baş %50,2 / %49,8, geride %36,4 / %37,1; geç oyun önde %65,8 / %65,6, geride %34,2 / %34,4; savaş sonrası önde kovala / kule %77,1 / %77,0, başa baş %66,4 / %65,1, geride %55,0 / %52,9; ace bitir / reset önde %82,5 / %81,0, başa baş %83,8 / %75,7, geride %81,5 / %60,1 ✓ (maç başı 3,20 + 0,74 + 1,08 + 0,06).
 - Kullanıcının aynı turdaki kararları: takas oranı motorda %45 kalsın (gerçek %74; mini savaş), maç başı ~5,1 karar kalsın, Claude'un §8.61-8.64 değerleri (kapı bekleme 2 dk, rakipsiz Baron yok, K10 −2,5 / −3, kovala %40 + %10 × fark, ace = en fazla 1 ayakta, yürüyüş 28 sn) onaylı.
+
+## Konumlu simülasyon (adım 3, 2026-12-01, §8.72)
+
+60.000 draft (seed 1). Önceki ölçüm (§8.65) → şimdi:
+- Mavi %50,1 → %50,7 ±0,3 (recall takvimi düzeltilmeden %51,2; kalan küçük taraf farkı izleniyor), süre 30,1 → 30,9 dk, kill 27,7 → 23,9, kule 8,6 → 7,3, kuşatmayla biten %45,4 → %42,4.
+- 15. dk 3.000-4.999 önde %67,3 → %66,6 (hedef %70-80, altında), 5.000+ %77,4 → %76,6 ✓. Ruhu alan %66,6 ✓.
+- **Erken comp kazanıyor %47,6 → %42,9; 35'ten önce bitiriyor %28,2 → %22,4 (hedef %30-45); scale comp kurtarıyor %36,9 → %40,4 (hedef %25-35).** Konumlu dünya erken comp'u zayıflattı: gank kurban yoksa boşa gidiyor, kuşatma objektif öncesi yapılamıyor, savaşa yetişemeyen ölmüyor (kill azaldı).
+- Kimlikler: Engage %53,1 · Poke %49,4 · **Pick %46,9** (yakalanma artık buluşma ister) · Koruma %52,0 · Dive %49,9 · Split %48,5 · Karma %47,9.
+- Denge turu açık: erken comp ve Pick (kullanıcıyla).

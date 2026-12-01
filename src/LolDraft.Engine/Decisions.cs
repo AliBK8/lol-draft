@@ -76,6 +76,10 @@ public sealed record MatchProgress(
     MatchResult? Result, DecisionPoint? Pending, IReadOnlyList<MatchEvent> Events, IReadOnlyList<GoldFrame> GoldFrames)
 {
     public bool IsFinished => Result is not null;
+
+    /// <summary>Şampiyonların izi (DESIGN.md §17): biten maçta Nexus'a, beklemede karar anına kadar.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<Movement.TrackStep>> Tracks { get; init; } =
+        new Dictionary<string, IReadOnlyList<Movement.TrackStep>>();
 }
 
 /// <summary>Karar türlerinin kuralları: hangi seçenekler geçerli.</summary>

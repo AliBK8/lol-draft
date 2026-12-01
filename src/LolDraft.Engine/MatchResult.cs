@@ -7,7 +7,12 @@ namespace LolDraft.Engine;
 /// <param name="Report">Draft karnesi: etkili kurallar, taşıyıcılar, altın kaynakları (DESIGN.md §16.11).</param>
 public sealed record MatchResult(
     IReadOnlyList<MatchEvent> Events, ScoreBreakdown Breakdown, MatchEnd End, IReadOnlyList<GoldFrame> GoldFrames,
-    DraftReport Report);
+    DraftReport Report)
+{
+    /// <summary>Şampiyonların izi (DESIGN.md §17): motorun dünyasında kim nereye ne zaman yürüdü.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<Movement.TrackStep>> Tracks { get; init; } =
+        new Dictionary<string, IReadOnlyList<Movement.TrackStep>>();
+}
 
 public enum MatchEndKind
 {

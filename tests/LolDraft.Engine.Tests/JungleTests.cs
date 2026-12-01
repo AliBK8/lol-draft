@@ -16,16 +16,17 @@ public sealed class JungleTests
     {
         foreach (var events in Matches())
         {
-            var ganks = GankMoves(events).ToList();
-            foreach (var g in ganks)
+            // Gank yürüyerek (§17.12): olay varışta, karar anı = varış − yürüme (Lead). Pencere ve saniye karar anına göre.
+            var ganks = GankMoves(events).Select(g => g.T - g.Lead).ToList();
+            foreach (var decided in ganks)
             {
-                var minute = (int)(g.T / 60) + 1;
+                var minute = (int)(decided / 60) + 1;
                 Assert.Contains(GankWindows, w => minute >= w.From && minute <= w.To);
-                Assert.InRange(g.T % 60, 10, 55);
+                Assert.InRange(decided % 60, 9, 55);
             }
 
             foreach (var (from, to) in GankWindows)
-                Assert.True(ganks.Count(g => (int)(g.T / 60) + 1 >= from && (int)(g.T / 60) + 1 <= to) <= 1);
+                Assert.True(ganks.Count(d => (int)(d / 60) + 1 >= from && (int)(d / 60) + 1 <= to) <= 1);
         }
     }
 

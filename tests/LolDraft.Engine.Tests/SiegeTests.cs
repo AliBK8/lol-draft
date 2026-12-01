@@ -55,9 +55,15 @@ public sealed class SiegeTests
                 var siege = sieges[i];
                 var outcomes = result.Events.Where(e =>
                     (e is NexusEvent && e.T == siege.T + 8)
-                    || (e is TowerEvent { Tier: 2 } tower && tower.T == siege.T + 8 && tower.Side == siege.Side && tower.Lane == siege.Lane)
+                    // İnhibitör yürüyerek (§17.12): saldıranların ilki dibine varınca, kuşatmadan 8-35 sn sonra.
+                    || (e is TowerEvent { Tier: 2 } tower && tower.T >= siege.T + 8 && tower.T <= siege.T + 35 && tower.Side == siege.Side
+                        && tower.Lane == siege.Lane && tower.Text.Contains("kuşatmayı kazandı"))
                     || (e is ThrowEvent && e.T == siege.T + 6)).ToList();
-                Assert.Single(outcomes);
+                // Kuşatma sürerken koridorda kalan biri anlatıcının fırsatıyla inhibitörü önce yıkabilir: o zaman kuşatmanın
+                // kendi inhibitörü düşmez (zaten yıkık).
+                var narrated = result.Events.OfType<TowerEvent>().Any(e => e.Tier == 2 && e.T >= siege.T && e.T <= siege.T + 35
+                    && e.Side == siege.Side && e.Lane == siege.Lane && !e.Text.Contains("kuşatmayı kazandı"));
+                Assert.True(outcomes.Count == 1 || (outcomes.Count == 0 && narrated), $"{siege.T}: {outcomes.Count} sonuç");
 
                 if (i > 0)
                 {
@@ -65,7 +71,8 @@ public sealed class SiegeTests
                     Assert.True(gap >= (previousOpenedGate ? 2 : 3), $"kuşatmalar arası {gap} dk");
                 }
 
-                previousOpenedGate = outcomes[0] is TowerEvent;
+                // Kapı açan kuşatma (kendi inhibitörü ya da kazanılan kuşatmada anlatıcının önce aldığı).
+                previousOpenedGate = outcomes.Count == 0 || outcomes[0] is TowerEvent;
                 if (previousOpenedGate)
                     gates++;
             }
@@ -95,7 +102,8 @@ public sealed class SiegeTests
                 runOn++;
                 Assert.Equal(siege.T + 14, nexus.T);
                 Assert.DoesNotContain(inhibitors, e => e.T < siege.T);
-                Assert.Contains(inhibitors, e => e.T == siege.T + 8);
+                // Kapıdan Nexus'a ancak inhibitör düştükten sonra (yürüyerek ya da kuşatma sürerken koridorda kalan biri, §17.12).
+                Assert.Contains(inhibitors, e => e.T >= siege.T && e.T <= nexus.T);
                 var deadDefenders = result.Events.OfType<KillEvent>().Count(k =>
                     k.Side == nexus.Side && k.T < nexus.T && k.Until > nexus.T);
                 Assert.True(deadDefenders >= 1, $"{deadDefenders} ölü savunanla Nexus");
@@ -115,8 +123,9 @@ public sealed class SiegeTests
             foreach (var throwEvent in result.Events.OfType<ThrowEvent>())
             {
                 var pushT = throwEvent.T + 12;
-                var counter = result.Events.OfType<TowerEvent>().SingleOrDefault(e =>
-                    e.T == pushT && e.Side == throwEvent.Side && e.Text.Contains("karşı atak"));
+                // Karşı atağın kulesi yürüyerek (§17.12): savunanlar 12 sn sonra yola çıkar, kule varınca düşer.
+                var counter = result.Events.OfType<TowerEvent>().FirstOrDefault(e =>
+                    e.T >= pushT && e.T <= pushT + 60 && e.Side == throwEvent.Side && e.Text.Contains("karşı atak"));
                 var deadAttackers = result.Events.OfType<KillEvent>().Count(k =>
                     k.Side == throwEvent.Side && k.T <= pushT && k.Until > pushT);
                 if (counter is null)

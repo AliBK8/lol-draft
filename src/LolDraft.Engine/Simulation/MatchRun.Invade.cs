@@ -76,17 +76,37 @@ internal sealed partial class MatchRun
         var answered = IsInLane(them.Jungle, t) && InvadeRng.NextDouble() < InvadeAnswerChance;
         if (!answered)
         {
-            // Cevapsız: kamp çalınır. Katılanlar bir süre koridorlarında değil (yardımcı minyon kaçırır).
-            MarkAway(invaders, t + AwayAfterFightSeconds);
-            AddFarm(us.Jungle, StolenCampCs);
-            SetInvadeTempo(side, minute);
-            _events.Add(new InvadeEvent(t,
-                $"{Names(invaders)} {Possessive(side.Opponent())} ormanına girdi, {CampAccusative(camp)} çaldı",
-                side, camp, [.. invaders.Select(c => c.Id)], [], Stolen: true, Probability: null, InvadeMoveLead, InvadeMoveTail));
+            // Cevapsız: kamp çalınır, istilacılar kampa varınca (konumlu simülasyon, §17.12).
+            var stealT = Gather(invaders, t, CampNode(side.Opponent(), camp));
+            AtAnyTime(stealT, () => StealCamp(minute, side, camp, invaders, stealT));
             return;
         }
 
         List<ChampionProfile> defenders = [them.Jungle, .. InvadeHelper(them, t)];
+        var fightT = Gather([.. invaders, .. defenders], t, CampNode(side.Opponent(), camp));
+        AtAnyTime(fightT, () => InvadeFight(minute, side, camp, invaders, defenders, fightT));
+    }
+
+    private void StealCamp(int minute, TeamSide side, JungleCamp camp, List<ChampionProfile> invaders, double t)
+    {
+        invaders = [.. invaders.Where(c => _deaths.IsAlive(c, t))];
+        if (invaders.Count == 0)
+            return;
+        AddFarm(Team(side).Jungle, StolenCampCs);
+        SetInvadeTempo(side, minute);
+        _events.Add(new InvadeEvent(t,
+            $"{Names(invaders)} {Possessive(side.Opponent())} ormanına girdi, {CampAccusative(camp)} çaldı",
+            side, camp, [.. invaders.Select(c => c.Id)], [], Stolen: true, Probability: null, InvadeMoveLead, InvadeMoveTail));
+    }
+
+    private void InvadeFight(int minute, TeamSide side, JungleCamp camp, List<ChampionProfile> invaders, List<ChampionProfile> defenders, double t)
+    {
+        invaders = [.. invaders.Where(c => _deaths.IsAlive(c, t))];
+        defenders = [.. defenders.Where(c => _deaths.IsAlive(c, t))];
+        if (invaders.Count == 0 || defenders.Count == 0)
+            return;
+        var us = Team(side);
+
 
         // Çatışma (nehir çatışmasıyla aynı hesap, DESIGN.md §16.7):
         //   d = ΣG_eff_Mavi − ΣG_eff_Kırmızı + K7 (pick farkı) · p_Mavi = clamp(1 / (1 + e^(−d/6)))
@@ -103,7 +123,6 @@ internal sealed partial class MatchRun
         var invaderProbability = side == TeamSide.Blue ? blueWins : 1 - blueWins;
         var stolen = winner == side;
 
-        MarkAway([.. invaders, .. defenders], t + AwayAfterFightSeconds);
         if (stolen)
             AddFarm(us.Jungle, StolenCampCs);
         // İstila planıyla püskürtülen istila daha pahalı: rakibin temposu 1 yerine ~2,5, 4 dk (uyumla ölçekli; Tactics.cs).

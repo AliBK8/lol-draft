@@ -23,16 +23,18 @@ public sealed class TowerTests
         }
     }
 
+    // Savaş sonrası itiş (konumlu simülasyon, §17.12): kazananlar savaştan 12 sn sonra kuleye yürür, kule varınca düşer.
+    // Kuleyi objektifi kazanan alır; ejderden sonra bot, Herald'dan sonra mid.
     [Fact]
     public void Savas_sonrasi_kuleyi_objektifi_kazanan_alir_ve_koridor_kurala_uyar()
     {
         var count = 0;
-        foreach (var events in Matches())
+        foreach (var result in Results())
         {
-            var objectives = events.OfType<ObjectiveEvent>().ToDictionary(o => o.T + PostFightDelay);
-            foreach (var tower in events.OfType<TowerEvent>().Where(t => objectives.ContainsKey(t.T)))
+            var events = result.Events;
+            foreach (var tower in events.OfType<TowerEvent>().Where(t => t.Text.Contains("savaşın ardından")))
             {
-                var fight = objectives[tower.T];
+                var fight = events.OfType<ObjectiveEvent>().Last(o => o.T + PostFightDelay <= tower.T);
                 Assert.Equal(fight.Side, tower.Side);
                 if (fight.Objective == Objective.Dragon)
                     Assert.Equal(Lane.Bot, tower.Lane);
@@ -45,37 +47,38 @@ public sealed class TowerTests
         Assert.True(count > 0);
     }
 
+    // Kule yanında saldıran varken düşer (konumlu simülasyon, §17.12; gerçek oyunda %99, §17.2). Koridor kulesi (anlatıcının
+    // fırsatı) 14. dakikadan önce düşmez.
     [Fact]
-    public void Koridor_kulesi_14_dakikadan_sonra_ve_rakip_koridorcular_yokken()
+    public void Kule_yaninda_saldiran_varken_duser_koridor_kulesi_14_dakikadan_sonra()
     {
-        var count = 0;
-        var outnumbered = 0;
-        foreach (var events in Matches())
+        var (towers, lane) = (0, 0);
+        var graph = Map.MapGraph.Default;
+        foreach (var result in Results())
         {
-            var postFight = TestEvents.PostFightTimes(events);
-            foreach (var tower in events.OfType<TowerEvent>().Where(t => !postFight.Contains(t.T) && !IsPokePush(t)))
+            foreach (var tower in result.Events.OfType<TowerEvent>())
             {
-                Assert.True(tower.T >= 13 * 60, "koridor kulesi 14. dakikadan önce düşemez");
-                var present = Rivals(events, tower).Where(r => !TestEvents.IsAbsent(events, r.Id, tower.T)).ToList();
-                if (tower.Text.Contains("sayı üstünlüğüyle"))
-                {
-                    // Kule baskısı (DESIGN.md §4.11 C): savunan var ama bizden müsait olan daha çok.
-                    Assert.NotEmpty(present);
-                    Assert.True(Attackers(events, tower) > present.Count, $"{tower.Text} @{tower.T}");
-                    outnumbered++;
-                }
-                else
-                {
-                    Assert.All(present, rival => Assert.Fail($"{rival.Name} {tower.T} sn'de koridorda ama kule düştü"));
-                }
+                var defender = tower.Side == TeamSide.Blue ? "red" : "blue";
+                var node = graph[$"{defender}-{tower.Lane.ToString().ToLowerInvariant()}-{tower.Tier}"];
+                var team = tower.Side == TeamSide.Blue ? _blue : _red;
+                var near = team.Champions.Any(c => !TestEvents.IsDead(result.Events, c.Id, tower.T)
+                    && Distance(Movement.TrackMath.PositionAt(graph, result.Tracks[c.Id], tower.T), (node.X, node.Y)) < 30);
+                Assert.True(near, $"{tower.Text} @{tower.T}: yanında saldıran yok");
+                towers++;
 
-                count++;
+                // Anlatıcının kulesi: "Mavi, alt koridorda (sayı üstünlüğüyle) ... yıktı".
+                if (tower.Text.StartsWith("Mavi, ") || tower.Text.StartsWith("Kırmızı, "))
+                {
+                    Assert.True(tower.T >= 13 * 60, "koridor kulesi 14. dakikadan önce düşemez");
+                    lane++;
+                }
             }
         }
 
-        Assert.True(count > 0);
-        Assert.True(outnumbered > 0, "sayı üstünlüğüyle kule hiç düşmedi");
+        Assert.True(towers > 100 && lane > 0, $"kule {towers}, koridor kulesi {lane}");
     }
+
+    private static double Distance((double X, double Y) a, (double X, double Y) b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
     // Kule baskısı tablosu (DESIGN.md §4.11 C): boş koridor 1 kişi %20, ek kişi +%15 (en fazla %60); savunan varsa
     // fark başına %10 (en fazla %40); eşitlik/azınlık 0; iç ×0,5, inhibitör ×0,35.
@@ -131,6 +134,12 @@ public sealed class TowerTests
     {
         var rivalSide = tower.Side == TeamSide.Blue ? TeamSide.Red : TeamSide.Blue;
         return TestEvents.PostedIn(events, rivalSide == TeamSide.Blue ? _blue : _red, rivalSide, tower.Lane, tower.T);
+    }
+
+    private IEnumerable<MatchResult> Results()
+    {
+        for (uint seed = 0; seed < MatchCount; seed++)
+            yield return _simulator.Simulate(TestTeams.Match(seed));
     }
 
     private IEnumerable<IReadOnlyList<MatchEvent>> Matches()

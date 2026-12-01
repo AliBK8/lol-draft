@@ -14,8 +14,9 @@ public sealed class ObjectiveTests
     {
         foreach (var objective in Results().SelectMany(r => r.Events.OfType<ObjectiveEvent>()))
         {
-            // Sayı üstünlüğüyle başlanan Baron (§8.63) 42. saniyede; diğer her objektif 30. saniyede.
-            Assert.Equal(objective.Text.Contains("sayı üstünlüğüyle") ? 42 : 30, objective.T % 60);
+            // Sayı üstünlüğüyle başlanan Baron (§8.63): 42. saniyede çağrı, savaş 15 sn sonra (konumlu simülasyon, §17.12);
+            // diğer her objektif 30. saniyede.
+            Assert.Equal(objective.Text.Contains("sayı üstünlüğüyle") ? 57 : 30, objective.T % 60);
             Assert.InRange(objective.Probability, 0.1 - 1e-9, 0.9 + 1e-9);
             if (objective.Objective == Objective.Herald) Assert.Equal(14, Minute(objective));
             if (objective.Objective == Objective.FinalFight) Assert.Equal(35, Minute(objective));
@@ -41,7 +42,7 @@ public sealed class ObjectiveTests
 
             barons++;
             Assert.InRange(Minute(baron), 21, 34);
-            if (baron.T % 60 == 42)
+            if (baron.T % 60 == 57)
                 openings++;
             else if (Minute(baron) == 25)
                 Assert.Fail("geç oyun kararının dakikasında Baron savaşı");
@@ -124,10 +125,10 @@ public sealed class ObjectiveTests
             foreach (var fight in events.OfType<ObjectiveEvent>().Where(o => o.Objective == objective && o.Contested))
             {
                 // Mini savaş (MatchRun.Teamfight.cs): kill'ler koridorsuz, "Takım savaşında" ya da "arkadan dolandı",
-                // t+2, t+3.5, t+5... saniyelerinde. Kurbanlar arada öldüyse kill düşebilir.
+                // t+2, t+3.5, t+5... saniyelerinde; savaşa geç varan (§17.12) yüzünden varış anına ertelenebilir (en geç
+                // savaştan 25 sn sonra). Kurbanlar arada öldüyse kill düşebilir.
                 var kills = events.OfType<KillEvent>()
-                    .Where(k => k.Lane is null && k.T >= fight.T + 2 && k.T <= fight.T + 2 + 1.5 * (2 * maxKills - 2)
-                                && (k.T - fight.T - 2) % 1.5 == 0
+                    .Where(k => k.Lane is null && k.T >= fight.T + 2 && k.T <= fight.T + 25 + 1.5 * (2 * maxKills - 2)
                                 && (k.Text.Contains("Takım savaşında") || k.Text.Contains("arkadan dolandı")))
                     .ToList();
                 var won = kills.Count(k => k.Side == fight.Side);

@@ -22,7 +22,8 @@ public sealed class LocatedCatchTests
                 if (c.Lane is { } l)
                 {
                     // Koridorda yakalanan, orada takım arkadaşlarıyla duruyordu.
-                    var mates = TestEvents.PostedIn(events, preySide == TeamSide.Blue ? input.Blue : input.Red, preySide, l, c.T);
+                    // Yer karar anında seçilir (olay buluşmada, Lead kadar sonra; §17.12).
+                    var mates = TestEvents.PostedIn(events, preySide == TeamSide.Blue ? input.Blue : input.Red, preySide, l, c.T - c.Lead);
                     Assert.Contains(mates, m => m.Id != c.VictimId);
                     lane++;
                 }
@@ -75,7 +76,7 @@ public sealed class LocatedCatchTests
             {
                 var preySide = c.Side == TeamSide.Blue ? TeamSide.Red : TeamSide.Blue;
                 var team = preySide == TeamSide.Blue ? input.Blue : input.Red;
-                var posts = TestEvents.PostsAt(events, preySide, c.T);
+                var posts = TestEvents.PostsAt(events, preySide, c.T - c.Lead);
                 var slot = team.Champions.ToList().FindIndex(x => x.Id == c.VictimId);
                 if (posts[slot] is not { } post || posts.Where((p, i) => i != slot && p == post).Any())
                     continue;
@@ -105,21 +106,18 @@ public sealed class LocatedCatchTests
                 Assert.All(f.FlankerIds, id => Assert.Contains(id, posted));
                 flanks++;
 
-                // Takımı kazandıysa ilk kill arkadan gelenin, savaştan 2 sn sonra.
+                // Takımı kazandıysa savaşı arkadan gelen açar: kill'ler onun varışında başlar (savaştan en az 2 sn sonra,
+                // en geç 25 sn; §17.12), kazananın ilk savaş kill'i onun.
                 var objective = events.OfType<ObjectiveEvent>().Single(o => o.T == f.T);
                 var opener = events.OfType<KillEvent>()
-                    .FirstOrDefault(k => k.Text.Contains("arkadan dolandı") && f.FlankerIds.Contains(k.KillerId) && Math.Abs(k.T - f.T) < 5);
+                    .FirstOrDefault(k => k.Text.Contains("arkadan dolandı") && f.FlankerIds.Contains(k.KillerId) && k.T >= f.T && k.T <= f.T + 30);
                 if (opener is not null)
                 {
                     Assert.Equal(f.Side, objective.Side);
-                    Assert.Equal(f.T + 2, opener.T);
+                    Assert.InRange(opener.T, f.T + 2, f.T + 27);
+                    var firstWin = events.OfType<KillEvent>().First(k => k.Side == f.Side && k.Lane is null && k.T >= f.T + 2 && k.T <= f.T + 30);
+                    Assert.Equal(opener, firstWin);
                     openers++;
-                }
-                else if (objective.Side == f.Side)
-                {
-                    // Kazanan takımın arkadan geleni varsa açılış kill'i ondan (ölmediyse ve kaybedende yaşayan varsa).
-                    var opened = events.OfType<KillEvent>().Any(k => k.T == f.T + 2 && k.Side == f.Side);
-                    Assert.False(opened, "kazanan arkadan gelenle açılış kill'i başkasına gitti");
                 }
             }
         }

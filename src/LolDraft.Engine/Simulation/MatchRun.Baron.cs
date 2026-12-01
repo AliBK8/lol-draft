@@ -26,6 +26,9 @@ internal sealed partial class MatchRun
     // Baron savaşa yazıldı ya da alındı (maçta bir kez).
     private bool _baronPlanned;
 
+    // Sayı üstünlüğüyle başlanan Baron'un çağrıdan savaşa süresi (sn): 42 + 15 = 57, dakikanın içinde.
+    private const double BaronOpeningLead = 15;
+
     // Sayı üstünlüğüyle Baron'a başlanan dakika (o dakika kuşatma yok); yoksa 0.
     private int _baronMinute;
 
@@ -54,12 +57,15 @@ internal sealed partial class MatchRun
     {
         var blue = AliveAt(TeamSide.Blue, t).Count;
         var red = AliveAt(TeamSide.Red, t).Count;
-        if (blue == red || _baronPlanned)
+        if (blue == red || _baronPlanned || _siegeCalledMinute == minute)
             return;
 
         _baronPlanned = true;
         _baronMinute = minute;
         var starter = blue > red ? TeamSide.Blue : TeamSide.Red;
-        PlayObjective(minute, Objective.Baron, t, $"{starter.DisplayName()} sayı üstünlüğüyle Baron'a başladı");
+        // Konumlu simülasyon (§17.12): iki takım şimdi çağrılır, savaş 15 sn sonra (yetişen girer).
+        var fightT = t + BaronOpeningLead;
+        MusterObjective(minute, Objective.Baron, fightT, t);
+        At(fightT, () => PlayObjective(minute, Objective.Baron, fightT, $"{starter.DisplayName()} sayı üstünlüğüyle Baron'a başladı"));
     }
 }

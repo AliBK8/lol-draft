@@ -1,5 +1,3 @@
-using LolDraft.Engine.Events;
-using LolDraft.Engine.Movement;
 using LolDraft.Engine.Simulation;
 
 namespace LolDraft.Engine;
@@ -23,18 +21,5 @@ public static class MatchEngine
     {
         ArgumentNullException.ThrowIfNull(team);
         return PlanFits.Of(team, plan);
-    }
-
-    /// <summary>
-    /// Maçın izleri (DESIGN.md §17, konumlu simülasyonun 2. adımı): her şampiyonun haritadaki yürüyüşü, yürüme
-    /// grafiğinin düğümleriyle. Olaylardan hesaplanır, sonuca girmez (denge ölçümü hesaplamaz; replay yazan çağırır).
-    /// <paramref name="events"/>: <see cref="MatchProgress.Events"/> (biten maç ya da karar anına kadarki kısım).
-    /// <paramref name="end"/>: izin bittiği oyun saniyesi (biten maçta Nexus, beklemede karar anı).
-    /// </summary>
-    public static IReadOnlyDictionary<string, IReadOnlyList<TrackStep>> Tracks(MatchInput input, IReadOnlyList<MatchEvent> events, double end)
-    {
-        ArgumentNullException.ThrowIfNull(input);
-        ArgumentNullException.ThrowIfNull(events);
-        return Choreography.Tracks(input.Blue, input.Red, events, end);
     }
 }

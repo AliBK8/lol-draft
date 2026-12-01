@@ -43,11 +43,34 @@ internal sealed partial class MatchRun
         At(t, () => PlaySkirmish(minute, blueSize, redSize, t));
     }
 
+    // Konumlu simülasyon (§17.12): nehre ancak yakındaki gelir. Her taraftan öncelik sırasıyla boşta (evinde, ormanında),
+    // yaşayan ve nehre en fazla 20 sn uzak ilk N kişi yola çıkar; bir taraftan kimse gelemiyorsa çatışma yok. Çatışma son
+    // gelen varınca çözülür. Örnek: bot nehri, Mavi 2 (ormancı 9 sn, support 7 sn), Kırmızı 1 (ormancı 14 sn): 14 sn sonra.
+    private const double SkirmishReachSeconds = 20;
+
     private void PlaySkirmish(int minute, int blueSize, int redSize, double t)
     {
-        // Her taraftan öncelik sırasıyla yaşayan ilk N kişi gelir; ölüler yüzünden daha az da gelebilir.
-        var blue = SkirmishPriority(_blue).Where(c => _deaths.IsAlive(c, t)).Take(blueSize).ToList();
-        var red = SkirmishPriority(_red).Where(c => _deaths.IsAlive(c, t)).Take(redSize).ToList();
+        var river = SkirmishRng.NextDouble() < 0.5 ? RiverSide.Top : RiverSide.Bottom;
+        var node = Node(river == RiverSide.Top ? "river-top" : "river-bot");
+        List<ChampionProfile> Near(TeamDraft team, int size) => [.. SkirmishPriority(team)
+            .Where(c => _deaths.IsAlive(c, t) && _world.ModeAt(c.Id, t) == Movement.Mode.Idle
+                        && _world.SecondsTo(c.Id, t, node) <= SkirmishReachSeconds)
+            .Take(size)];
+        var blue = Near(_blue, blueSize);
+        var red = Near(_red, redSize);
+        if (blue.Count == 0 || red.Count == 0)
+            return;
+
+        var fightT = t + blue.Concat(red).Max(c => _world.SecondsTo(c.Id, t, node));
+        foreach (var c in blue.Concat(red))
+            _world.Send(c.Id, t, node, fightT + SkirmishMoveTail);
+        AtAnyTime(fightT, () => ResolveSkirmish(minute, blue, red, river, fightT, fightT - t));
+    }
+
+    private void ResolveSkirmish(int minute, List<ChampionProfile> blue, List<ChampionProfile> red, RiverSide river, double t, double walked)
+    {
+        blue = [.. blue.Where(c => _deaths.IsAlive(c, t))];
+        red = [.. red.Where(c => _deaths.IsAlive(c, t))];
         if (blue.Count == 0 || red.Count == 0)
             return;
 
@@ -67,12 +90,9 @@ internal sealed partial class MatchRun
         var winner = SkirmishRng.NextDouble() < blueProbability ? TeamSide.Blue : TeamSide.Red;
         var winnerProbability = winner == TeamSide.Blue ? blueProbability : 1 - blueProbability;
         _scores.Add(ScoreCategory.Skirmish, winner.Sign() * SkirmishValue);
-        // Çatışmaya gelenler bir süre koridorlarında değil: koridorları kule fırsatına açılır.
-        MarkAway([.. blue, .. red], t + AwayAfterFightSeconds);
-
-        var river = SkirmishRng.NextDouble() < 0.5 ? RiverSide.Top : RiverSide.Bottom;
+        // Çatışmaya gelenler koridorlarında değil (dünyada yoldalar): koridorları kule fırsatına açılır.
         string[] parts = [.. blue.Select(c => c.Id), .. red.Select(c => c.Id)];
-        _events.Add(new MoveEvent(t, "", parts, Lane: null, river, SkirmishMoveLead, SkirmishMoveTail));
+        _events.Add(new MoveEvent(t, "", parts, Lane: null, river, (int)Math.Ceiling(walked), SkirmishMoveTail));
         _events.Add(new SkirmishEvent(t, $"Nehirde {blue.Count}v{red.Count} çatışma, {winner.DisplayName()} kazandı",
             winner, winnerProbability, river, blue.Count, red.Count));
 

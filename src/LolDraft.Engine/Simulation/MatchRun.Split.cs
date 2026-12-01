@@ -76,7 +76,6 @@ internal sealed partial class MatchRun
         var answer = answerer is null ? "kimse cevap vermedi" : $"{answerer.Name} cevap verdi";
         _events.Add(new SplitEvent(t, $"{splitter.Name} {LaneName(lane)} koridorda split yapıyor, {answer}",
             side, lane, splitter.Id, answerer?.Id));
-        MarkAway(split.Absent, t + AwayAfterFightSeconds);
 
         if (answerer is null)
         {
@@ -113,6 +112,6 @@ internal sealed partial class MatchRun
     {
         var (side, splitter, lane, _) = split;
         if (_deaths.IsAlive(splitter, t) && _towersDestroyed[(int)side, (int)lane] < TowersPerLane)
-            TakeTower(side, lane, t, $"{splitter.Name} split'te {LaneName(lane)} koridorda", scored: true);
+            TakeTowerOnFoot(side, lane, t, $"{splitter.Name} split'te {LaneName(lane)} koridorda", scored: true, [splitter]);
     }
 }

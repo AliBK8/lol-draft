@@ -17,8 +17,9 @@ public sealed class InvadeTests
         {
             var invades = result.Events.OfType<InvadeEvent>().ToList();
             Assert.True(invades.Count <= 1);
+            // Karar 4:05-4:40, olay istilacılar kampa varınca (§17.12): en geç ~50 sn yürüme.
             foreach (var i in invades)
-                Assert.InRange(i.T, 4 * 60 + 5, 4 * 60 + 40);
+                Assert.InRange(i.T, 4 * 60 + 5, 5 * 60 + 30);
             withInvade += invades.Count;
         }
 

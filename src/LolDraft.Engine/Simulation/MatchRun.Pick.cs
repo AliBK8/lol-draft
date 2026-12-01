@@ -92,13 +92,29 @@ internal sealed partial class MatchRun
 
         var spot = CatchSpot(hunter, victim, t, half: null);
         var helpers = CatchHelpers(prey, victim, spot, t);
-        var place = Place(spot);
+        // Buluşma (§17.12): avcılar ve kurban yakalanma yerine yürür (yardımcılar da, geç kalarak); yakalanma ikisi
+        // varınca. Arada biri öldüyse yakalanma yok.
+        var node = spot.Lane is { } spotLane ? FrontNode(spotLane) : CampNode(spot.Jungle!.Value, spot.Camp!.Value);
+        var meet = Gather([.. hunters, victim], t, node);
+        if (helpers.Count > 0)
+            Gather(helpers, t, node);
+        AtAnyTime(meet, () => ResolveCatch(hunter, killer, withPartner ? partner : null, victim, spot, helpers, meet,
+            (int)Math.Ceiling(meet - t)));
+    }
 
+    private void ResolveCatch(TeamSide hunter, ChampionProfile killer, ChampionProfile? partner, ChampionProfile victim,
+        CatchLocation spot, List<ChampionProfile> helpers, double t, int walked)
+    {
+        if (!_deaths.IsAlive(killer, t) || !_deaths.IsAlive(victim, t))
+            return;
+        var withPartner = partner is not null && _deaths.IsAlive(partner, t);
+        ChampionProfile[] hunters = withPartner ? [killer, partner!] : [killer];
+        helpers = [.. helpers.Where(c => _deaths.IsAlive(c, t))];
+        var place = Place(spot);
         if (helpers.Count == 0)
         {
             _events.Add(new CatchEvent(t, "", hunter, victim.Id, [.. hunters.Select(c => c.Id)], [], spot.Lane, spot.Jungle,
-                spot.Camp, Probability: null, CatchMoveLead, CatchMoveTail));
-            MarkAway(hunters, t + AwayAfterRoamSeconds);
+                spot.Camp, Probability: null, walked, CatchMoveTail));
             Kill(hunter, killer, victim, t, $"{victim.Name} {place} yakalandı, kill {killer.Name} aldı",
                 assists: withPartner ? [partner!] : []);
             return;
@@ -123,9 +139,7 @@ internal sealed partial class MatchRun
         var text = $"{names} yardıma geldi ama geç kaldı: {blue.Length}v{red.Length}, {winner.DisplayName()} kazandı";
         // Kill'den sonra eklenir (aynı saniye): log önce yakalanmayı, sonra yardımı yazar.
         _events.Add(new CatchEvent(t, text, hunter, victim.Id, [.. hunters.Select(c => c.Id)], [.. helpers.Select(c => c.Id)],
-            spot.Lane, spot.Jungle, spot.Camp, hunterProbability, CatchMoveLead, CatchMoveTail));
-        // Kurban da savaşın içindeydi: erken doğsa bile 25 sn koridorunda sayılmaz (yardım gelmeden önceki kuralla aynı).
-        MarkAway([.. hunters, .. helpers, victim], t + AwayAfterFightSeconds);
+            spot.Lane, spot.Jungle, spot.Camp, hunterProbability, walked, CatchMoveTail));
 
         ScheduleKills(CatchRng, winner, winners, losers, CatchFightKills, t + 1 + KillInterval,
             (k, v) => $"{k.Name}, {v.Name} karakterini {place} indirdi");
@@ -208,8 +222,9 @@ internal sealed partial class MatchRun
 
         var hunter = diff > 0 ? TeamSide.Blue : TeamSide.Red;
         var prey = hunter.Opponent();
-        var victims = Team(prey).Champions.Where(c => IsInLane(c, t)).ToList();
-        var killer = SkirmishPriority(Team(hunter)).Where(c => IsInLane(c, t))
+        // Konumlu simülasyon (§17.12): çağrıdan sonra herkes çukura yürüyor; pusu yürüyenlerin arasından.
+        var victims = Team(prey).Champions.Where(c => _deaths.IsAlive(c, t)).ToList();
+        var killer = SkirmishPriority(Team(hunter)).Where(c => _deaths.IsAlive(c, t))
             .OrderByDescending(c => c.Tags.Pick)
             .FirstOrDefault();
         if (victims.Count == 0 || killer is null)
@@ -231,12 +246,25 @@ internal sealed partial class MatchRun
         };
         var top = half ?? CatchRng.NextIndex(2) == 0;
         var spot = new CatchLocation(null, hunter, JungleHalfCamp(hunter, top));
-        _events.Add(new CatchEvent(t, "", hunter, victim.Id, [killer.Id], [], null, hunter, spot.Camp, Probability: null,
-            CatchMoveLead, CatchMoveTail));
-        // Avcı da koridorundan uzakta (düz yakalanmanın kuralı): eskiden sayılmıyordu, anlatıcı onu koridorda anlatıyordu.
-        MarkAway([killer], t + AwayAfterRoamSeconds);
-        Kill(hunter, killer, victim, t,
-            $"{BeforeObjective(objective)} öncesi pusu: {victim.Name} {Place(spot)} yakalandı, kill {killer.Name} aldı");
+        // Buluşma: avcı ve kurban pusu kampına yürür; savaştan 2 sn önce buluşamıyorlarsa pusu yok. Avcı pusudan sonra
+        // çukura devam eder (savaşa varışı yeniden yazılır).
+        var node = CampNode(hunter, spot.Camp!.Value);
+        var fightT = (minute - 1) * 60 + ObjectiveSecond;
+        var meet = t + Math.Max(_world.SecondsTo(killer.Id, t, node), _world.SecondsTo(victim.Id, t, node));
+        if (meet > fightT - 2)
+            return;
+        Gather([killer, victim], t, node, stay: 0);
+        AtAnyTime(meet, () =>
+        {
+            if (!_deaths.IsAlive(killer, meet) || !_deaths.IsAlive(victim, meet))
+                return;
+            _events.Add(new CatchEvent(meet, "", hunter, victim.Id, [killer.Id], [], null, hunter, spot.Camp, Probability: null,
+                (int)Math.Ceiling(meet - t), CatchMoveTail));
+            Kill(hunter, killer, victim, meet,
+                $"{BeforeObjective(objective)} öncesi pusu: {victim.Name} {Place(spot)} yakalandı, kill {killer.Name} aldı");
+            if (_musters.TryGetValue(fightT, out var arrivals) && arrivals.ContainsKey(killer.Id))
+                arrivals[killer.Id] = _world.Send(killer.Id, meet, PitNode(objective), fightT + FightTailSeconds);
+        });
     }
 
     private static string BeforeObjective(Objective objective) => objective switch

@@ -36,14 +36,13 @@ public sealed class NarratorTests
     {
         foreach (var events in Matches())
         {
-            // Savaş sonrası kule (objektiften 12 sn sonra, kuşatmanın inhibitörü ve karşı atak: TestEvents.PostFightTimes)
-            // ve split kulesi (split'ten 10 sn sonra) anlatıcıdan gelmez.
-            var postFight = TestEvents.PostFightTimes(events)
-                .Concat(events.OfType<SplitEvent>().Select(s => s.T + 10))
-                .ToHashSet();
+            // Konumlu simülasyon (§17.12): kule yürüyerek düşer (kararından birkaç sn sonra, bazen sonraki dakikada), anlatıcının
+            // kulesi metninden tanınır. CS ve plaka anında: koridor ve dakika başına en fazla bir anlatıcı olayı.
             var narrated = events
-                .Where(e => e is TowerEvent or PlateEvent or CsEvent && !postFight.Contains(e.T))
+                .Where(e => e is PlateEvent or CsEvent)
                 .GroupBy(e => (Lane(e), Minute(e)));
+            var towers = events.OfType<TowerEvent>().Where(NarratedTower).GroupBy(e => e.Lane);
+            Assert.All(towers, g => Assert.All(g.Zip(g.Skip(1)), pair => Assert.True(pair.Second.T - pair.First.T >= 20, $"{pair.First.T} {pair.Second.T}")));
 
             Assert.All(narrated, g => Assert.Single(g));
         }
@@ -55,21 +54,22 @@ public sealed class NarratorTests
         var blue = TestTeams.EarlyBlue();
         var red = TestTeams.ScaleRed();
 
-        foreach (var events in Matches())
+        foreach (var result in Results())
         {
-            // CS ve plaka: koridorun yüzü o an koridorda.
+            var events = result.Events;
+            // CS ve plaka: koridorun yüzü o an koridorda (izi koridorda, §17.12).
             foreach (var e in events.Where(e => e is CsEvent or PlateEvent))
             {
                 var (side, lane) = e is CsEvent c ? (c.Side, c.Lane) : (((PlateEvent)e).Side, ((PlateEvent)e).Lane);
                 var lead = TestEvents.LaneChampions(side == TeamSide.Blue ? blue : red, lane)[0];
-                Assert.False(TestEvents.IsAbsent(events, lead.Id, e.T), $"{lead.Name} {e.T} sn'de koridorda değil: {e.Text}");
+                Assert.True(TestEvents.InLane(result, lead.Id, e.T), $"{lead.Name} {e.T} sn'de koridorda değil: {e.Text}");
             }
 
-            // Solo kill: katil ve kurban koridorda (kurbanın ölümü bu kill'in kendisi, sadece meşguliyete bak).
+            // Solo kill: katil ve kurban koridorda (kurbanın ölümü bu kill'in kendisi: ölmeden hemen önceki yeri).
             foreach (var kill in events.OfType<KillEvent>().Where(k => k.Text.Contains("koridorda öne çıktı")))
             {
-                Assert.False(TestEvents.IsAbsent(events, kill.KillerId, kill.T), kill.Text);
-                Assert.False(TestEvents.IsAway(events, kill.VictimId, kill.T), kill.Text);
+                Assert.True(TestEvents.InLane(result, kill.KillerId, kill.T), kill.Text);
+                Assert.True(TestEvents.InLane(result, kill.VictimId, kill.T - 0.001), kill.Text);
             }
         }
     }
@@ -112,14 +112,21 @@ public sealed class NarratorTests
     [Fact]
     public void Surprizde_kahraman_ve_kurban_koridordadir()
     {
-        foreach (var events in Matches())
+        foreach (var result in Results())
         {
-            foreach (var kill in events.OfType<KillEvent>().Where(k => k.Text.Contains("Sürpriz: ")))
+            foreach (var kill in result.Events.OfType<KillEvent>().Where(k => k.Text.Contains("Sürpriz: ")))
             {
-                Assert.False(TestEvents.IsAbsent(events, kill.KillerId, kill.T - 0.001));
-                Assert.False(TestEvents.IsAbsent(events, kill.VictimId, kill.T - 0.001));
+                Assert.True(TestEvents.InLane(result, kill.KillerId, kill.T - 0.001), kill.Text);
+                Assert.True(TestEvents.InLane(result, kill.VictimId, kill.T - 0.001), kill.Text);
             }
         }
+    }
+
+    private IEnumerable<MatchResult> Results(Func<uint, MatchInput>? input = null)
+    {
+        input ??= TestTeams.Match;
+        for (uint seed = 0; seed < MatchCount; seed++)
+            yield return _simulator.Simulate(input(seed));
     }
 
     private IEnumerable<IReadOnlyList<MatchEvent>> Matches(Func<uint, MatchInput>? input = null)
@@ -132,6 +139,11 @@ public sealed class NarratorTests
     private IEnumerable<MatchEvent> AllEvents(Func<uint, MatchInput>? input = null) => Matches(input).SelectMany(e => e);
 
     private static int Minute(MatchEvent e) => (int)(e.T / 60) + 1;
+
+    // Anlatıcının kulesi (koridor fırsatı, poke itişi); savaş sonrası, kuşatma, karşı atak, split ve takas kuleleri değil.
+    private static bool NarratedTower(TowerEvent e) =>
+        !(e.Text.Contains("savaşın ardından") || e.Text.Contains("kuşatmayı") || e.Text.Contains("karşı atak")
+          || e.Text.Contains("split'te") || e.Text.Contains("takasta") || e.Text.Contains("ardından"));
 
     private static Lane Lane(MatchEvent e) => e switch
     {
