@@ -457,3 +457,29 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 - **Erken comp kazanıyor %47,6 → %42,9; 35'ten önce bitiriyor %28,2 → %22,4 (hedef %30-45); scale comp kurtarıyor %36,9 → %40,4 (hedef %25-35).** Konumlu dünya erken comp'u zayıflattı: gank kurban yoksa boşa gidiyor, kuşatma objektif öncesi yapılamıyor, savaşa yetişemeyen ölmüyor (kill azaldı).
 - Kimlikler: Engage %53,1 · Poke %49,4 · **Pick %46,9** (yakalanma artık buluşma ister) · Koruma %52,0 · Dive %49,9 · Split %48,5 · Karma %47,9.
 - Denge turu açık: erken comp ve Pick (kullanıcıyla).
+
+## Erken comp denge turu (konumlu simülasyon, 2026-12-02, §8.73)
+
+**Teşhis** (eski motor `7069934` ile aynı seed yan yana; belirgin erken comp maçlarında):
+- Önde olunca kazanma neredeyse aynı (15. dk 3.000+ önde %64,4 → %60,7), ama 3.000+ öne geçtiği maç %39,4 → %30,6. 15. dk farkı 2.107 → 1.609. Koridor kill'i (15'ten önce) 2,15 → 1,20.
+- Gank: 15. dk'dan önce 24.000 denemenin sadece %58'i sonuçlanıyordu. Kurban başlarken koridorunda değil %20 (çoğu recall / ölüm dönüşü, evinden 3 sn'den uzak), varışta kurban çağrıya gitmiş %10, ormancı meşgul %10, diğer %2.
+- Farm: 14. dk CS 102 → 73 (gerçek 111). Dilimde koridorda olmayan CS kesmiyor; taban oran (%70) "hiç ayrılmayan" dünyaya göre ayarlıydı.
+- Kule: 20'den önce düşen kule −%11 (sayı üstünlüğüyle −%43, boş koridor −%12 ve yürüyüşte %17 kayıp, poke −%31; savaş sonrası aynı). Altın farkı yeterli dakikaların %55'inde kapı yok (eskiden %43).
+- Kuşatma: 16-24. dk çağrılan kuşatma 9.652 → 6.978 (10.000 draft). Kazanma ihtimali aynı (~%60), kazanılan kapı kuşatmasının hemen hepsi maçı bitiriyor; ama sayı az. Objektif engeli uygun dakikaların %25'i (yeni "sonraki dakikada objektif" kuralı %9).
+
+**Turlar** (60.000 draft, seed 1; erken comp kazanıyor / 35'ten önce bitiriyor / ezilen scale comp kurtarıyor / 15. dk 5.000+ önde):
+
+| Adım | Erken comp | 35'ten önce | Scale comp | 5.000+ |
+|---|---|---|---|---|
+| Eski motor (`7069934`) | %47,3 | %28,9 | %36,0 | — |
+| Konumlu taban (§8.72) | %42,9 | %22,4 | %40,4 | %76,6 |
+| A ormancı kollar + farm %95 | %43,1 | %22,3 | %42,5 | — |
+| + kule baskısı + erken kuşatma | %43,8 | %25,9 | %40,3 | %76,9 |
+| + savunma avantajı 3 → 2 (E) | %44,0 | %26,5 | %39,8 | %77,3 |
+| (ölçüm: savunma avantajı 0) | %44,6 | %27,5 | %39,0 | %78,2 |
+| **+ eşik eğimi 750 → 400 (F), son** | **%44,4** | **%27,0** | **%38,7** | **%78,1** |
+
+- Not: 10.000 draft'ta erken comp maçı ~1.400, hata payı ±2,6: bu turda ilk okumalar (A tek başına) gürültüydü. Erken comp kararları 60.000 draft'la (±1,0).
+- Son ölçümün diğerleri: Mavi %50,7 ±0,3, süre 30,1 dk, kill 24,2, kule 7,6, kuşatmayla biten %48,8, 14. dk CS 98,3, 15. dk 3.000-4.999 önde %67,4 (hedef %70-80, altında, konumludan önce de ~%67). Kimlikler Engage %53,3 · Pick %47,7 · Split %48,4 (diğerleri bantta). Bitişler 17-20. dakikaya da yayıldı (%6,5).
+- Okuma: her düğme ~0,5 puan; kalan ~3 puan konumlu dünyanın genel bedeli (yetişemeyen savaşa girmez, kule yürüyerek, gank'ın bir kısmı hâlâ boşa). Ezilen scale comp %38,7 genişletilmiş bantta (%25-40, faz D tur 2). Erken comp %44,4 izlemede: Pick turundan sonra hâlâ %45'in altındaysa veriye (erken şampiyonların `e` değerleri, erken güç eğrisi) bakılacak.
+- Taraf farkı: eşit test takımlarında Mavi üst 14. dk'da melee aynada ~4 CS önde (§8.72'den beri ~3, farm ayarıyla ×1,36); Mavi %50,7 ile uyumlu, izleniyor (`LaneRulesTests` 5'te sınır).

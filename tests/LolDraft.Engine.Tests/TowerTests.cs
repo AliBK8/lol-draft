@@ -80,19 +80,19 @@ public sealed class TowerTests
 
     private static double Distance((double X, double Y) a, (double X, double Y) b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
-    // Kule baskısı tablosu (DESIGN.md §4.11 C): boş koridor 1 kişi %20, ek kişi +%15 (en fazla %60); savunan varsa
-    // fark başına %10 (en fazla %40); eşitlik/azınlık 0; iç ×0,5, inhibitör ×0,35.
+    // Kule baskısı tablosu (DESIGN.md §4.11 C): boş koridor 1 kişi %25, ek kişi +%15 (en fazla %60); savunan varsa
+    // fark başına %15 (en fazla %50); eşitlik/azınlık 0; iç ×0,5, inhibitör ×0,35.
     [Theory]
-    [InlineData(1, 0, 0, 0.2)]
-    [InlineData(3, 0, 0, 0.5)]
+    [InlineData(1, 0, 0, 0.25)]
+    [InlineData(3, 0, 0, 0.55)]
     [InlineData(5, 0, 0, 0.6)]
-    [InlineData(5, 1, 0, 0.4)]
-    [InlineData(2, 1, 0, 0.1)]
+    [InlineData(5, 1, 0, 0.5)]
+    [InlineData(2, 1, 0, 0.15)]
     [InlineData(2, 2, 0, 0)]
     [InlineData(1, 3, 0, 0)]
     [InlineData(0, 0, 0, 0)]
-    [InlineData(1, 0, 1, 0.1)]
-    [InlineData(5, 1, 2, 0.14)]
+    [InlineData(1, 0, 1, 0.125)]
+    [InlineData(5, 1, 2, 0.175)]
     public void Kule_ihtimali_kisi_sayisina_ve_kuleye_gore(int ours, int theirs, int tier, double expected) =>
         Assert.Equal(expected, MatchRun.TowerChance(ours, theirs, tier), 9);
 

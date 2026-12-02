@@ -55,11 +55,11 @@ internal sealed partial class MatchRun
     // fark başına %15 (en fazla %60); eşitlik ya da azınlıkta kule yok. İçerideki kule daha zor: dış ×1, iç ×0,7,
     // inhibitör ×0,5 (kapı yavaş açılır, kuşatma geç gelir).
     // Örnekler: top tek başına boş koridorda dış kule %35, iç %24,5. Grup (5) tek savunana karşı mid'de dış %60, iç %42.
-    private const double EmptyLaneTowerChance = 0.2;
+    private const double EmptyLaneTowerChance = 0.25;
     private const double EmptyLaneChancePerExtra = 0.15;
     private const double EmptyLaneMaxChance = 0.6;
-    private const double OutnumberChancePerPlayer = 0.1;
-    private const double OutnumberMaxChance = 0.4;
+    private const double OutnumberChancePerPlayer = 0.15;
+    private const double OutnumberMaxChance = 0.5;
     private static readonly double[] TierFactor = [1, 0.5, 0.35];
 
     internal static double TowerChance(int ours, int theirs, int tier)

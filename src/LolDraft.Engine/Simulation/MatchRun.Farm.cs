@@ -7,10 +7,11 @@ namespace LolDraft.Engine.Simulation;
 /// </summary>
 internal sealed partial class MatchRun
 {
-    // Dakikada 12 minyon (2 dalga × 6), 6 dilimde; normal tempoda %70'i kesilir → dilim başı 1,4 CS (dk'da 8,4).
+    // Dakikada 12 minyon (2 dalga × 6), 6 dilimde; koridordayken %95'i kesilir → dilim başı 1,9 CS (dk'da 11,4). Konumlu
+    // simülasyonda yolda / recall'da / çağrıdaki dilimler gider: 14. dk CS ~98 (gerçek 111; %70'le 73'tü, §8.73).
     private const int FarmSamplesPerMinute = 6;
     private const double MinionsPerMinute = 12;
-    private const double NormalFarmRate = 0.7;
+    private const double NormalFarmRate = 0.95;
     private const double GoldPerCs = 20;
 
     // Ezilenin kaçırdığı oran: 0,25 × |Δ|, en fazla yarısı. Kaçanın yarısını ezen keser, yarısı kuleye gider.

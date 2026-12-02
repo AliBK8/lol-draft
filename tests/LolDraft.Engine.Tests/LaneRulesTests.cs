@@ -135,8 +135,11 @@ public sealed class LaneRulesTests
             without += TopCsGap(simulator.Simulate(new MatchInput(WithTop(even.Blue, Melee), red, even.Seed)));
         }
 
-        Assert.True(withRule / matches > 5, $"Range'li üst ortalama CS farkı {withRule / matches:F1}");
-        Assert.True(Math.Abs(without / matches) < 3, $"Melee üst ortalama CS farkı {without / matches:F1}");
+        // Kuralın etkisi = aynı maçlarda range'li ile melee'li üstün farkı (2026-12-02: 15,3 − 4,2 = 11,1).
+        Assert.True((withRule - without) / matches > 7, $"Range'in kattığı CS farkı {(withRule - without) / matches:F1}");
+        // Melee aynada fark küçük ama sıfır değil: Mavi üst ~4 CS önde (konumlu simülasyon §8.72'den beri ~3, farm
+        // ayarıyla ×1,36). Taraf farkı DENGE.md'de izleniyor; 5'i geçerse bir şey bozulmuş demektir.
+        Assert.True(Math.Abs(without / matches) < 5, $"Melee üst ortalama CS farkı {without / matches:F1}");
 
         static TeamDraft WithTop(TeamDraft team, AttackRange range) =>
             new(Champ("b0", range, Fighter, null, new ChampionTags(frontline: 2), power: 6),

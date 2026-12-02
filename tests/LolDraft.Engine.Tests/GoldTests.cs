@@ -114,7 +114,8 @@ public sealed class GoldTests
         Assert.True(shutdowns > 100, $"Sadece {shutdowns} shutdown");
     }
 
-    // Bir dakikada kesilen CS ≤ yaşanan dilim sayısı × dilim başı en fazla (1,4 × 1,25). Dilimler 5, 15, ..., 55. sn.
+    // Bir dakikada kesilen CS ≤ yaşanan dilim sayısı × dilim başı en fazla (1,9 × 1,25; taban 12 × 0,95 / 6). Dilimler 5,
+    // 15, ..., 55. sn.
     [Fact]
     public void Olu_cs_kesemez()
     {
@@ -135,7 +136,7 @@ public sealed class GoldTests
                     var traded = result.Events.OfType<DecisionEvent>().Any(d => (int)(d.T / 60) + 1 >= m && (int)(d.T / 60) + 1 <= m + 1
                                                                                && (d.Blue == DecisionOption.Trade || d.Red == DecisionOption.Trade));
 
-                    Assert.True(gained <= alive * 1.75 + 1 + (traded ? 3 : 0), $"{id} {m}. dk: {gained} CS, {alive} dilim yaşadı");
+                    Assert.True(gained <= alive * 2.375 + 1 + (traded ? 3 : 0), $"{id} {m}. dk: {gained} CS, {alive} dilim yaşadı");
                 }
             }
         }
@@ -160,7 +161,8 @@ public sealed class GoldTests
             var red = frame.Champions.Skip(5).ToList();
 
             // Koridorcular ve ormancı çoğunlukla önde (konumlu simülasyonda güçlü taraf da yolda, savaşta, recall'da kamp ve
-            // minyon kaçırabilir; §17.12).
+            // minyon kaçırabilir; §17.12). Güçlü ormancı gank'ı daha sık atar ve fırsat kollar (MatchRun.Jungle.cs): o
+            // sürede kamp kesmez, ormancıda eşik daha düşük (2026-12-02: 500 maçın ~%75'i).
             foreach (var i in (int[])[0, 1, 2, 3])
             {
                 if (blue[i].Cs > red[i].Cs)
@@ -172,7 +174,7 @@ public sealed class GoldTests
         }
 
         Assert.True(goldAhead > MatchCount * 0.98, $"{goldAhead}/{MatchCount}");
-        Assert.All(Enumerable.Range(0, 4), i => Assert.True(ahead[i] > MatchCount * (i == 1 ? 0.8 : 0.95), $"rol {i} önde {ahead[i]}/{MatchCount}"));
+        Assert.All(Enumerable.Range(0, 4), i => Assert.True(ahead[i] > MatchCount * (i == 1 ? 0.7 : 0.95), $"rol {i} önde {ahead[i]}/{MatchCount}"));
     }
 
     // Defter olaylarla tutarlı: her kaynak, olay listesindeki karşılığının altını kadar.

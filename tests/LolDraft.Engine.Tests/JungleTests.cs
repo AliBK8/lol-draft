@@ -11,23 +11,32 @@ public sealed class JungleTests
 
     private readonly IMatchSimulator _simulator = MatchEngine.CreateSimulator();
 
+    // Ormancı fırsat kollar (MatchRun.Jungle.cs): kurban yoksa 15 sn sonra yeniden bakar, en fazla 2 kez; varışta kurban
+    // gitmişse de. En geç: pencerenin sonu + 2 × (en uzun yürüyüş ~50 sn + 15) = +130 sn.
+    private const double GankRetrySpill = 130;
+
     [Fact]
-    public void Gank_pencerelerde_ve_10_55_saniye_arasinda_her_pencerede_en_fazla_bir()
+    public void Gank_pencerede_ya_da_kollanarak_hemen_sonrasinda_her_pencereden_en_fazla_bir()
     {
+        var retried = 0;
         foreach (var events in Matches())
         {
-            // Gank yürüyerek (§17.12): olay varışta, karar anı = varış − yürüme (Lead). Pencere ve saniye karar anına göre.
+            // Gank yürüyerek (§17.12): olay varışta, karar anı = varış − yürüme (Lead).
             var ganks = GankMoves(events).Select(g => g.T - g.Lead).ToList();
             foreach (var decided in ganks)
             {
+                Assert.Contains(GankWindows, w => decided >= (w.From - 1) * 60 + 9 && decided <= w.To * 60 + GankRetrySpill);
                 var minute = (int)(decided / 60) + 1;
-                Assert.Contains(GankWindows, w => minute >= w.From && minute <= w.To);
-                Assert.InRange(decided % 60, 9, 55);
+                if (!GankWindows.Any(w => minute >= w.From && minute <= w.To) || decided % 60 is < 9 or > 55)
+                    retried++;
             }
 
-            foreach (var (from, to) in GankWindows)
-                Assert.True(ganks.Count(d => (int)(d / 60) + 1 >= from && (int)(d / 60) + 1 <= to) <= 1);
+            // Bir pencerenin gank zinciri (ilk deneme + kollamalar) en fazla bir gank getirir.
+            Assert.True(ganks.Count <= GankWindows.Length, $"{ganks.Count} gank");
         }
+
+        // Kollama gerçekten oluyor (pencere dışına taşan karar anları).
+        Assert.True(retried > 0);
     }
 
     [Fact]

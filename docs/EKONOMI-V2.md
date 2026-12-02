@@ -88,7 +88,7 @@ Her şampiyonun altını tutulur. Sayılar gerçek oyuna yakın seçildi ki veri
 | Baron | takıma kişi başı 300 + **Baron buff'ı** | |
 | Elder | altın yok, **Elder buff'ı** | |
 
-**CS kuralı (uygulandı, `MatchRun.Farm.cs`):** dakikada 12 minyon (2 dalga × 6), 10 sn'lik 6 dilimde. Normal tempoda %70'i kesilir: dilim başı 1,4 CS (dk'da 8,4). Her dilimde:
+**CS kuralı (uygulandı, `MatchRun.Farm.cs`):** dakikada 12 minyon (2 dalga × 6), 10 sn'lik 6 dilimde. Koridordayken %95'i kesilir: dilim başı 1,9 CS (dk'da 11,4). (İlk hâli %70'ti; konumlu simülasyonda yolda, recall'da, çağrıda olan dilimi kaçırıyor, 14. dk CS'si 102'den 73'e düşmüştü; gerçek veri 111. %95 ile 98; §8.73.) Her dilimde:
 ```
 kaçan  = taban × min(0,25 × |Δ|, 0,5)      // Δ: o dakikanın koridor Δ'sı (ormancıda orman akışı)
 ezilen = taban − kaçan                       // kule altında dalga kaçırır
@@ -242,8 +242,9 @@ Bugünkü sinerji kuralları (frontline, engage, AP dengesi, kombo) K5, K10, K11
 - Uygulama: `MatchRun.Pick.cs` (`PlayPreObjectiveCatch`), saniye `ScheduleObjective`'de seçilir. Ölçüm DENGE.md faz H3.
 
 ### 16.10 Kuşatma ve maç sonu
-- Şart: dk ≥ 16, o dakika objektif yok, **takım altın farkı ≥ eşik** (16. dk 7.000, dakikada −750, 20. dk'dan sonra 4.000; Baron buff'ı varken yarısı), en az bir koridorda dış ve iç kule yıkılmış, son kuşatmadan ≥ 3 dk. (Faz D: eskiden dk ≥ 20 ve sabit 4.000; önde olanlar birikip maçların %12'si tam 20. dk'da bitiyordu.)
-- Başarı ihtimali: takım savaşı (16.7) + K6 poke − **savunma avantajı 3** (savunan kule ve inhibitör altında; faz D ayar turu 2). Başarı → Nexus. Başarısız → **throw**: savunan savaşı kazanmış sayılır, kill'ler ödülle → fark kendiliğinden kapanır (sabit +10 kalktı).
+- Şart: dk ≥ 16, o dakika objektif yok, **takım altın farkı ≥ eşik** (16. dk 5.600, dakikada −400, 20. dk'dan sonra 4.000; Baron buff'ı varken yarısı; ilk hâli 16. dk 7.000, dakikada −750, §8.73), en az bir koridorda dış ve iç kule yıkılmış, son kuşatmadan ≥ 3 dk. (Faz D: eskiden dk ≥ 20 ve sabit 4.000; önde olanlar birikip maçların %12'si tam 20. dk'da bitiyordu.)
+- Başarı ihtimali: takım savaşı (16.7) + K6 poke − **savunma avantajı 2** (savunan kule ve inhibitör altında; faz D ayar turu 2'de 3, konumlu simülasyonda 2, §8.73).
+- Zaman (konumlu simülasyon, §8.72-8.73): karar 10. sn, savaş 45. sn. Sonraki dakikada objektif varsa **erken kuşatma**: çağrı 1. sn, savaş 36. sn; kapıdan Nexus'a koşu 50. sn'de biter, objektifin çağrısı (55. sn) kuşatmayı bölmez. Başarı → Nexus. Başarısız → **throw**: savunan savaşı kazanmış sayılır, kill'ler ödülle → fark kendiliğinden kapanır (sabit +10 kalktı).
 - Uygulandı (`MatchRun.Siege.cs`): saldıran = kuşatma anında altında önde olan; K6 poke adım 9'da. Puan (`ScoreSheet`) artık hiçbir karara girmiyor; sadece `Breakdown` çıktısında duruyor, karne gelince (adım 10) altın kaynakları dökümüyle değişecek.
 - Ölçüm (10.000 draft): süre 29,3 dk, maçların %52,7'si kuşatmayla bitiyor, erken comp %32,6'sını 35'ten önce bitiriyor (ilk kez hedefte), eşit draft'ta 15. dk 3.000+ önde olan %78,7 kazanıyor. **Bilinen:** bitişlerin %15'i tam 20. dakikada (ilk kuşatma dakikası birikiyor); faz D'de bakılacak (ör. ilk kuşatma için inhibitör şartı ya da eşiğin dakikayla artması).
 - **Kuşatma tipleri** (§8.61, 2026-11-28, geride olanın dönüş yolu): şart aynı; saldıranın açık inhibitörü yoksa **kapı kuşatması**, varsa **bitirme kuşatması**. Kapıyı kazanan o koridorun inhibitörünü yıkar (t + 8; kule altını); savunanın en fazla 4'ü ayaktaysa (en az 1'i düştü; ilk hâli 3, §8.65) durmadan Nexus'a yürür (t + 14), değilse maç sürer ve sonraki kuşatma 2 dk sonra (bitirme). Bitirme kuşatması eskisi gibi Nexus'la biter. Tutulan her kuşatmadan 12 sn sonra saldıranlardan en az 2'si ölüyse savunan **karşı atakla** en çok kulesi kalmış koridorda sıradaki kuleyi alır.

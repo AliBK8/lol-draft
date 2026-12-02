@@ -20,13 +20,15 @@ internal sealed partial class MatchRun
     // tam 20. dk'da bitiyordu (DESIGN.md faz D).
     private const int SiegeFullMinute = 20;
     private const double SiegeGoldLead = 4000;
-    private const double SiegeEarlyLeadPerMinute = 750;
+    private const double SiegeEarlyLeadPerMinute = 400;
     private const int SiegeTowersInLane = 2;
 
     // Savunanın ev sahibi avantajı: kule ve inhibitör altında savaşır, saldıranın d'si −3. Sadece önde olanı etkiler
     // (kuşatmaya önde olan gider); tutulursa throw: savunan kill ve ödül alır, fark kapanır. Faz D: önde olan farkı
-    // fazla kolay maça çeviriyordu (15. dk 5.000+ önde %82, hedef ~%75).
-    private const double SiegeDefenseBonus = 3;
+    // fazla kolay maça çeviriyordu (15. dk 5.000+ önde %82, hedef ~%75). Konumlu simülasyonda 3 → 2: önde olan
+    // kuşatmaya daha seyrek gelebiliyor (kule yürüyerek, objektif çağrıları), gelince biraz daha kolay kazansın
+    // (erken comp denge turu, DENGE.md).
+    private const double SiegeDefenseBonus = 2;
 
     // Buff'lar (DESIGN.md §16.7): Baron 3 dk kuşatma d +4 ve eşik yarıya; Elder 2 dk tüm takım savaşlarında d +6.
     private const double BaronBuffSeconds = 180;
@@ -71,19 +73,25 @@ internal sealed partial class MatchRun
     // Kuşatma çağrılan dakika (o dakika sayı üstünlüğüyle Baron'a başlanmaz).
     private int _siegeCalledMinute;
 
-    // Sonraki dakikada objektif varsa da kuşatma yok: çağrısı bu dakikanın 55. saniyesinde (savaştan 35 sn önce), takımlar
-    // kuşatmanın ortasında çukura döner, inhibitör düşmeden kalırdı.
+    // Sonraki dakikada objektif varsa kuşatma erken: çağrı 1., savaş 36. saniyede. Objektifin çağrısı bu dakikanın 55.
+    // saniyesinde (savaştan 35 sn önce); kapı kuşatması o ana kadar biter (inhibitör ~44, Nexus koşusu 50). Eskiden bu
+    // dakikada kuşatma hiç yoktu: önde olanın uygun dakikalarının ~%9'u gidiyordu, erken comp bitiremiyordu (DENGE.md).
+    // Örnek: ejder 21:30 → 20. dakikada (19:00-19:59) kuşatma çağrısı 19:01, savaş 19:36, ejder çağrısı 19:55.
+    private const int EarlySiegeCallSecond = 1;
+    private const int EarlySiegeSecond = 36;
+
     private void ScheduleSiege(int minute)
     {
-        if (minute >= SiegeMinMinute && !_objectiveAt.ContainsKey(minute) && !_objectiveAt.ContainsKey(minute + 1))
-        {
-            var callT = (minute - 1) * 60 + SiegeCallSecond;
-            At(callT, () => PlaySiege(minute, callT));
-        }
+        if (minute < SiegeMinMinute || _objectiveAt.ContainsKey(minute))
+            return;
+        var early = _objectiveAt.ContainsKey(minute + 1);
+        var callT = (minute - 1) * 60 + (early ? EarlySiegeCallSecond : SiegeCallSecond);
+        var fightT = (minute - 1) * 60 + (early ? EarlySiegeSecond : SiegeSecond);
+        At(callT, () => PlaySiege(minute, callT, fightT));
     }
 
-    // Kuşatmanın şartları (altın farkı, kapı, bekleme); tutarsa çağrı ve 45. saniyede kuşatma (RunSiege). Şartlar zar atmaz.
-    private void PlaySiege(int minute, double callT)
+    // Kuşatmanın şartları (altın farkı, kapı, bekleme); tutarsa çağrı ve savaş (RunSiege). Şartlar zar atmaz.
+    private void PlaySiege(int minute, double callT, double fightT)
     {
         // Sayı üstünlüğüyle Baron'a başlanan dakika (MatchRun.Baron.cs) objektifli dakika sayılır: kuşatma yok.
         if (_baronMinute == minute)
@@ -103,7 +111,6 @@ internal sealed partial class MatchRun
             || minute - _lastSiegeMinute < cooldown - tactics.Knobs.SiegeCooldownCut)
             return;
 
-        var fightT = (minute - 1) * 60 + SiegeSecond;
         _siegeCalledMinute = minute;
         MusterSiege(attacker, fightT, callT);
         At(fightT, () => RunSiege(attacker, minute, fightT));

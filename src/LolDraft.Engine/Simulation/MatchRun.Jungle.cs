@@ -86,11 +86,26 @@ internal sealed partial class MatchRun
         if (_objectiveAt.ContainsKey(minute))
             second = GankAfterObjectiveSecond + (second - GankMinSecond) / GankSecondSpan * (60 - 5 - GankAfterObjectiveSecond);
         var t = (minute - 1) * 60 + second;
-        At(t, () => PlayGank(minute, t, powerDiff, side));
+        At(t, () => PlayGank(minute, t, powerDiff, side, GankRetries));
+    }
+
+    // Ormancı fırsat kollar: gank başlarken ormancı müsait değilse ya da koridorda kurban yoksa (recall'dan, ölümden
+    // dönüyor), ya da varışta kurban gitmişse, 15 sn sonra yeniden bakar; en fazla 2 kez. Atan taraf aynı, koridor
+    // yeniden seçilir. Objektif çağrısından sonra ormancı görevde olduğu için yeniden deneme kendiliğinden biter.
+    // Örnek: gank 6:20, mid recall'dan dönüyor → 6:35 yeniden: bot'ta adc koridorunda → gank bot'a.
+    private const int GankRetries = 2;
+    private const double GankRetrySeconds = 15;
+
+    private void RetryGank(double t, double powerDiff, TeamSide side, int retries)
+    {
+        if (retries <= 0)
+            return;
+        var retryT = t + GankRetrySeconds;
+        AtAnyTime(retryT, () => PlayGank((int)(retryT / 60) + 1, retryT, powerDiff, side, retries - 1));
     }
 
     // Zar sırası: (atan belli değilse) taraf, koridor, (şartlar tutarsa) support katılımı, başarı.
-    private void PlayGank(int minute, double t, double powerDiff, TeamSide? forcedSide)
+    private void PlayGank(int minute, double t, double powerDiff, TeamSide? forcedSide, int retries)
     {
         // Gank'ı atan taraf: p_Mavi = clamp(1 / (1 + e^(−(G_eff_jg farkı)/4))). Eşit ormancıda %50.
         // Prototipte sıkıştırılmıyordu (fark 9'da ~%90.5); her olay ihtimali gibi %10-%90.
@@ -112,7 +127,10 @@ internal sealed partial class MatchRun
         // düzenin koridorunda, savaşta / yolda değil).
         var victim = Team(side.Opponent()).Champions.FirstOrDefault(c => Post(c) == lane && IsInLane(c, t));
         if (victim is null || !_deaths.IsAlive(jungler, t) || _world.ModeAt(jungler.Id, t) != Movement.Mode.Idle)
+        {
+            RetryGank(t, powerDiff, side, retries);
             return;
+        }
 
         // Support sadece lane fazında ve bot dışındaki koridora katılır (bot'ta zaten orada).
         // Kısa devre sırası önemli: önceki şartlardan biri tutmazsa zar atılmaz (JS && ile aynı).
@@ -131,19 +149,24 @@ internal sealed partial class MatchRun
         if (withSupport)
             _world.Send(support.Id, t, front, Math.Max(arrival, supportArrival) + GankMoveTail);
         var supportInTime = withSupport && supportArrival <= arrival + GankSupportLate;
-        AtAnyTime(arrival, () => ResolveGank(side, lane, jungler, support, victim, supportInTime, roll, arrival, arrival - t));
+        AtAnyTime(arrival, () =>
+        {
+            if (!ResolveGank(side, lane, jungler, support, victim, supportInTime, roll, arrival, arrival - t))
+                RetryGank(arrival, powerDiff, side, retries);
+        });
     }
 
     // Support gank'a ormancıdan en fazla bu kadar sn sonra varırsa gank'ta sayılır.
     private const double GankSupportLate = 3;
 
-    // Gank varışta: kurban hâlâ koridorunda değilse (öldü, recall, savaşa gitti) gank boşa gider, yazılmaz.
-    private void ResolveGank(TeamSide side, Lane lane, ChampionProfile jungler, ChampionProfile support, ChampionProfile victim,
+    // Gank varışta: kurban hâlâ koridorunda değilse (öldü, recall, savaşa gitti) gank olmaz, yazılmaz (false: ormancı
+    // yeniden kollar).
+    private bool ResolveGank(TeamSide side, Lane lane, ChampionProfile jungler, ChampionProfile support, ChampionProfile victim,
         bool withSupport, double roll, double t, double walked)
     {
         // Yürüyüş sırasında düzen değiştiyse kurban başka koridora geçmiş olabilir: o koridorda değilse gank yok.
         if (!_deaths.IsAlive(jungler, t) || Post(victim) != lane || !IsInLane(victim, t))
-            return;
+            return false;
         string[] parts = withSupport ? [jungler.Id, support.Id] : [jungler.Id];
         _events.Add(new MoveEvent(t, "", parts, lane, River: null, (int)Math.Ceiling(walked), GankMoveTail));
 
@@ -170,5 +193,7 @@ internal sealed partial class MatchRun
             var who = withSupport ? $"{jungler.Name} ve {support.Name}" : jungler.Name;
             _events.Add(new GankFailEvent(t, $"{who} {LaneName(lane)} koridorda boşa gitti", side, lane));
         }
+
+        return true;
     }
 }

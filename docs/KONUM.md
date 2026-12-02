@@ -120,7 +120,7 @@ Replay sürümü artar (v2). Eski replay'ler için bkz. S2.
 
 1. ~~**Grafik:** `data/map-graph.json` üretme aracı (düğümler, süreler, çizgiler) ve onu ekranda gösteren bir kontrol çizimi.~~ → bitti (§8.70): 39 düğüm, 267 kenar, grafik / doğrudan yol ortalama 1,001.
 2. ~~**Motor, sadece kayıt:** şampiyonlar görevlerine göre yürür, `path` yazılır. **Sonuçlar bit bit aynı** (parmak izi testi). Denge riski yok. Ekran `path`'i çizer; kontrol: kill / kule / savaş anında kim nerede (bu oturumdaki teşhis ölçümünün aynısı).~~ → bitti (§8.71): iz olaylardan (`Choreography`), replay v2, ekran çizer; parmak izi aynı. Not: bu adımda iz maç bittikten sonra olaylardan kurulur; 3. adımda simülasyon sırasında sorulacak (alt sistemler kim nerede, kaç sn'de varır diye bakacak).
-3. ~~**Olaylar konuma bağlanır:** savaş katılımı, kill yeri, kule baskısı, gank yürüyüşü. Ardından denge turu (60.000 draft, DENGE.md). Ek doğrulama: simülasyondaki "yürüme süresi → katılım" ve "rol × faz bölge payı" tabloları, gerçek veriyle (17.2) yan yana.~~ → motor kısmı bitti (§8.72, §17.12); denge turu açık (DENGE.md: erken comp ve Pick zayıfladı).
+3. ~~**Olaylar konuma bağlanır:** savaş katılımı, kill yeri, kule baskısı, gank yürüyüşü. Ardından denge turu (60.000 draft, DENGE.md). Ek doğrulama: simülasyondaki "yürüme süresi → katılım" ve "rol × faz bölge payı" tabloları, gerçek veriyle (17.2) yan yana.~~ → motor kısmı bitti (§8.72, §17.12); erken comp denge turu bitti (§8.73, DENGE.md), Pick turu açık.
 4. ~~**Ekranın tahmin katmanı silinir.**~~ → 2. adımda yapıldı (§8.71): ekran artık izi çiziyordu.
 
 ## 17.10 Riskler
@@ -156,7 +156,9 @@ değişince (düzen, kule düştü) yeniden yürür. Recall periyodik, yaklaşan
   girer; savaş ihtimalinde sayılır); daha uzak ya da çağrılmamış: yok (savaş 4'e 5). Arkadan kapatma: geç gelen,
   düzende çukurun öbür yan koridorundaysa (eski seçim kuralı) arkadan girer.
 - **Gank:** ormancı kararı verdiği an yürür; kurban o an koridorunun ön hattında olan rakip. Kill varışta; kurban o anda
-  orada değilse (öldü, recall, savaşa gitti) gank boşa gider, yazılmaz.
+  orada değilse (öldü, recall, savaşa gitti) gank olmaz, yazılmaz. Ormancı **fırsat kollar** (§8.73): gank başlarken
+  kendisi müsait değilse ya da koridorda kurban yoksa, ya da varışta kurban gitmişse 15 sn sonra yeniden bakar (en fazla
+  2 kez; atan taraf aynı, koridor yeniden seçilir). İlk hâlinde 15. dk'dan önceki gank'ların %42'si kayboluyordu.
 - **Kule:** kule baskısı koridorda **fiziksel olarak** bulunanlarla (ön hat ya da kule düğümü). Tutarsa oradakiler kuleye
   yürür, kule varışta düşer.
 - **Koridor anlatıcısı, CS, sürpriz, split, yakalanma, istila:** "koridorunda mı" ve "orada kim var" dünyadan (eski

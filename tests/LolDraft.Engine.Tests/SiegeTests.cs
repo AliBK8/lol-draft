@@ -10,8 +10,8 @@ public sealed class SiegeTests
     private readonly IMatchSimulator _simulator = MatchEngine.CreateSimulator();
 
     [Theory]
-    [InlineData(16, 7000)]
-    [InlineData(18, 5500)]
+    [InlineData(16, 5600)]
+    [InlineData(18, 4800)]
     [InlineData(20, 4000)]
     [InlineData(30, 4000)]
     public void Erken_kusatma_daha_buyuk_fark_ister(int minute, double expected)
@@ -20,23 +20,32 @@ public sealed class SiegeTests
     }
 
     [Fact]
-    public void Kusatma_16_dakikadan_sonra_objektifsiz_dakikalarin_45_saniyesinde()
+    public void Kusatma_16_dakikadan_sonra_objektifsiz_dakikalarin_45_saniyesinde_objektif_oncesi_36()
     {
-        var count = 0;
-        foreach (var events in Results().Select(r => r.Events))
+        var (count, early) = (0, 0);
+        foreach (var result in Results())
         {
-            // Kuşatma toplanması: 45. sn'deki SiegeEvent (son savaşın toplanması 55. sn'de).
+            var events = result.Events;
+            // Kuşatma toplanması: 45. sn'deki SiegeEvent (son savaşın toplanması 55. sn'de). Sonraki dakikada objektif
+            // varsa kuşatma erken: 36. sn, objektifin çağrısından (55. sn) önce biter.
             var objectiveMinutes = events.OfType<ObjectiveEvent>().Select(o => (int)(o.T / 60) + 1).ToHashSet();
-            foreach (var siege in events.OfType<SiegeEvent>().Where(s => s.T % 60 == 45))
+            foreach (var siege in events.OfType<SiegeEvent>().Where(TestEvents.IsSiegeFight))
             {
                 var minute = (int)(siege.T / 60) + 1;
                 Assert.True(minute >= 16);
                 Assert.DoesNotContain(minute, objectiveMinutes);
+                if (siege.T % 60 == 36)
+                {
+                    // Erken kuşatma maçı bitirdiyse sonraki dakikanın objektifi hiç oynanmaz.
+                    Assert.True(objectiveMinutes.Contains(minute + 1) || result.End.Minute == minute, $"{siege.T}: erken kuşatma ama sonraki dakikada objektif yok");
+                    early++;
+                }
                 count++;
             }
         }
 
         Assert.True(count > 0);
+        Assert.True(early > 0);
     }
 
     // Kuşatma tipleri (§8.61): kapı kuşatması kazanılınca kuşatmanın koridorunda inhibitör düşer (t + 8), bitirme
@@ -48,7 +57,7 @@ public sealed class SiegeTests
         var gates = 0;
         foreach (var result in Results())
         {
-            var sieges = result.Events.OfType<SiegeEvent>().Where(s => s.T % 60 == 45).ToList();
+            var sieges = result.Events.OfType<SiegeEvent>().Where(TestEvents.IsSiegeFight).ToList();
             var previousOpenedGate = false;
             for (var i = 0; i < sieges.Count; i++)
             {
@@ -90,7 +99,7 @@ public sealed class SiegeTests
         foreach (var result in Results().Where(r => r.End.Kind == MatchEndKind.Siege))
         {
             var nexus = result.Events.OfType<NexusEvent>().Single();
-            var siege = result.Events.OfType<SiegeEvent>().Last(s => s.T % 60 == 45 && s.T < nexus.T);
+            var siege = result.Events.OfType<SiegeEvent>().Last(s => TestEvents.IsSiegeFight(s) && s.T < nexus.T);
             var inhibitors = result.Events.OfType<TowerEvent>().Where(e => e.Side == nexus.Side && e.Tier == 2).ToList();
             if (nexus.T == siege.T + 8)
             {
@@ -193,7 +202,7 @@ public sealed class SiegeTests
         var (sieges, ahead) = (0, 0);
         foreach (var result in Results())
         {
-            foreach (var siege in result.Events.OfType<SiegeEvent>().Where(s => s.T % 60 == 45))
+            foreach (var siege in result.Events.OfType<SiegeEvent>().Where(TestEvents.IsSiegeFight))
             {
                 sieges++;
                 var towers = result.Events.OfType<TowerEvent>().Where(e => e.Side == siege.Side && e.T < siege.T);

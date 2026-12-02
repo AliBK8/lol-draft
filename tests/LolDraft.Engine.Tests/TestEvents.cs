@@ -5,6 +5,12 @@ namespace LolDraft.Engine.Tests;
 /// <summary>Olay listesinden "kim o an nerede" sorusuna cevap veren test yardımcıları.</summary>
 internal static class TestEvents
 {
+    /// <summary>
+    /// Şartlı kuşatmanın savaşı: dakikanın 45. saniyesi; sonraki dakikada objektif varsa erken kuşatma, 36. saniye
+    /// (MatchRun.Siege.cs). Son savaştan sonra Nexus'a yürüyüş 55. saniyede.
+    /// </summary>
+    public static bool IsSiegeFight(SiegeEvent siege) => siege.T % 60 is 45 or 36;
+
     public static bool IsDead(IReadOnlyList<MatchEvent> events, string id, double t) =>
         events.OfType<KillEvent>().Any(k => k.VictimId == id && k.T <= t && t < k.Until);
 
@@ -13,7 +19,7 @@ internal static class TestEvents
     public static bool IsAway(IReadOnlyList<MatchEvent> events, string id, double t) =>
         events.OfType<MoveEvent>().Any(m =>
             m.ParticipantIds.Contains(id) && m.T <= t && t < m.T + (m.River is null ? 20 : 25))
-        || events.Any(e => (e is ObjectiveEvent || (e is SiegeEvent && e.T % 60 == 45)) && e.T <= t && t < e.T + 25
+        || events.Any(e => (e is ObjectiveEvent || (e is SiegeEvent siege && IsSiegeFight(siege))) && e.T <= t && t < e.T + 25
                            && !IsDead(events, id, e.T))
         // Yakalanma (DESIGN.md §4.11 D): tek başına yakalamada avcılar 20 sn; yardım gelip savaş olduysa herkes 25 sn.
         || events.OfType<CatchEvent>().Any(c => c.T <= t
@@ -63,7 +69,7 @@ internal static class TestEvents
     // kazanılan kapı kuşatmasının inhibitörü (kuşatmadan 8 sn sonra) ve throw'dan 12 sn sonraki karşı atak da.
     public static HashSet<double> PostFightTimes(IReadOnlyList<MatchEvent> events) =>
         events.OfType<ObjectiveEvent>().Select(o => o.T + 12)
-            .Concat(events.OfType<SiegeEvent>().Where(s => s.T % 60 == 45).Select(s => s.T + 8))
+            .Concat(events.OfType<SiegeEvent>().Where(IsSiegeFight).Select(s => s.T + 8))
             .Concat(events.OfType<ThrowEvent>().Select(e => e.T + 12))
             .ToHashSet();
 }
