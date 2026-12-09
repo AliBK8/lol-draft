@@ -92,7 +92,9 @@ internal sealed class World
 
     /// <param name="home">Şampiyonun evi (düzenin koridorunun ön hattı); null: ormancı kamp programında.</param>
     /// <param name="fightSoon">[başlangıç, başlangıç + süre] içinde takvimde savaş var mı (recall basılmaz).</param>
-    public World(MapGraph graph, TeamDraft blue, TeamDraft red, Func<string, int?> home, Func<double, double, bool> fightSoon)
+    /// <param name="standing">Takımın rakibinin o an ayaktaki kuleleri (MapGraph.TowerBit maskesi): yol kule kuralıyla.</param>
+    public World(MapGraph graph, TeamDraft blue, TeamDraft red, Func<string, int?> home, Func<double, double, bool> fightSoon,
+        Func<TeamSide, int> standing)
     {
         _graph = graph;
         _home = home;
@@ -102,7 +104,7 @@ internal sealed class World
             for (var slot = 0; slot < team.Champions.Count; slot++)
             {
                 var id = team.Champions[slot].Id;
-                var body = new Body(id, side, slot, new Walker(graph, side, Base(side)))
+                var body = new Body(id, side, slot, new Walker(graph, side, Base(side), () => standing(side)))
                 {
                     Jungle = slot == 1 ? new JungleState(Hash($"{id}:{(side == TeamSide.Blue ? "blue" : "red")}")) : null,
                 };

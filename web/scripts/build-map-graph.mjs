@@ -12,6 +12,9 @@
 // 4. Kenarın süresi: çizginin uzunluğu / yürüme hızı (~345 oyun birimi/sn). Çizgi gereksiz köşelerinden ayıklanır.
 // 5. Üs bölgesi: bir tarafın üssünden geçen kenar `base` ile işaretlenir. Rakip bu kenarı geçiş yolu olarak
 //    kullanamaz (sadece üsse giden kuşatma); motorun yol aramasının kuralı (§17.3).
+// 6. Kule menzili: kenarın çizgisi, uçlarında olmayan bir kuleye menzilden (750 oyun birimi ≈ 30 harita birimi) yakın
+//    geçiyorsa o kule `towers`'a yazılır. Motor, kule ayaktayken rakip için bu kenarı kapatır (§17.3 kule kuralı).
+//    Örnek: bot-center → red-mid-f1 kırmızı mid dış kulesinin 25 birim yanından geçer: kule ayaktayken mavi kullanamaz.
 //
 // Kullanım: npm run mapgraph   (görsel ya da geometri değişince; çıktı repoda)
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -25,6 +28,8 @@ const CELL = grid.cell
 const NEAR = 14
 /** Üs bölgeleri (harita birimi, dikdörtgen): görseldeki üs karesi. Mid üs kulesi içeride, top ve bot üs kulesi kapıda. */
 const BASE_REGION = { blue: [0, 435, 165, 600], red: [435, 0, 600, 165] }
+/** Kule menzili (harita birimi): oyundaki 750 birim × 600 / 14990. */
+const TOWER_RANGE = (750 * 600) / 14990
 
 const open = new Uint8Array(N * N)
 grid.rows.forEach((row, y) => {
@@ -214,7 +219,12 @@ for (let a = 0; a < nodes.length; a++)
     if (between) continue
     const points = simplify(raw, 1)
     const base = SIDES.find((side) => raw.some((p) => inRegion(p, BASE_REGION[side])))
-    edges.push({ a, b, points, seconds: lengthOf(points) / WALK_SPEED, ...(base ? { base } : {}) })
+    // Menzilinden geçilen kuleler (uçlardaki hariç): ızgara yolunun hücreleriyle ölçülür (çizgiden daha doğru).
+    const towers = nodes
+      .filter((c, k) => c.kind === 'tower' && k !== a && k !== b)
+      .filter((c) => raw.some((p) => Math.hypot(p[0] - c.point[0], p[1] - c.point[1]) < TOWER_RANGE))
+      .map((c) => c.id)
+    edges.push({ a, b, points, seconds: lengthOf(points) / WALK_SPEED, ...(base ? { base } : {}), ...(towers.length ? { towers } : {}) })
   }
 
 // --- 4. Sağlama: grafikte en kısa süre, ızgaradaki doğrudan yolun süresinden ne kadar uzun ---
@@ -267,7 +277,7 @@ if (unreachable.length) throw new Error(`ulaşılamayan çiftler:\n${unreachable
 
 const graph = {
   version: 1,
-  note: 'npm run mapgraph (web/scripts/build-map-graph.mjs) üretir; elle düzenlenmez. Koordinat: harita birimi (600×600, geometry.ts). seconds: yürüme süresi (oyun sn). base: kenar o tarafın üssünden geçer (rakip için geçiş yolu değil, §17.3).',
+  note: 'npm run mapgraph (web/scripts/build-map-graph.mjs) üretir; elle düzenlenmez. Koordinat: harita birimi (600×600, geometry.ts). seconds: yürüme süresi (oyun sn). base: kenar o tarafın üssünden geçer (rakip için geçiş yolu değil, §17.3). towers: kenar bu kulelerin menzilinden geçer (kule ayaktayken rakip için kapalı, §17.3).',
   walkSpeed: round(WALK_SPEED * 1000) / 1000,
   baseRegion: BASE_REGION,
   // `cell` (ızgara hücresi) sadece bu araçta: dosyaya girmez.
@@ -277,11 +287,12 @@ const graph = {
     b: nodes[e.b].id,
     seconds: round(e.seconds),
     ...(e.base ? { base: e.base } : {}),
+    ...(e.towers ? { towers: e.towers } : {}),
     points: e.points.map((p) => [round(p[0]), round(p[1])]),
   })),
 }
 // Tek satırlık düğüm ve kenar kayıtları: dosya okunur, fark (diff) anlamlı kalır.
 const lines = JSON.stringify(graph, null, 1)
 writeFileSync(TARGET, lines + '\n')
-console.log(`düğüm ${nodes.length}, kenar ${edges.length}, üsten geçen kenar ${edges.filter((e) => e.base).length}`)
+console.log(`düğüm ${nodes.length}, kenar ${edges.length}, üsten geçen kenar ${edges.filter((e) => e.base).length}, kule menzilinden geçen ${edges.filter((e) => e.towers).length}`)
 console.log(`grafik / doğrudan yol süresi: ortalama ${(sum / count).toFixed(3)}, en kötü ${worst.ratio.toFixed(2)} (${worst.from} → ${worst.to}: ${worst.graph?.toFixed(1)} sn / ${worst.direct?.toFixed(1)} sn)`)

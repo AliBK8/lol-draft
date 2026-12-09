@@ -43,6 +43,89 @@ public sealed class MovementTests(ITestOutputHelper output)
         Assert.InRange(seconds, 1, 40);
     }
 
+    // --- Kule kuralı (MapGraph): ayaktaki rakip kule geçiş yolu değil ---
+
+    [Fact]
+    public void Ayaktaki_rakip_kulenin_dibinden_gecilmez_kule_dusunce_yol_acilir()
+    {
+        // Mavi mid'den kırmızı kurtlara: kulesiz kısa yol kırmızı mid dış kulesinin dibinden (eski davranış).
+        var (from, to, tower) = (Graph["mid-center"].Index, Graph["red-wolves"].Index, Graph["red-mid-0"].Index);
+        Assert.Contains(tower, Graph.Route(TeamSide.Blue, from, to, MapGraph.NoTowers));
+
+        // Kule ayaktayken nehirden dolanır, birkaç saniye uzun.
+        var standing = Graph.Route(TeamSide.Blue, from, to, MapGraph.AllTowers);
+        Assert.DoesNotContain(tower, standing);
+        var extra = Graph.Seconds(TeamSide.Blue, from, to, MapGraph.AllTowers) - Graph.Seconds(TeamSide.Blue, from, to, MapGraph.NoTowers);
+        Assert.InRange(extra, 0.1, 10);
+
+        // Kule düşünce eski yol açılır.
+        var fallen = MapGraph.AllTowers & ~(1 << MapGraph.TowerBit("mid", 0));
+        Assert.Contains(tower, Graph.Route(TeamSide.Blue, from, to, fallen));
+    }
+
+    [Fact]
+    public void Ayaktaki_rakip_kuleye_saldiri_icin_varilir()
+    {
+        var route = Graph.Route(TeamSide.Blue, Graph["mid-center"].Index, Graph["red-mid-0"].Index, MapGraph.AllTowers);
+        Assert.Equal("red-mid-0", Graph.Nodes[route[^1]].Id);
+        Assert.InRange(Graph.Seconds(TeamSide.Blue, Graph["mid-center"].Index, Graph["red-mid-0"].Index, MapGraph.AllTowers), 1, 10);
+    }
+
+    [Fact]
+    public void Butun_kuleler_ayaktayken_hicbir_yol_rakip_kulenin_icinden_ya_da_menzilinden_gecmez()
+    {
+        // Kuralla yolu olmayan çift kulesiz tabloya düşerdi (güvenlik): grafikte böyle çift yok.
+        foreach (var side in (TeamSide[])[TeamSide.Blue, TeamSide.Red])
+        {
+            for (var a = 0; a < Graph.Nodes.Count; a++)
+            {
+                for (var b = 0; b < Graph.Nodes.Count; b++)
+                {
+                    var route = Graph.Route(side, a, b, MapGraph.AllTowers);
+                    for (var k = 1; k < route.Count; k++)
+                    {
+                        Assert.False(k < route.Count - 1 && IsTower(route[k], side.Opponent()), $"{side}: {Graph.Nodes[a].Id} → {Graph.Nodes[b].Id} {Graph.Nodes[route[k]].Id} içinden");
+                        var edge = Graph.Edges[Graph.EdgeBetween(route[k - 1], route[k])];
+                        Assert.False(edge.Towers.Any(t => IsTower(t, side.Opponent())), $"{side}: {Graph.Nodes[a].Id} → {Graph.Nodes[b].Id} menzilden");
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Macta_yuruyus_ayaktaki_rakip_kulenin_menzilinden_gecmez()
+    {
+        // Her adımın başında rakibin ayaktaki kuleleri (yürüyüşün planlandığı an daha erken: o an daha çok kule ayaktaydı,
+        // kural daha sıkıydı). Kulenin içinden geçiş grafik testinde; burada kuleye varış anında yeni emir (kuleden dönüş,
+        // izinli) ile ayırt edilemez.
+        var (steps, inRange) = (0, 0);
+        for (uint seed = 0; seed < 30; seed++)
+        {
+            var input = TestTeams.Match(seed);
+            var result = MatchEngine.CreateSimulator().Simulate(input);
+            var towers = result.Events.OfType<TowerEvent>().ToList();
+            foreach (var (id, track) in result.Tracks)
+            {
+                var side = input.Blue.Champions.Any(c => c.Id == id) ? TeamSide.Blue : TeamSide.Red;
+                foreach (var step in track.Where(s => s.From != s.To))
+                {
+                    steps++;
+                    var fallen = towers.Where(e => e.Side == side && e.T <= step.T0)
+                        .Select(e => $"{(side == TeamSide.Blue ? "red" : "blue")}-{e.Lane.ToString().ToLowerInvariant()}-{e.Tier}").ToHashSet();
+                    var edge = Graph.Edges[Graph.EdgeBetween(Graph[step.From].Index, Graph[step.To].Index)];
+                    if (edge.Towers.Any(t => IsTower(t, side.Opponent()) && !fallen.Contains(Graph.Nodes[t].Id)))
+                        inRange++;
+                }
+            }
+        }
+
+        output.WriteLine($"adım {steps}, ayaktaki rakip kulenin menzilinden geçen {inRange}");
+        Assert.Equal(0, inRange);
+    }
+
+    private static bool IsTower(int node, TeamSide side) => Graph.Nodes[node].Side == side && Graph.Nodes[node].TowerBit >= 0;
+
     [Fact]
     public void Iz_kesintisiz_ve_deterministik()
     {
@@ -147,7 +230,7 @@ public sealed class MovementTests(ITestOutputHelper output)
 
     private static readonly MatchInput Teams = TestTeams.Match(1);
 
-    // Sade dünya: herkesin evi koridorunun ortası (ormancı kamp programında), takvimde savaş yok.
+    // Sade dünya: herkesin evi koridorunun ortası (ormancı kamp programında), takvimde savaş yok, bütün kuleler ayakta.
     private static World NewWorld(Func<string, int?>? home = null) => new(Graph, Teams.Blue, Teams.Red,
         home ?? (id => id switch
         {
@@ -155,7 +238,7 @@ public sealed class MovementTests(ITestOutputHelper output)
             "leblanc" or "kassadin" => Graph["mid-center"].Index,
             "leesin" or "sejuani" => null,
             _ => Graph["bot-center"].Index,
-        }), (_, _) => false);
+        }), (_, _) => false, _ => MapGraph.AllTowers);
 
     private static bool At(IReadOnlyDictionary<string, IReadOnlyList<TrackStep>> tracks, string id, double t, string node)
     {

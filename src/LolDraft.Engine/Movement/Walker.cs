@@ -12,8 +12,11 @@ internal readonly record struct Place(int From, int To, double F)
 /// <summary>
 /// Tek şampiyonun izi (DESIGN.md §17.4): adımlar ve üstlerinde işlemler. Yürüyüş grafikte takım kuralıyla; yeni yürüyüş
 /// eskisini o anda keser (kenarın ortasındaysa ileri ya da geri, hangisi kısaysa). Zar yok.
+/// Yol, yürüyüşün anında ayakta olan rakip kulelere göre (<paramref name="standing"/>, MapGraph kule kuralı): kule
+/// yürüyüş sürerken düşse de yol değişmez (bir sonraki yürüyüşte açılır).
 /// </summary>
-internal sealed class Walker(MapGraph graph, TeamSide side, int spawn)
+/// <param name="standing">O an rakibin ayaktaki kuleleri (MapGraph.TowerBit maskesi).</param>
+internal sealed class Walker(MapGraph graph, TeamSide side, int spawn, Func<int> standing)
 {
     private readonly List<TrackStep> _steps = [new TrackStep(0, 0, graph.Nodes[spawn].Id, graph.Nodes[spawn].Id, 0, 0)];
 
@@ -68,14 +71,19 @@ internal sealed class Walker(MapGraph graph, TeamSide side, int spawn)
     /// <summary>t anındaki yerden düğüme yürüme süresi (sn).</summary>
     public double Travel(double t, int to) => Travel(PlaceAt(t), to);
 
-    public double Travel(Place place, int to) => Options(place).Min(o => o.Seconds + graph.Seconds(side, o.Node, to));
+    public double Travel(Place place, int to)
+    {
+        var towers = standing();
+        return Options(place).Min(o => o.Seconds + graph.Seconds(side, o.Node, to, towers));
+    }
 
     /// <summary>t anında kes ve düğüme yürü; varış anını döndürür.</summary>
     public double Walk(double t, int to)
     {
         Cut(t);
         var from = PlaceAt(t);
-        var best = Options(from).MinBy(o => o.Seconds + graph.Seconds(side, o.Node, to));
+        var towers = standing();
+        var best = Options(from).MinBy(o => o.Seconds + graph.Seconds(side, o.Node, to, towers));
         if (best.First is { } first)
         {
             var d = (1 - first.F0) * EdgeSeconds(first.From, first.To);
@@ -83,7 +91,7 @@ internal sealed class Walker(MapGraph graph, TeamSide side, int spawn)
             t += d;
         }
 
-        var route = graph.Route(side, best.Node, to);
+        var route = graph.Route(side, best.Node, to, towers);
         for (var k = 1; k < route.Count; k++)
         {
             var d = EdgeSeconds(route[k - 1], route[k]);

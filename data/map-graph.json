@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "npm run mapgraph (web/scripts/build-map-graph.mjs) üretir; elle düzenlenmez. Koordinat: harita birimi (600×600, geometry.ts). seconds: yürüme süresi (oyun sn). base: kenar o tarafın üssünden geçer (rakip için geçiş yolu değil, §17.3).",
+ "note": "npm run mapgraph (web/scripts/build-map-graph.mjs) üretir; elle düzenlenmez. Koordinat: harita birimi (600×600, geometry.ts). seconds: yürüme süresi (oyun sn). base: kenar o tarafın üssünden geçer (rakip için geçiş yolu değil, §17.3). towers: kenar bu kulelerin menzilinden geçer (kule ayaktayken rakip için kapalı, §17.3).",
  "walkSpeed": 13.8092,
  "baseRegion": {
   "blue": [
@@ -513,6 +513,9 @@
    "b": "blue-top-f2",
    "seconds": 11.5,
    "base": "blue",
+   "towers": [
+    "blue-top-2"
+   ],
    "points": [
     [
      72,
@@ -553,6 +556,9 @@
    "b": "blue-bot-f2",
    "seconds": 12,
    "base": "blue",
+   "towers": [
+    "blue-bot-2"
+   ],
    "points": [
     [
      72,
@@ -1193,6 +1199,9 @@
    "b": "red-top-f2",
    "seconds": 11.9,
    "base": "red",
+   "towers": [
+    "red-top-2"
+   ],
    "points": [
     [
      528,
@@ -1237,6 +1246,9 @@
    "b": "red-bot-f2",
    "seconds": 11.5,
    "base": "red",
+   "towers": [
+    "red-bot-2"
+   ],
    "points": [
     [
      528,
@@ -2297,6 +2309,9 @@
    "a": "blue-top-2",
    "b": "blue-mid-f2",
    "seconds": 9.2,
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      52,
@@ -2321,6 +2336,9 @@
    "b": "blue-bot-f2",
    "seconds": 16.6,
    "base": "blue",
+   "towers": [
+    "blue-bot-2"
+   ],
    "points": [
     [
      52,
@@ -4368,6 +4386,9 @@
    "a": "blue-bot-0",
    "b": "red-mid-f1",
    "seconds": 28.3,
+   "towers": [
+    "red-mid-0"
+   ],
    "points": [
     [
      425,
@@ -5369,6 +5390,9 @@
    "b": "blue-top-f2",
    "seconds": 16.3,
    "base": "blue",
+   "towers": [
+    "blue-top-2"
+   ],
    "points": [
     [
      176,
@@ -5436,6 +5460,9 @@
    "a": "blue-bot-2",
    "b": "blue-mid-f2",
    "seconds": 9.3,
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      176,
@@ -5775,6 +5802,9 @@
    "a": "red-top-0",
    "b": "blue-mid-f1",
    "seconds": 29.4,
+   "towers": [
+    "blue-mid-0"
+   ],
    "points": [
     [
      178,
@@ -6573,6 +6603,9 @@
    "a": "red-top-2",
    "b": "red-mid-f2",
    "seconds": 9.2,
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      424,
@@ -6593,6 +6626,9 @@
    "b": "red-bot-f2",
    "seconds": 16.1,
    "base": "red",
+   "towers": [
+    "red-bot-2"
+   ],
    "points": [
     [
      424,
@@ -8993,6 +9029,9 @@
    "b": "red-top-f2",
    "seconds": 16.4,
    "base": "red",
+   "towers": [
+    "red-top-2"
+   ],
    "points": [
     [
      549,
@@ -9068,6 +9107,9 @@
    "a": "red-bot-2",
    "b": "red-mid-f2",
    "seconds": 8.8,
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      549,
@@ -9343,6 +9385,9 @@
    "a": "top-center",
    "b": "blue-mid-f1",
    "seconds": 25,
+   "towers": [
+    "blue-mid-0"
+   ],
    "points": [
     [
      84.3,
@@ -10082,6 +10127,9 @@
    "a": "bot-center",
    "b": "red-mid-f1",
    "seconds": 24.8,
+   "towers": [
+    "red-mid-0"
+   ],
    "points": [
     [
      515.7,
@@ -10731,6 +10779,9 @@
    "a": "blue-top-f2",
    "b": "blue-mid-f2",
    "seconds": 10.4,
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      51,
@@ -10751,6 +10802,9 @@
    "b": "blue-bot-f2",
    "seconds": 18,
    "base": "blue",
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      51,
@@ -10838,6 +10892,9 @@
    "b": "blue-krugs",
    "seconds": 25.8,
    "base": "blue",
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      51,
@@ -10928,6 +10985,9 @@
    "a": "blue-mid-f1",
    "b": "blue-wolves",
    "seconds": 6.6,
+   "towers": [
+    "blue-mid-1"
+   ],
    "points": [
     [
      224.5,
@@ -11060,6 +11120,9 @@
    "a": "blue-mid-f1",
    "b": "pit-baron",
    "seconds": 15.4,
+   "towers": [
+    "blue-mid-0"
+   ],
    "points": [
     [
      224.5,
@@ -11115,6 +11178,9 @@
    "a": "blue-mid-f2",
    "b": "blue-bot-f2",
    "seconds": 10.9,
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      175.5,
@@ -11142,6 +11208,9 @@
    "a": "blue-mid-f2",
    "b": "blue-blue",
    "seconds": 16,
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      175.5,
@@ -11205,6 +11274,9 @@
    "a": "blue-mid-f2",
    "b": "blue-gromp",
    "seconds": 16.6,
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      175.5,
@@ -11820,6 +11892,9 @@
    "b": "blue-blue",
    "seconds": 26,
    "base": "blue",
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      229,
@@ -11994,6 +12069,9 @@
    "b": "blue-gromp",
    "seconds": 26.6,
    "base": "blue",
+   "towers": [
+    "blue-mid-2"
+   ],
    "points": [
     [
      229,
@@ -12667,6 +12745,9 @@
    "a": "red-top-f2",
    "b": "red-mid-f2",
    "seconds": 10.8,
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      373.5,
@@ -12687,6 +12768,9 @@
    "b": "red-bot-f2",
    "seconds": 17.8,
    "base": "red",
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      373.5,
@@ -12707,6 +12791,9 @@
    "b": "red-blue",
    "seconds": 26.2,
    "base": "red",
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      373.5,
@@ -12869,6 +12956,9 @@
    "b": "red-gromp",
    "seconds": 26.6,
    "base": "red",
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      373.5,
@@ -13167,6 +13257,9 @@
    "a": "red-mid-f1",
    "b": "pit-dragon",
    "seconds": 15.5,
+   "towers": [
+    "red-mid-0"
+   ],
    "points": [
     [
      378.5,
@@ -13206,6 +13299,9 @@
    "a": "red-mid-f2",
    "b": "red-bot-f2",
    "seconds": 10.1,
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      427.5,
@@ -13233,6 +13329,9 @@
    "a": "red-mid-f2",
    "b": "red-blue",
    "seconds": 16.1,
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      427.5,
@@ -13304,6 +13403,9 @@
    "a": "red-mid-f2",
    "b": "red-gromp",
    "seconds": 16.6,
+   "towers": [
+    "red-mid-2"
+   ],
    "points": [
     [
      427.5,

@@ -124,9 +124,15 @@ internal sealed partial class MatchRun
     {
         var defender = attacker.Opponent();
         var lane = SiegeLane(attacker, HasOpenBase(attacker));
+        _siegeLanes[fightT] = lane;
         var node = lane is { } l ? Node($"{Name(defender)}-{Name(l)}-2") : _world.Base(defender);
         Muster(fightT, callT, node, node, _blue.Champions.Concat(_red.Champions));
     }
+
+    // Çağrıda seçilen kuşatma koridoru (anahtar savaşın saniyesi). Kuşatma, hâlâ uygunsa bu koridordan olur: arada
+    // düzen değişse de (24:30 geç oyun kararı) takım çağrıldığı kapıda. Eskiden kuşatma anında yeniden seçiliyordu:
+    // takım bot kapısında toplanıp mid'e kuşatma yazılıyordu, inhibitöre yürüyüş objektif çağrısına takılıyordu.
+    private readonly Dictionary<double, Lane> _siegeLanes = [];
 
     // Kuşatmanın kendisi: şartlar tuttu (PlaySiege) ya da ace'den sonra bitirmeye gidildi (MatchRun.FollowUp.cs, şart yok).
     // Zar sırası: başarı, sonra kill sayısı (kill'ler kendi saniyelerinde).
@@ -149,7 +155,7 @@ internal sealed partial class MatchRun
         // (inhibitör). Kapıyı kazanan ancak savunanı dağıttıysa maçı bitirir; dar kazandıysa bitirmek için bir kuşatma
         // daha gerekir, savunanın arada bir şansı daha olur.
         var finishing = HasOpenBase(attacker);
-        var lane = SiegeLane(attacker, finishing);
+        var lane = _siegeLanes.TryGetValue(t, out var called) && IsSiegeLane(attacker, called, finishing) ? called : SiegeLane(attacker, finishing);
         _events.Add(new SiegeEvent(t, "", attacker, Lead: 20, Tail: 4, lane));
 
         if (SiegeRng.NextDouble() < probability)
@@ -234,13 +240,16 @@ internal sealed partial class MatchRun
     // kapı kuşatması inhibitörü ayakta olan koridordan (§8.61). İhtimal koridora göre değişmez.
     private Lane SiegeLane(TeamSide side, bool finishing)
     {
-        var open = ((Lane[])[Lane.Mid, Lane.Top, Lane.Bot]).Where(l =>
-        {
-            var destroyed = _towersDestroyed[(int)side, (int)l];
-            return finishing ? destroyed >= TowersPerLane : destroyed == SiegeTowersInLane;
-        }).ToList();
+        var open = ((Lane[])[Lane.Mid, Lane.Top, Lane.Bot]).Where(l => IsSiegeLane(side, l, finishing)).ToList();
         if (_layout[(int)side] == MapLayout.Group && _posts[(int)side][0] is { } group && open.Contains(group))
             return group;
         return open.MaxBy(l => _towersDestroyed[(int)side, (int)l]);
+    }
+
+    // Koridor kuşatmaya uygun mu: bitirmede inhibitörü düşmüş, kapıda dış ve iç kulesi düşmüş, inhibitörü ayakta.
+    private bool IsSiegeLane(TeamSide side, Lane lane, bool finishing)
+    {
+        var destroyed = _towersDestroyed[(int)side, (int)lane];
+        return finishing ? destroyed >= TowersPerLane : destroyed == SiegeTowersInLane;
     }
 }

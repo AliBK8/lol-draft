@@ -43,7 +43,24 @@ internal sealed partial class MatchRun
     private readonly List<(double T, Action Job)> _carried = [];
 
     private void CreateWorld() =>
-        _world = new World(MapGraph.Default, _blue, _red, HomeNode, FightSoon);
+        _world = new World(MapGraph.Default, _blue, _red, HomeNode, FightSoon, StandingEnemyTowers);
+
+    /// <summary>
+    /// Takımın rakibinin ayaktaki kuleleri (MapGraph kule kuralı): yürüyüşler bunların dibinden ve menzilinden geçmez.
+    /// Örnek: mavi, kırmızının mid dış kulesini yıktı → maskede mid'in 0. biti kapalı, mavi kurtlara kule arasından gidebilir.
+    /// </summary>
+    private int StandingEnemyTowers(TeamSide side)
+    {
+        var mask = 0;
+        foreach (var lane in Lanes)
+        {
+            // _towersDestroyed[side, lane]: side'ın o koridorda yıktığı kule sayısı; sıradakiler ayakta.
+            for (var tier = _towersDestroyed[(int)side, (int)lane]; tier < TowersPerLane; tier++)
+                mask |= 1 << MapGraph.TowerBit(Name(lane), tier);
+        }
+
+        return mask;
+    }
 
     private ChampionProfile Profile(string id) => Team(_sideOf[id]).Champions[_slotOf[id]];
 
@@ -200,7 +217,7 @@ internal sealed partial class MatchRun
             var useTp = false;
             if (_slotOf[c.Id] == 0 && arrival > fightT + TpWorthSeconds && _world.TpReady(c.Id, callT))
             {
-                var byTp = callT + World.TpChannel + MapGraph.Default.Seconds(_sideOf[c.Id], ward, node);
+                var byTp = callT + World.TpChannel + MapGraph.Default.Seconds(_sideOf[c.Id], ward, node, StandingEnemyTowers(_sideOf[c.Id]));
                 useTp = byTp < arrival;
                 if (useTp)
                     arrival = byTp;

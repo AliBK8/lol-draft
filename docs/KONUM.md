@@ -12,7 +12,7 @@ Motor gerçek bir simülasyon olur. Her şampiyonun her an haritada bir **yeri**
 | Savaşa kim girer | Zar ve kural ("objektifte yaşayan herkes") | **Zamanında yetişen** girer, biraz geç kalan geç girer, uzaktaki hiç giremez |
 | Kill | Katil ve kurban zarla seçilir, nerede oldukları önemsiz | Katil kurbanın **yanında** olmalı |
 | Kule | Düzenin (§4.11) sayısıyla düşer, ekranda kimse yok | Yanında saldıran **varken** düşer |
-| Yol | Ekranda A*, takım bilmiyor (rakip üsten geçebiliyor) | Motor yolu seçer; rakip üs yürüme grafiğinde yok |
+| Yol | Ekranda A*, takım bilmiyor (rakip üsten geçebiliyor) | Motor yolu seçer; rakip üs ve ayaktaki rakip kule geçiş yolu değil |
 
 **Değişmeyen:** "kim kazanır" hesabı. Güç ve altın (§16), K kuralları, %10-%90 sınırı, oyun planı, karar anları, mini savaş aynı. Değişen sadece *kim, nerede, ne zaman* katmanı. İlke aynı: eğlence gerçekçilikten önce, geride olanın gerçek şansı var, gerçek veri yön verir (§1).
 
@@ -57,6 +57,10 @@ Kenarların **yürüme süresi** var. Süreler yürünebilir ızgaradan (`navgri
 **Rakip üs kuralı:** bir takımın üs düğümleri rakip için kapalı. Rakip oradan geçerek bir yere gidemez. Sadece kuşatmada (inhibitör, nexus) o düğümlere girilir, girilen yer de bir varış noktası olur, geçiş yolu değil.
 
 Örnek: kırmızı ADC bot'ta, Herald 40 sn sonra. Motor en kısa yolu grafikte arar. Mavi üs kapalı olduğu için yol bot nehri → mid → üst nehir olur, 30 sn. ADC zamanında yetişir. Bugünkü gibi mavi üs üzerinden 630 birimlik bir yol çıkamaz.
+
+**Kule kuralı** (2026-12-09, §8.74): ayaktaki rakip kule de geçiş yolu değil. Kulenin düğümüne varılabilir (kuleye saldırı), ama oradan devam edilmez. Kulenin menzilinden (750 oyun birimi ≈ 30 harita birimi) geçen kenar kule ayaktayken rakibe kapalı; grafik dosyasında kenarın `towers` alanı. Kule düşünce yol açılır. Kural üs kuralından farklı olarak kuşatmada da geçerli. Yol, yürüyüşün başladığı andaki kulelere göre seçilir.
+
+Örnek: mavi mid'de, hedef kırmızı kurtlar. Kırmızı mid dış kulesi ayaktayken yol kulenin dibinden değil nehirden geçer (mid-center → river-bot → red-wolves, ~5 sn uzun). Kule düşünce kısa yol (red-mid-0 → red-mid-f1 → red-wolves) açılır.
 
 ## 17.4 Şampiyonun durumu
 

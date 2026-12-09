@@ -483,3 +483,19 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 - Son ölçümün diğerleri: Mavi %50,7 ±0,3, süre 30,1 dk, kill 24,2, kule 7,6, kuşatmayla biten %48,8, 14. dk CS 98,3, 15. dk 3.000-4.999 önde %67,4 (hedef %70-80, altında, konumludan önce de ~%67). Kimlikler Engage %53,3 · Pick %47,7 · Split %48,4 (diğerleri bantta). Bitişler 17-20. dakikaya da yayıldı (%6,5).
 - Okuma: her düğme ~0,5 puan; kalan ~3 puan konumlu dünyanın genel bedeli (yetişemeyen savaşa girmez, kule yürüyerek, gank'ın bir kısmı hâlâ boşa). Ezilen scale comp %38,7 genişletilmiş bantta (%25-40, faz D tur 2). Erken comp %44,4 izlemede: Pick turundan sonra hâlâ %45'in altındaysa veriye (erken şampiyonların `e` değerleri, erken güç eğrisi) bakılacak.
 - Taraf farkı: eşit test takımlarında Mavi üst 14. dk'da melee aynada ~4 CS önde (§8.72'den beri ~3, farm ayarıyla ×1,36); Mavi %50,7 ile uyumlu, izleniyor (`LaneRulesTests` 5'te sınır).
+
+## Kule kuralı (2026-12-09, §8.74)
+
+60.000 draft (seed 1). Ayaktaki rakip kule geçiş yolu değil + kuşatma çağrıdaki koridordan. Erken comp turunun son ölçümü (§8.73) → şimdi:
+
+| Ölçüm | §8.73 | Kule kuralı |
+|---|---|---|
+| Mavi | %50,7 ±0,3 | %50,7 ±0,3 |
+| Süre / kill / kule | 30,1 dk / 24,2 / 7,6 | 30,0 dk / 24,0 / 7,6 |
+| Kuşatmayla biten | %48,8 | %49,5 |
+| 15. dk 3.000-4.999 / 5.000+ önde | %67,4 / %78,1 | %67,5 / %78,1 |
+| Erken comp / 35'ten önce / ezilen scale comp | %44,4 / %27,0 / %38,7 | %44,5 / %27,2 / %38,0 |
+| Engage / Pick / Split | %53,3 / %47,7 / %48,4 | %53,5 / %47,5 / %48,4 |
+
+- Okuma: bütün farklar hata payının içinde. Kural yürüyüşlerin %2,6'sını değiştirdi, rakip ormana kule dibinden giden yollar nehirden ~5 sn uzuyor; bu sonuçlara yansımıyor. Denge ayarı gerekmiyor.
+- Şampiyonlarda kenar: Orianna %56,0 ±1,3, Alistar %55,3, Seraphine %55,1; Shaco %44,3, Nidalee %45,3 (Pyke ve Draven bilinçli). Orianna faz H turunda bantta getirilmişti, şimdi üst kenarın biraz dışında: izleniyor (tek ölçüm, hata payı ±1,3).

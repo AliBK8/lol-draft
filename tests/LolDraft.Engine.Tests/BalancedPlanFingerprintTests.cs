@@ -10,14 +10,14 @@ namespace LolDraft.Engine.Tests;
 /// bir şeyi değiştirdi (hata) ya da motor bilerek değişti (o zaman parmak izi yenilenir ve denge yeniden ölçülür).
 /// Yenilemeler: 2026-11-27 alt sistem başına zar akışları (DESIGN.md §4.1; davranış aynı, zarlar başka akıştan);
 /// 2026-11-27 harita düzeni (§4.11, motor bilerek değişti); 2026-11-27 kule baskısı (§4.11 C); 2026-11-27 konumlu yakalanma + arkadan kapatma (§4.11 D); 2026-11-28 yardım geç gelir (§8.51); 2026-11-28 ejder kararı olayı (§4.10 ②: Savaş × Savaş eski kural, denge raporu bayt bayt aynı);
-/// 2026-11-28 mini savaş ve geç oyun kararı (F3, §8.53: motor bilerek değişti); 2026-11-28 kuşatma tipleri (§8.61); 2026-11-28 K10 hafifledi (§8.62); 2026-11-28 Baron'un zamanı (§8.63); 2026-11-28 savaş sonrası ve ace karar olayları (§8.64: varsayılanla olaylar aynı, karar olayları eklendi; denge raporu bayt bayt aynı); 2026-11-28 kapıda 1 ölü yeter (§8.65); 2026-12-01 konumlu simülasyon (§17, §8.72: motor bilerek değişti, savaşa yetişen girer; denge DENGE.md); 2026-12-02 erken comp denge turu (§8.73: ormancı kollar, farm ve kule ayarı, erken kuşatma, savunma 2, eşik eğimi 400).
+/// 2026-11-28 mini savaş ve geç oyun kararı (F3, §8.53: motor bilerek değişti); 2026-11-28 kuşatma tipleri (§8.61); 2026-11-28 K10 hafifledi (§8.62); 2026-11-28 Baron'un zamanı (§8.63); 2026-11-28 savaş sonrası ve ace karar olayları (§8.64: varsayılanla olaylar aynı, karar olayları eklendi; denge raporu bayt bayt aynı); 2026-11-28 kapıda 1 ölü yeter (§8.65); 2026-12-01 konumlu simülasyon (§17, §8.72: motor bilerek değişti, savaşa yetişen girer; denge DENGE.md); 2026-12-02 erken comp denge turu (§8.73: ormancı kollar, farm ve kule ayarı, erken kuşatma, savunma 2, eşik eğimi 400); 2026-12-09 kule kuralı (§8.74: ayaktaki rakip kule geçiş yolu değil, kuşatma çağrıdaki koridordan).
 /// </summary>
 public sealed class BalancedPlanFingerprintTests
 {
     private const int MatchCount = 100;
 
     // Match, Even, Stomp, Split × 100 seed: olaylar (tip, saniye, metin), sonuç ve dakika kareleri.
-    private const string Expected = "3215D2F440CBB99288926DD01AB0DBB4735DC191E28161425A2AEF8C9912E713";
+    private const string Expected = "5C4942DD83A68A2639370948598814F1A9BCB60504EACAA4B4F08E2C4CFDFAD7";
 
     [Fact]
     public void Dengeli_x_Dengeli_plansiz_motorla_bit_bit_ayni()
