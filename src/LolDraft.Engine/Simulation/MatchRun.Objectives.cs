@@ -34,7 +34,7 @@ internal sealed partial class MatchRun
     private readonly int[] _dragons = new int[2];
     private TeamSide? _soul;
 
-    // Bu dakika objektif varsa 30. saniyeye kaydolur; ondan 8-25 sn önce objektif öncesi yakalama (MatchRun.Pick.cs).
+    // Bu dakika objektif varsa 30. saniyeye kaydolur; ondan 24-30 sn önce objektif öncesi yakalama (MatchRun.Pick.cs).
     // Zar sırası: yakalamanın saniyesi kayıtta.
     private void ScheduleObjective(int minute)
     {

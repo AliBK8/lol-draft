@@ -499,3 +499,20 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 
 - Okuma: bütün farklar hata payının içinde. Kural yürüyüşlerin %2,6'sını değiştirdi, rakip ormana kule dibinden giden yollar nehirden ~5 sn uzuyor; bu sonuçlara yansımıyor. Denge ayarı gerekmiyor.
 - Şampiyonlarda kenar: Orianna %56,0 ±1,3, Alistar %55,3, Seraphine %55,1; Shaco %44,3, Nidalee %45,3 (Pyke ve Draven bilinçli). Orianna faz H turunda bantta getirilmişti, şimdi üst kenarın biraz dışında: izleniyor (tek ölçüm, hata payı ±1,3).
+
+## Pick turu (2026-12-12, §8.75)
+
+60.000 draft (seed 1). Objektif öncesi pusu kurbanın çukura giden yolunda (ara durak ya da çukurun başı), karar savaştan 24-30 sn önce. Kule kuralı (§8.74) → şimdi:
+
+| Ölçüm | Kule kuralı | Pick turu |
+|---|---|---|
+| Mavi | %50,7 ±0,3 | %50,7 ±0,3 |
+| Süre / kill / kule | 30,0 dk / 24,0 / 7,6 | 30,0 dk / 24,3 / 7,6 |
+| Kuşatmayla biten | %49,5 | %49,5 |
+| 15. dk 3.000-4.999 / 5.000+ önde | %67,5 / %78,1 | %67,7 / %78,0 |
+| Erken comp / 35'ten önce / ezilen scale comp | %44,5 / %27,2 / %38,0 | %45,9 / %28,2 / %37,1 |
+| Engage / Pick / Split | %53,5 / %47,5 / %48,4 | %53,0 / %49,4 ±0,7 / %48,4 |
+
+- Okuma: Pick bantta (%47-53). Eksik olan buluşmaydı: eski yerde (avcının ormanı) zarı tutan pusuların %75'i buluşamıyordu. Eşleşmeler: Pick vs Split %52,2, vs Koruma %48,1, vs Dive %48,6, vs Poke %48,9; Engage vs Pick %55,2. Maç başı yakalanma 1,14.
+- Erken comp %45,9: %45'in üstünde, plan gereği `e` değerlerine bakılmadı. 35'ten önce bitirme %28,2, hedefin (%30-45) biraz altında, izleniyor. Diğerleri hata payında.
+- Şampiyonlarda kenar: üstte Sejuani %55,5 ±1,3, Alistar %54,7, Seraphine %54,5 (Orianna %56,0 → %54,3); altta Pick şampiyonları hâlâ kenarda: Blitzcrank %46,4, Nidalee %45,7, Shaco %45,2, Elise %45,1, ayrıca Ryze %45,1, Lucian %46,0 (Pyke %41,2 ve Draven %43,6 bilinçli). Kimlik dengelendi; şampiyon tek tek ayrı konu.

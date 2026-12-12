@@ -235,9 +235,10 @@ Bugünkü sinerji kuralları (frontline, engage, AP dengesi, kombo) K5, K10, K11
 - Ölçüm (5.000 maç, yakalanmalı / yakalanmasız): maç başı 0,6 yakalanma, ortalama ödül ~680. Eşit draft'ta 15. dk 5.000+ önde olan %79,4 / %81,3, erken vs scale'de %73,4 / %74,9 kazanıyor; büyük farkta ~2 puan geri dönüş.
 
 **Objektif öncesi yakalama (faz H3, kullanıcıyla; draft gücü, geri dönüş kapısı değil):** pick comp'un gerçek yolu "objektiften önce birini yakala, 5'e 4 savaş". Yukarıdaki yakalanma önde/geride farkına bakar; bu draft'a bakar.
-- Her objektif savaşından (ejder, Herald, Baron, Elder, son savaş) **8-25 sn önce rastgele bir anda**, `pick` toplamı fazla olan takım bir deneme yapar: `p = min(%4 × pick farkı, %25)`.
+- Her objektif savaşından (ejder, Herald, Baron, Elder, son savaş) **24-30 sn önce rastgele bir anda** (çağrıdan hemen sonra; ilk hâli 8-25, Pick turu §8.75), `pick` toplamı fazla olan takım bir deneme yapar: `p = min(%4 × pick farkı, %25)`.
 - Kurban: rakibin koridorundakilerden (ölü/savaşta değil) rastgele biri; kaçma `0,2 + 0,1 × mob`. Katil: pick'i en yüksek müsait oyuncu (eşitlikte nehre yakınlık). Normal kill (altın, ödül, respawn).
-- Yeniden doğma 20-45 sn: yakalanan savaşa yetişmez, savaş 5'e 4 (16.7 katılımcılar). Log: "Baron öncesi pusu: Jinx alt koridorda yakalandı, kill Blitzcrank aldı".
+- Yeniden doğma 20-45 sn: yakalanan savaşa yetişmez, savaş 5'e 4 (16.7 katılımcılar). Log: "Baron öncesi pusu: Jinx çukurun başında yakalandı, kill Blitzcrank aldı".
+- Yer (konumlu simülasyon, Pick turu §8.75): kurbanın çukura giden yolunda. Önce yoldaki ara duraklar (avcının kurbandan önce varabildiği ilk durak), yoksa çukurun başı (iki takım yerleşirken, ikisi de varınca). Savaştan 2 sn önce buluşamazlarsa pusu yok. İlk konumlu hâlinde yer avcının kendi ormanındaki kamptı, zar tutan pusuların %75'i buluşamıyordu.
 - Örnek: pick 9 vs 4 → %20; Baron'dan 15 sn önce adc yakalanırsa Baron savaşı 5'e 4.
 - Uygulama: `MatchRun.Pick.cs` (`PlayPreObjectiveCatch`), saniye `ScheduleObjective`'de seçilir. Ölçüm DENGE.md faz H3.
 

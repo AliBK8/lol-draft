@@ -1,4 +1,5 @@
 using LolDraft.Engine.Events;
+using LolDraft.Engine.Map;
 using LolDraft.Engine.Randomness;
 
 namespace LolDraft.Engine.Simulation;
@@ -190,19 +191,59 @@ internal sealed partial class MatchRun
         return helpers;
     }
 
+    // Pusuda avcı ve kurban durağa en fazla bu kadar sn uzaksa orada sayılır (kenar üstünde yuvarlama payı).
+    private const double AmbushPresenceSeconds = 1;
+
+    // Pusu durağı olabilir mi: çukurun kendisi (savaş orada), üsler ve kurbanın kendi kuleleri (kule altı) değil.
+    private static bool IsAmbushSpot(int node, TeamSide prey)
+    {
+        var n = MapGraph.Default.Nodes[node];
+        return n.Kind != "pit" && n.Base is null && !(n.Kind == "tower" && n.Side == prey);
+    }
+
+    // Grafik düğümünden olayın yeri: koridor düğümü → koridor, kamp → o takımın ormanı (istila kamplarından biriyse
+    // kampıyla), nehir → yer alanları boş.
+    private static CatchLocation SpotOf(int node)
+    {
+        var n = MapGraph.Default.Nodes[node];
+        var parts = n.Id.Split('-');
+        if (n.Kind is "tower" or "lane")
+            return new CatchLocation(parts.Contains("top") ? Lane.Top : parts.Contains("mid") ? Lane.Mid : Lane.Bot, null, null);
+        if (n.Kind == "camp")
+        {
+            JungleCamp? camp = parts[^1] switch
+            {
+                "wolves" => JungleCamp.Wolves,
+                "raptors" => JungleCamp.Raptors,
+                "krugs" => JungleCamp.Krugs,
+                _ => null,
+            };
+            return new CatchLocation(null, n.Side, camp);
+        }
+
+        return new CatchLocation(null, null, null);
+    }
+
+    // Log'daki yer: koridor / orman metni (Place), nehirde üst ya da alt nehir, çukurun başı.
+    private string PlaceOf(int node, CatchLocation spot) =>
+        spot.Lane is not null || spot.Jungle is not null ? Place(spot)
+        : MapGraph.Default.Nodes[node].Kind == "pit" ? "çukurun başında"
+        : MapGraph.Default.Nodes[node].Id == "river-top" ? "üst nehirde" : "alt nehirde";
+
     private string Place(CatchLocation spot) =>
         spot.Lane is { } lane ? $"{LaneName(lane)} koridorda" : $"{spot.Jungle!.Value.DisplayName()} ormanında";
 
     // Objektif öncesi yakalama (faz H3, kullanıcıyla): draft'ın pick gücü objektife taşınır. Objektif savaşından
-    // 8-25 sn önce (rastgele) pick toplamı fazla olan takım rakibinden birini yakalamayı dener:
+    // 24-30 sn önce (rastgele; çağrıdan hemen sonra, yürüyüşün başında; eskiden 8-25) pick toplamı fazla olan takım
+    // rakibinden birini yakalamayı dener (yer: kurbanın çukura giden yolunda, aşağıda):
     //   p = min(%4 × pick farkı, %25) · kurban: rakibin koridorundakilerden rastgele · kaçma: 0,2 + 0,1 × mob
     // Yeniden doğma 20-45 sn: yakalanan savaşa yetişmez, savaş 5'e 4 (savaşa sadece yaşayanlar girer).
-    // Örnek: pick 9 vs 4 → %20; Baron'dan 15 sn önce adc yakalanırsa Baron savaşı 5'e 4.
+    // Örnek: pick 9 vs 4 → %20; Baron'a gelirken adc yakalanırsa Baron savaşı 5'e 4.
     // Mevcut yakalanmadan (önde olan yakalanır, geri dönüş) ayrı: bu, önde/geride bakmaz, draft'tan gelir.
     private const double PreCatchChancePerPick = 0.04;
     private const double PreCatchMaxChance = 0.25;
-    private const double PreCatchMinLead = 8;
-    private const double PreCatchMaxLead = 25;
+    private const double PreCatchMinLead = 24;
+    private const double PreCatchMaxLead = 30;
 
     private static double PreCatchLeadSeconds(double roll) => PreCatchMinLead + roll * (PreCatchMaxLead - PreCatchMinLead);
 
@@ -236,32 +277,58 @@ internal sealed partial class MatchRun
         if (CatchRng.NextDouble() < EscapeChance(victim))
             return;
 
-        // Yer (DESIGN.md §4.11 D): avcının ormanında, objektifin yarısında (ejder/Elder alt, Herald/Baron üst; son savaş
-        // zarla). Yardım yok: objektife koşarken pusuya düşer (ayarı faz H3'te, cevapsız).
-        bool? half = objective switch
-        {
-            Objective.Dragon or Objective.Elder => false,
-            Objective.Herald or Objective.Baron => true,
-            _ => null,
-        };
-        var top = half ?? CatchRng.NextIndex(2) == 0;
-        var spot = new CatchLocation(null, hunter, JungleHalfCamp(hunter, top));
-        // Buluşma: avcı ve kurban pusu kampına yürür; savaştan 2 sn önce buluşamıyorlarsa pusu yok. Avcı pusudan sonra
-        // çukura devam eder (savaşa varışı yeniden yazılır).
-        var node = CampNode(hunter, spot.Camp!.Value);
+        // Yer (Pick turu, 2026-12-09): kurbanın çukura giden yolu üstünde.
+        //   1. Yoldaki ara duraklar (nehir, kamp, koridor; üsler ve kurbanın kendi kuleleri hariç): avcının kurbandan önce
+        //      varabildiği ilk durak. Avcı orada bekler, kurban geçerken yakalanır.
+        //   2. Yoksa çukurun başı (yolun sonu): iki takım savaştan önce çukurun çevresine yerleşirken; ikisi de çağrıyla
+        //      oraya yürüyor, pusu ikisi de varınca (gerçekte pick'lerin çoğu burada: çalıya göz atarken).
+        // Savaştan 2 sn önce buluşamıyorlarsa pusu yok. Yardım yok: objektife koşarken pusuya düşer.
+        // Eskiden yer avcının kendi ormanındaki kamptı: kurbanın yolunda değildi, pusuların %75'i buluşamıyordu. Grafikte
+        // çoğu yol koridordan çukura tek kenar (ara durak yok): pusuların çoğu çukurun başında.
+        // Örnek: Kırmızı adc bot'tan ejdere yürüyor, bot nehrine 12:11'de varacak; Mavi'nin Elise'i oraya 12:06'da varır,
+        // bekler: adc 12:11'de nehirde yakalanır, ejder savaşı 5'e 4. Adc çukura doğrudan gidiyorsa: 12:17'de varır, Elise
+        // 12:15'te orada: adc 12:17'de çukurun başında yakalanır.
         var fightT = (minute - 1) * 60 + ObjectiveSecond;
-        var meet = t + Math.Max(_world.SecondsTo(killer.Id, t, node), _world.SecondsTo(victim.Id, t, node));
-        if (meet > fightT - 2)
+        int? node = null;
+        var meet = 0.0;
+        foreach (var (n, passes) in _world.Upcoming(victim.Id, t))
+        {
+            if (passes > fightT - 2)
+                break;
+            if (IsAmbushSpot(n, prey) && t + _world.SecondsTo(killer.Id, t, n) <= passes)
+            {
+                (node, meet) = (n, passes);
+                break;
+            }
+        }
+
+        // Çukurun başı: ikisi de çağrıldıysa varış anları çağrının kaydında.
+        if (node is null && _musters.TryGetValue(fightT, out var called)
+            && called.TryGetValue(victim.Id, out var victimAt) && called.TryGetValue(killer.Id, out var killerAt)
+            && Math.Max(Math.Max(victimAt, killerAt), t) <= fightT - 2)
+        {
+            (node, meet) = (PitNode(objective), Math.Max(Math.Max(victimAt, killerAt), t));
+        }
+
+        if (node is not { } spotNode)
             return;
-        Gather([killer, victim], t, node, stay: 0);
+
+        // Avcı durağa yürür ve kurban geçene kadar bekler (çukurun başındaysa zaten oraya yürüyor); pusudan sonra çukura
+        // devam eder (savaşa varışı yeniden yazılır).
+        if (spotNode != PitNode(objective))
+            _world.Send(killer.Id, t, spotNode, meet);
+        var spot = SpotOf(spotNode);
         AtAnyTime(meet, () =>
         {
-            if (!_deaths.IsAlive(killer, meet) || !_deaths.IsAlive(victim, meet))
+            // Arada planlar değiştiyse (biri öldü, kurban başka yere çağrıldı) ikisi orada değil: pusu yok.
+            if (!_deaths.IsAlive(killer, meet) || !_deaths.IsAlive(victim, meet)
+                || _world.SecondsTo(killer.Id, meet, spotNode) > AmbushPresenceSeconds
+                || _world.SecondsTo(victim.Id, meet, spotNode) > AmbushPresenceSeconds)
                 return;
-            _events.Add(new CatchEvent(meet, "", hunter, victim.Id, [killer.Id], [], null, hunter, spot.Camp, Probability: null,
+            _events.Add(new CatchEvent(meet, "", hunter, victim.Id, [killer.Id], [], spot.Lane, spot.Jungle, spot.Camp, Probability: null,
                 (int)Math.Ceiling(meet - t), CatchMoveTail));
             Kill(hunter, killer, victim, meet,
-                $"{BeforeObjective(objective)} öncesi pusu: {victim.Name} {Place(spot)} yakalandı, kill {killer.Name} aldı");
+                $"{BeforeObjective(objective)} öncesi pusu: {victim.Name} {PlaceOf(spotNode, spot)} yakalandı, kill {killer.Name} aldı");
             if (_musters.TryGetValue(fightT, out var arrivals) && arrivals.ContainsKey(killer.Id))
                 arrivals[killer.Id] = _world.Send(killer.Id, meet, PitNode(objective), fightT + FightTailSeconds);
         });

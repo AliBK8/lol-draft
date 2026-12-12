@@ -1,4 +1,5 @@
 using LolDraft.Engine.Events;
+using LolDraft.Engine.Movement;
 using LolDraft.Engine.Simulation;
 
 namespace LolDraft.Engine.Tests;
@@ -111,13 +112,32 @@ public sealed class CatchTests
             foreach (var kill in result.Events.OfType<KillEvent>().Where(IsPreObjectiveCatch))
             {
                 Assert.Equal(TeamSide.Blue, kill.Side);
-                // Karar savaştan 8-25 sn önce, kill buluşmada: savaştan en az 2 sn önce (§17.12).
-                Assert.Contains(fights, f => f - kill.T is >= 2 and <= 25);
+                // Karar savaştan 24-30 sn önce, kill buluşmada: savaştan en az 2 sn önce (§17.12).
+                Assert.Contains(fights, f => f - kill.T is >= 2 and <= 30);
+                // Pusu kurbanın yolunda, buluşmada: avcı ile kurban o an aynı yerde (izde).
+                var (kx, ky) = TrackMath.PositionAt(Map.MapGraph.Default, result.Tracks[kill.KillerId], kill.T);
+                var (vx, vy) = TrackMath.PositionAt(Map.MapGraph.Default, result.Tracks[kill.VictimId], kill.T);
+                Assert.True(Math.Abs(kx - vx) < 1 && Math.Abs(ky - vy) < 1, $"{kill.T}: avcı ({kx:0},{ky:0}), kurban ({vx:0},{vy:0})");
                 count++;
             }
         }
 
         Assert.True(count > 100, $"Sadece {count} objektif öncesi yakalama");
+    }
+
+    // Pick turu (2026-12-09): eskiden pusu yeri avcının ormanındaki kamptı, zar tutan pusuların %75'i buluşamıyordu.
+    // Kurbanın yolunda (ya da çukurun başında) zar tutanların çoğu kill'e döner.
+    [Fact]
+    public void Objektif_oncesi_pusu_cogunlukla_bulusur()
+    {
+        var simulator = MatchEngine.CreateSimulator();
+        var kills = 0;
+        for (var seed = 0u; seed < 300; seed++)
+            kills += simulator.Simulate(TestTeams.Match(seed)).Events.OfType<KillEvent>().Count(IsPreObjectiveCatch);
+
+        // TestTeams.Match: Mavi'nin pick üstünlüğü sabit; maç başı ~5 objektif × zar ihtimali × kaçamama. Eski yerle 300
+        // maçta ~%25'i kill'di.
+        Assert.True(kills > 300 * 0.5, $"300 maçta {kills} pusu kill'i");
     }
 
     // İki tür yakalama metinle ayrılır: objektif öncesi "... öncesi pusu: ... yakalandı", diğeri sadece "yakalandı".

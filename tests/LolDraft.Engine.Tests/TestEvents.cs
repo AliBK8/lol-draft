@@ -11,6 +11,13 @@ internal static class TestEvents
     /// </summary>
     public static bool IsSiegeFight(SiegeEvent siege) => siege.T % 60 is 45 or 36;
 
+    /// <summary>
+    /// Objektif öncesi pusu (MatchRun.Pick.cs): yakalanma olayının metni boş, aynı saniyedeki kill'in metni "... öncesi pusu".
+    /// Yeri kurbanın çukura giden yolunda (koridor, kamp, nehir, çukurun başı); sıradan yakalanmanın kurallarına uymaz.
+    /// </summary>
+    public static bool IsAmbush(IReadOnlyList<MatchEvent> events, CatchEvent c) =>
+        events.OfType<KillEvent>().Any(k => k.T == c.T && k.VictimId == c.VictimId && k.Text.Contains("öncesi pusu"));
+
     public static bool IsDead(IReadOnlyList<MatchEvent> events, string id, double t) =>
         events.OfType<KillEvent>().Any(k => k.VictimId == id && k.T <= t && t < k.Until);
 

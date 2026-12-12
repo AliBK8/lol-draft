@@ -15,7 +15,8 @@ public sealed class LocatedCatchTests
         var (lane, jungle, fights, jungleFights) = (0, 0, 0, 0);
         foreach (var (input, events) in Matches())
         {
-            foreach (var c in events.OfType<CatchEvent>())
+            // Objektif öncesi pusunun yeri kurbanın yolunda (CatchTests'te); burada sıradan yakalanma.
+            foreach (var c in events.OfType<CatchEvent>().Where(c => !TestEvents.IsAmbush(events, c)))
             {
                 var preySide = c.Side == TeamSide.Blue ? TeamSide.Red : TeamSide.Blue;
                 Assert.True((c.Lane is null) != (c.Jungle is null), "yer ya koridor ya orman");
@@ -72,7 +73,7 @@ public sealed class LocatedCatchTests
         var count = 0;
         foreach (var (input, events) in Matches())
         {
-            foreach (var c in events.OfType<CatchEvent>().Where(c => !c.Text.Contains("öncesi") && c.T >= 13 * 60))
+            foreach (var c in events.OfType<CatchEvent>().Where(c => !TestEvents.IsAmbush(events, c) && c.T >= 13 * 60))
             {
                 var preySide = c.Side == TeamSide.Blue ? TeamSide.Red : TeamSide.Blue;
                 var team = preySide == TeamSide.Blue ? input.Blue : input.Red;

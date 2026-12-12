@@ -124,7 +124,7 @@ Replay sürümü artar (v2). Eski replay'ler için bkz. S2.
 
 1. ~~**Grafik:** `data/map-graph.json` üretme aracı (düğümler, süreler, çizgiler) ve onu ekranda gösteren bir kontrol çizimi.~~ → bitti (§8.70): 39 düğüm, 267 kenar, grafik / doğrudan yol ortalama 1,001.
 2. ~~**Motor, sadece kayıt:** şampiyonlar görevlerine göre yürür, `path` yazılır. **Sonuçlar bit bit aynı** (parmak izi testi). Denge riski yok. Ekran `path`'i çizer; kontrol: kill / kule / savaş anında kim nerede (bu oturumdaki teşhis ölçümünün aynısı).~~ → bitti (§8.71): iz olaylardan (`Choreography`), replay v2, ekran çizer; parmak izi aynı. Not: bu adımda iz maç bittikten sonra olaylardan kurulur; 3. adımda simülasyon sırasında sorulacak (alt sistemler kim nerede, kaç sn'de varır diye bakacak).
-3. ~~**Olaylar konuma bağlanır:** savaş katılımı, kill yeri, kule baskısı, gank yürüyüşü. Ardından denge turu (60.000 draft, DENGE.md). Ek doğrulama: simülasyondaki "yürüme süresi → katılım" ve "rol × faz bölge payı" tabloları, gerçek veriyle (17.2) yan yana.~~ → motor kısmı bitti (§8.72, §17.12); erken comp denge turu bitti (§8.73, DENGE.md), Pick turu açık.
+3. ~~**Olaylar konuma bağlanır:** savaş katılımı, kill yeri, kule baskısı, gank yürüyüşü. Ardından denge turu (60.000 draft, DENGE.md). Ek doğrulama: simülasyondaki "yürüme süresi → katılım" ve "rol × faz bölge payı" tabloları, gerçek veriyle (17.2) yan yana.~~ → motor kısmı bitti (§8.72, §17.12); erken comp denge turu bitti (§8.73, DENGE.md), Pick turu bitti (§8.75: pusu kurbanın yolunda, Pick %49,4).
 4. ~~**Ekranın tahmin katmanı silinir.**~~ → 2. adımda yapıldı (§8.71): ekran artık izi çiziyordu.
 
 ## 17.10 Riskler

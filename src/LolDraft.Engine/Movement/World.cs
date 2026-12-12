@@ -165,6 +165,20 @@ internal sealed class World
         return body.Mode == Mode.Dead ? double.PositiveInfinity : body.Walker.Travel(t, node);
     }
 
+    /// <summary>
+    /// t'den sonra planında vardığı düğümler ve varış anları, sırayla (ölüyse boş). Plan sonradan değişebilir (yeni görev,
+    /// ölüm): soran, varış anında kişinin gerçekten orada olduğuna yeniden bakmalı.
+    /// Örnek: çukura yürüyen adc → [(bot-center, 12:04), (river-bot, 12:11), (pit-dragon, 12:17)].
+    /// </summary>
+    public IReadOnlyList<(int Node, double T)> Upcoming(string id, double t)
+    {
+        Advance(t);
+        var body = _bodies[id];
+        if (body.Mode == Mode.Dead)
+            return [];
+        return [.. body.Walker.Steps.Where(s => s.T1 > t && s.From != s.To && s.F1 >= 1).Select(s => (_graph[s.To].Index, s.T1))];
+    }
+
     /// <summary>TP hazır mı.</summary>
     public bool TpReady(string id, double t) => _bodies[id].TpReadyAt <= t;
 

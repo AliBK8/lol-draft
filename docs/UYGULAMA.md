@@ -1110,3 +1110,23 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Testler:** Engine 268 (yeni: kule dibinden geçilmez, düşünce yol açılır; kuleye saldırı için varılır; bütün kuleler ayaktayken 2 × 2.550 çiftin hiçbirinde kuleden geçiş yok; 30 maçta menzilden geçen adım 0; `NewWorld` bütün kuleler ayakta; parmak izi yenilendi); Api 107, Domain 165, Gateway 52, web 70; tsc, lint.
 
 **Denge:** DENGE.md "Kule kuralı": bütün ölçümler hata payı içinde (erken comp %44,4 → %44,5, 15. dk 5.000+ önde %78,1 aynı); ayar gerekmedi.
+
+### 8.75 Uygulama: Pick turu, objektif öncesi pusu kurbanın yolunda (§16.9, DENGE.md)
+
+**Kavram:** Pick comp'un gerçek yolu "objektiften önce birini yakala, 5'e 4 savaş" (faz H3). Konumlu simülasyonda (§8.72) pusu, buluşmayı da şart koşmaya başladı: avcı ve kurban savaştan en az 2 sn önce aynı yerde olmalı. Pusu yeri ise avcının kendi ormanındaki bir kamptı. Kurban çukura giderken oradan geçmiyordu, bu yüzden zarı tutan pusuların %75'i buluşamıyordu ve Pick %47,5'te kaldı. Çözüm: pusu kurbanın çukura giden yolunda kurulur.
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Yer | `MatchRun.Pick.cs` `PlayPreObjectiveCatch`, `IsAmbushSpot`, `SpotOf`, `PlaceOf` | 1) Kurbanın yolundaki ara duraklar (nehir, kamp, koridor): avcının kurbandan önce varabildiği ilk durak, avcı orada bekler. Üsler, çukurun kendisi ve kurbanın kendi kuleleri (kule altı) durak değil. 2) Yoksa çukurun başı: ikisi de çağrıyla oraya yürüyor, pusu ikisi de varınca (gerçekte pick'lerin çoğu burada, çalıya göz atarken). Grafikte çoğu koridordan çukura giden yol tek kenar olduğu için pusuların çoğu çukurun başında. Örnek: Kırmızı adc bot'tan ejdere yürüyor, bot nehrine 12:11'de varacak; Mavi'nin Elise'i oraya 12:06'da varır ve bekler: adc 12:11'de nehirde yakalanır. |
+| Zaman | `PreCatchMinLead` / `PreCatchMaxLead` 8-25 → 24-30 sn | Karar çağrıdan (savaştan 35 sn önce) hemen sonra, yürüyüşün başında: kurbanın yolunun büyük kısmı önde. 8-25'te kurban çoğu zaman çukura varmış oluyordu. |
+| Varış anında yoklama | `AtAnyTime` içinde, `AmbushPresenceSeconds` 1 | Arada planlar değişebilir (biri ölür, kurban başka yere çağrılır): buluşma anında ikisi de durağa en fazla 1 sn uzakta değilse pusu yok. |
+| Kurbanın yolu | `World.Upcoming` | Kişinin planında vardığı düğümler ve varış anları, sırayla. Planlar değişebildiği için soran varışta yeniden bakar (yukarıdaki yoklama). |
+| Olayın yeri | `CatchEvent` | Koridor düğümü → koridor, kamp → o takımın ormanı (istila kamplarından biriyse kampıyla), nehir ve çukur → yer alanları boş. Log: "Ejder öncesi pusu: Jinx alt nehirde / çukurun başında yakalandı, kill Blitzcrank aldı". |
+
+**Kararlar:** kural ve değerler Claude kararı (2026-12-09); kullanıcı ölçümü gördü ve turu kapattı (2026-12-12).
+
+**Bağımlılık (aynı gün, motorla ilgisiz):** NuGet, `Microsoft.Bcl.Cryptography` 10.0.2 (JWT kütüphanesi `Microsoft.IdentityModel.Tokens` 8.19.2 üzerinden dolaylı) için yüksek önemli açık bildirdi (GHSA-jhxf-6qff-p2jg). `TreatWarningsAsErrors` olduğu için restore düşüyordu (API, gateway, denge aracı, CI, Docker). `Directory.Packages.props`: `CentralPackageTransitivePinningEnabled` + `Microsoft.Bcl.Cryptography` 10.0.16 (10.0.14 da etkileniyordu). Dolaylı sabitleme sadece listede sürümü yazılı paketlere uygulanır. Kullanıcı onaylı.
+
+**Testler:** Engine 269 (yeni: pusu anında avcı ile kurban izde aynı yerde; 300 maçta pusuların çoğu kill'e döner (eskiden ~%25); objektif öncesi kill savaştan 2-30 sn önce; sıradan yakalanma testleri pusuyu ayırır (`TestEvents.IsAmbush`); parmak izi yenilendi); Api 107, Domain 165, Gateway 52, web 70.
+
+**Denge:** DENGE.md "Pick turu": Pick %47,5 → %49,4 (bantta); erken comp %44,5 → %45,9, %45 çizgisinin üstünde (veriye bakma gerekmedi); diğerleri hata payında.
