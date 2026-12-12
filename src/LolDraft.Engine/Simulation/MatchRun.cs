@@ -70,7 +70,9 @@ internal sealed partial class MatchRun
         // Döküm için draft'ın tek sayısı: son savaştaki takım kuralları farkı (potansiyel güçle). Hiçbir karara girmez;
         // kurallar her savaşta kendi türüne göre ayrıca hesaplanır (DESIGN.md §16.8), etkileri karnede (§16.11).
         // ScoreBreakdown'ın tamamı gibi sadece çıktıda duruyor; kaldırılması ayrı temizlik (§16.11).
-        var draftRules = TeamRules.Effects(FightKind.Final, _blue.Champions, _red.Champions, FinalMinute, c => c.PowerAt(FinalMinute));
+        // Ölçeksiz (scale 1): eksen draft'ın kendisi, takım savaşı kurallarının ağırlığından bağımsız (§8.78).
+        var draftRules = TeamRules.Effects(FightKind.Final, _blue.Champions, _red.Champions, FinalMinute, c => c.PowerAt(FinalMinute),
+            scale: 1);
         _scores.Add(ScoreCategory.Synergy, draftRules.Sum(e => e.Signed));
         RecordGoldFrame(0, 0);
 

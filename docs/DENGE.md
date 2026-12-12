@@ -567,3 +567,43 @@ Draft'ın ağırlığının 1. adımı. K1 counter tablosundan (counter +0,4/dk,
 - **Bütün draft:** gerçek kazanma ihtimalinin SS'si 8,4 → 8,6; tek pick SS 2,8 → 3,0.
 - **60.000 draft:** Mavi %50,7, ortalama 30,0 dk, 24,4 kill. K1 ortalama 356 altın (eskiden 93), net K1 üstünlüğü olan taraf %52,9 (eskiden %49,0). Kimlikler aynı; erken comp %46,3, 35'ten önce %28,6; scale comp geri dönüşü %38,0; 15. dk 3.000-4.999 önde %68,1, 5.000+ önde %78,5. Şampiyonlar: Alistar ve Lissandra %54,6 üstte; altta %46,1-46,4 (Graves, Blitzcrank, Pantheon, Shaco, Jayce, Akshan, Viego, Renekton, Teemo); Draven %43,4, Pyke %41,9 (bilinçli).
 - Okuma: zincir artık işliyor (counter → koridor → altın → maç) ama koridoru %90'a itmiyoruz: sert counter bile koridorun ~%20'sini rakibe bırakıyor, geride olanın şansı duruyor (§1). Öneri hedefi (counter koridoru %65-70, 14. dk +600-900) sert counter'da tuttu, düz counter'da altında. Sonraki adım: takım savaşı kuralları (K5-K14) ağırlıkları; altın → güç kartopuna gerekirse dokunulur.
+
+## Takım savaşı kuralları (2026-12-12, §8.78)
+
+Draft'ın ağırlığının 2. ve 3. adımı. 60.000 draft, seed 1. "Kural farkı" ekseni ölçeksiz (her senaryoda aynı draft'lar).
+
+**Ölçek** (kullanıcı ×1,5'i seçti):
+
+| Kural farkı | ×1 | ×1,25 | ×1,5 | ×2 |
+|---|---|---|---|---|
+| 2 / 4 | %52,6 / %56,0 | %53,4 / %57,9 | %54,3 / %59,9 | %56,3 / %63,6 |
+| 6 / 8 / 10 | %60,0 / %62,0 / %66,1 | %62,6 / %66,0 / %69,5 | %65,0 / %69,3 / %73,8 | %70,9 / %76,1 / %80,6 |
+| Bant dışı şampiyon (%45-55) | 2 | 6 | 19 | 39 |
+| Engage / Pick / Split | %53,0 / %49,4 / %48,7 | %54,1 / %48,8 / %48,0 | %55,5 / %48,2 / %47,3 | %57,7 / %46,7 / %46,1 |
+
+Mavi, süre, kill, altın farkı → kazanma, erken comp, scale comp: hepsi hata payında aynı (ölçek draft'ın payını büyütür, geride olanın şansına dokunmaz).
+
+**Denge turu** (hepsi ×1,5 üstüne):
+
+| Senaryo | Fark 4 / 6 | Bant dışı (Pyke, Draven dahil) | Engage | Üst / alt kenar |
+|---|---|---|---|---|
+| ×1,5 | %59,9 / %65,0 | 19 | %55,5 | Alistar %57,9, Galio, Lissandra, Zac / Akshan %43,9, Viego, Graves |
+| S1: K10 −1,5 / −2 | %59,5 / %65,0 | 14 | %55,1 | Alistar %57,2 / Akshan %44,4 |
+| **S2: S1 + K5 tavanı 3 (seçildi)** | %59,5 / %64,6 | 12 | %54,3 | Alistar %56,4, Seraphine, Lissandra, Orianna %55,6-55,7 / Akshan %44,6, Viego, Graves %44,9 |
+| S3: S2 + K8 dive 0,75 | %59,8 / %65,2 | 15 | %54,3 | Pick %47,7'ye düştü, alttakilere yaramadı |
+| S4: S2 + K9 bonusu 1,5 | %59,7 / %64,7 | 11 | %54,3 | S2 ile hata payında aynı (değer katmıyor, alınmadı) |
+| S5: S4 + peel silme %75 | %59,7 / %65,1 | 13 | %55,4 | Engage yine yükseldi |
+
+S2'de: Mavi %50,6, süre 29,9, erken comp %46,3 / 35'ten önce %28,9, scale comp kurtarıyor %37,5, 15. dk 3.000-4.999 önde %68,4, 5.000+ %79,0. Kimlikler %47,1 (Karma) - %54,3 (Engage); Engage vs Poke %57,0.
+
+**Draft'ın ağırlığı, baştan sona** (geçici ölçüm aracı, aynı zarlar):
+
+| | Başlangıç | 1. adım (counter) | 2-3. adım (×1,5 + S2) |
+|---|---|---|---|
+| Draft'ın gerçek ihtimalinin SS'si | 8,4 | 8,6 | **10,9** |
+| Sonucun draft'la açıklanan payı | — | %2,9 | %4,7 |
+| İki draft'tan iyisi %65+ kazanıyor | — | %14,2 | %23,2 |
+| Tek pick: SS / en iyi / en kötü (alt sınır) | 2,8 / +3,3 / −3,2 | 3,0 / +2,5 / −2,6 | **3,7 / +3,6 / −5,0** |
+| Bilerek counter pick | — | +3,4 | (koridor aynı) |
+
+Okuma: draft artık belirgin: iki rastgele draft'tan iyisinin ~dörtte biri %65+ kazanıyor (eskiden ~yedide biri), yanlış pick −5 puana kadar acıtıyor. Kalan kenarlar şampiyon verisi meselesi (Alistar, peel'li büyücüler / `fl` 0 ormancılar, Akshan); faz H yöntemiyle, kullanıcı onayıyla.

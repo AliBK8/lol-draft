@@ -16,9 +16,9 @@ internal enum FightKind
 internal static class TeamRules
 {
     // K5 Engage (objektif, son savaş): etkin engage = en toplamı − rakibin (dis + peel) toplamının yarısı (≥ 0).
-    // d += 1,0 × fark (±4). Örnek: erken comp en 7 − 3,5 = 3,5, scale comp en 3 − 1,5 = 1,5 → Mavi +2.
+    // d += 1,0 × fark (±3; 2026-12-12 §8.78'de ±4'ten, ölçekle ±4,5). Örnek: erken comp en 7 − 3,5 = 3,5, scale comp en 3 − 1,5 = 1,5 → Mavi +2.
     private const double EngageWeight = 1.0;
-    private const double EngageCap = 4;
+    private const double EngageCap = 3;
     private const double EngageCounterShare = 1.0;
 
     // K6 Poke: kuşatmada d += 1,0 × poke farkı (±4). Objektif savaşında rakip en toplamı ≥ 8 ise poke'u fazla olana −2
@@ -58,11 +58,13 @@ internal static class TeamRules
     private const int UnprotectedThreshold = 2;
     private const double UnprotectedCarryLoss = 0.15;
 
-    // K10 Frontline eksik (takım savaşı): fl toplamı < 2 → d −2,5; rakip en ≥ 4 ise −3.
+    // K10 Frontline eksik (takım savaşı): fl toplamı < 2 → d −1,5; rakip en ≥ 4 ise −2.
     // 2026-11-28 (§8.62, kullanıcı: tank ödülünü hafif kıs): −3 / −4'ten. Tank sınıfı ortalaması %51,9 → %51,5.
+    // 2026-12-12 (§8.78, ölçek ×1,5 ile birlikte): −1,5 / −2 (ölçekle −2,25 / −3). Engage tank'lar hem K5 hem K10'dan
+    // ödül alıyordu; ölçek büyüyünce bant dışına çıktılar (Alistar %57,9).
     private const int FrontlineNeeded = 2;
-    private const double NoFrontlinePenalty = 2.5;
-    private const double NoFrontlineVsEngagePenalty = 3;
+    private const double NoFrontlinePenalty = 1.5;
+    private const double NoFrontlineVsEngagePenalty = 2;
     private const int EngageVsNoFrontline = 4;
 
     // K11 Tek tip hasar (takım savaşı): ortalama AP payı < %20 ya da > %80 → d −2 (rakip tek tip savunma dizer).
@@ -83,6 +85,11 @@ internal static class TeamRules
     // Toplam tavan (takım savaşı): iki tarafın kural etkilerinin net toplamı ±8. Kurallar tek tek tavanlı ama üst üste
     // binince (K5 +4, K10 +4, K8 +3, K11 +2...) uç draft'lar %76-83 kazanıyordu (faz D tur 4). Normal draft'lara dokunmaz.
     private const double TotalCap = 8;
+
+    // Takım savaşı kurallarının ölçeği (draft'ın ağırlığı, 2. adım, 2026-12-12, §8.78): bütün takım savaşı kuralları ve
+    // toplam tavan bu oranla büyür (±8 → ±12); kuralların birbirine oranı (faz D dengesi) aynı kalır. Çatışma (K7) ve gank
+    // ölçeklenmez. ×1,5: kural farkı 4 → %56'dan %59,5'e, 6 → %60'tan %64,6'ya (DENGE.md "Takım savaşı kuralları").
+    internal const double FightRuleScale = 1.5;
 
     // K13 Kombo (takım savaşı): iki şampiyon aynı takımdaysa d +2. Havuz: data/champions.json.
     private const double ComboBonus = 2;
@@ -118,7 +125,7 @@ internal static class TeamRules
     /// </summary>
     public static IReadOnlyList<RuleEffect> Effects(
         FightKind kind, IReadOnlyList<ChampionProfile> blue, IReadOnlyList<ChampionProfile> red, int minute,
-        Func<ChampionProfile, double> power)
+        Func<ChampionProfile, double> power, double scale = FightRuleScale)
     {
         var effects = new List<RuleEffect>();
         if (kind == FightKind.Skirmish)
@@ -146,7 +153,9 @@ internal static class TeamRules
         }
 
         AreaDamage(blue, red, effects);
-        return effects;
+        if (scale == 1)
+            return effects;
+        return effects.Select(e => e with { Value = e.Value * scale }).ToList();
     }
 
     /// <summary>K7 gank: başarı ihtimaline eklenen pay (±%15). Karne metni: <see cref="GankText"/>.</summary>
@@ -216,7 +225,8 @@ internal static class TeamRules
     }
 
     /// <summary>Takım savaşında d'ye giren kural toplamı: net etkiler ±<see cref="TotalCap"/> ile sınırlı.</summary>
-    public static double CappedTotal(double signedSum) => Math.Clamp(signedSum, -TotalCap, TotalCap);
+    public static double CappedTotal(double signedSum) =>
+        Math.Clamp(signedSum, -TotalCap * FightRuleScale, TotalCap * FightRuleScale);
 
     /// <summary>K6 poke itişi: <paramref name="us"/> takımının koridor anında kuleyi zorla alma ihtimali (poke'u azsa 0).</summary>
     public static double PokePushChance(IReadOnlyList<ChampionProfile> us, IReadOnlyList<ChampionProfile> them) =>

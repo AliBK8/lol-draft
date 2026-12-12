@@ -181,18 +181,20 @@ Her kuralın adı, koşulu, etkili olduğu yer, ağırlığı ve karne metni var
 
 | # | Kural | Koşul | Nerede | Etki |
 |---|---|---|---|---|
-| K5 | Engage | `en` toplam farkı | objektif savaşı, son savaş | d += 1,0 × fark (±4); rakip `dis + peel` toplamı kadar silinir (faz D: eskiden yarısı) |
+| K5 | Engage | `en` toplam farkı | objektif savaşı, son savaş | d += 1,0 × fark (±3; 2026-12-12'de ±4'ten, §8.78); rakip `dis + peel` toplamı kadar silinir (faz D: eskiden yarısı) |
 | K6 | Poke | `poke` toplam farkı | kuşatma (saldırı ve savunma), objektif savaşı | kuşatmada d += 1,0 × fark (±4); objektif savaşında rakip `en` ≥ 8 ise poke takımına −2, değilse poke takımına 0,5 × fark (±2) (faz D: eskiden sadece ceza, eşik 5) · **poke itişi** (faz D tur 4): dk ≥ 14 koridor anında normal kule fırsatı yoksa poke'u fazla olan takım, koridorcusu koridordaysa kuleyi savunan oradayken de alır, ihtimal %1 × fark (≤ %5) |
 | K7 | Pick | `pick` toplam farkı | nehir çatışması, gank, yakalanma | çatışma d += 1,0 × fark (±3); gank başarısı +%5 × fark (±%15) |
 | K8 | Dive | etkin dive = `dive` toplamı − rakip `peel` toplamı (≥ 0); iki takımın farkı | takım savaşları | d += 0,5 × fark (±3) (faz D tur 4: eskiden sadece rakipte hiper taşıyıcı ve `peel + fl` < 3 iken 0,8 × `dive`) |
 | K9 | Korunan taşıyıcı | takımda hiper taşıyıcı | dk ≥ 25 takım savaşları | `peel` ≥ 3 → d +2 · `peel + fl` < 2 → taşıyıcının `G_eff` × 0,85 |
-| K10 | Frontline eksik | `fl` toplamı < 2 | takım savaşları | d −2,5 (rakip `en` ≥ 4 ise −3; 2026-11-28 −3 / −4'ten, §8.62) |
+| K10 | Frontline eksik | `fl` toplamı < 2 | takım savaşları | d −1,5 (rakip `en` ≥ 4 ise −2; 2026-12-12, §8.78; önce −2,5 / −3, ondan önce −3 / −4) |
 | K11 | Tek tip hasar | AP payı < %20 ya da > %80 | takım savaşları | d −2 |
 | K12 | Split | top/mid'de `split` ≥ 2, takım savaşı kaybetmeye yakın | dk ≥ 14 ejder/Herald/Baron | bir karar zinciri (aşağıda): splitter savaşa gelmez; rakip ya cevap verir (4v4 + düello) ya da kuleyi kaybeder (4v5) |
 | K13 | Kombo | tablo (`TeamRules.Combos`, 18 ikili: Lulu/Yuumi + hiper taşıyıcı, Yasuo + knock-up, Orianna/Miss Fortune + Amumu, Xayah + Rakan, Lucian + Nami…; faz H4'te 7 → 15, parti 1'de 17, parti 2'de 18) | takım savaşları | d +2 (her ikili ayrı; toplam tavan ±8) |
 | K14 | Toplu hasar (faz D tur 5) | etkin `aoe` = `aoe` toplamı, takımın `en` toplamı ≥ 5 ise × 1,5 (wombo: engage toplar, toplu hasar vurur) | takım savaşları (çatışmada yok) | d += 0,25 × fark (±2) |
 
 **Toplam tavan** (faz D tur 4): bir takım savaşında iki tarafın kural etkilerinin net toplamı ±8 (kurallar tek tek tavanlı ama üst üste binince uç draft'lar %76-83 kazanıyordu).
+
+**Takım savaşı ölçeği** (2026-12-12, §8.78, kullanıcı kararı: draft'ın ağırlığı): takım savaşında (objektif, kuşatma, son savaş) bütün kural etkileri ve toplam tavan × 1,5 (`TeamRules.FightRuleScale`; tavan ±12). Tablodaki değerler ölçeksiz. Çatışma (K7) ve gank ölçeklenmez. Kural farkı 4 → %56'dan %59,5'e, 6 → %60'tan %64,6'ya.
 
 Bugünkü sinerji kuralları (frontline, engage, AP dengesi, kombo) K5, K10, K11, K13'e dağılır; maç başı tek "sinerji puanı" kalkar (uygulandı, `SynergyCalculator` silindi).
 

@@ -14,10 +14,11 @@ public sealed class TeamRulesTests
         Team(Tags(engage: 3), Tags(engage: 3), Tags(engage: 3), Tags(), Tags(engage: 3));
     private static readonly IReadOnlyList<ChampionProfile> NoTags = Team(Tags(), Tags(), Tags(), Tags(), Tags());
 
-    // K5: etkin engage = en − rakibin dis + peel'i. 12 vs 0 → tavan 4; sadece objektif ve son savaşta.
+    // K5: etkin engage = en − rakibin dis + peel'i. 12 vs 0 → tavan 3 (§8.78); sadece objektif ve son savaşta.
+    // Bu dosyadaki değerler ölçeksiz (scale 1); takım savaşı ölçeği ayrı testte.
     [Theory]
-    [InlineData("Objective", 4.0)]
-    [InlineData("Final", 4.0)]
+    [InlineData("Objective", 3.0)]
+    [InlineData("Final", 3.0)]
     [InlineData("Siege", 0.0)]
     public void Engage_objektif_ve_son_savasta_isler(string kind, double expected)
     {
@@ -31,7 +32,7 @@ public sealed class TeamRulesTests
         IReadOnlyList<ChampionProfile> somePeel = Team(Tags(peel: 2), Tags(), Tags(), Tags(), Tags());
         IReadOnlyList<ChampionProfile> disengage = Team(Tags(disengage: 3), Tags(peel: 3), Tags(disengage: 3), Tags(), Tags(peel: 3));
 
-        Assert.Equal(4.0, Sum(FightKind.Final, someEngage, NoTags, 20, "K5"), 9);      // 4
+        Assert.Equal(3.0, Sum(FightKind.Final, someEngage, NoTags, 20, "K5"), 9);      // 4 → tavan 3
         Assert.Equal(2.0, Sum(FightKind.Final, someEngage, somePeel, 20, "K5"), 9);    // 4 − 2
         Assert.Equal(0.0, Sum(FightKind.Final, someEngage, disengage, 20, "K5"), 9);   // 4 − 12 → 0
     }
@@ -73,11 +74,12 @@ public sealed class TeamRulesTests
         Assert.Equal(0.0, Sum(FightKind.Skirmish, area, NoTags, 20, "K14"), 9);
     }
 
-    // Toplam tavan: takım savaşında net kural toplamı ±8 (tek tek tavanlı kurallar üst üste binince uçlar kırpılır).
+    // Toplam tavan: takım savaşında net kural toplamı ±8 × ölçek 1,5 = ±12 (tek tek tavanlı kurallar üst üste binince
+    // uçlar kırpılır). CappedTotal ölçekli toplama uygulanır.
     [Theory]
     [InlineData(5.0, 5.0)]
-    [InlineData(13.0, 8.0)]
-    [InlineData(-11.0, -8.0)]
+    [InlineData(13.0, 12.0)]
+    [InlineData(-15.0, -12.0)]
     public void Kural_toplami_tavanlidir(double sum, double expected)
     {
         Assert.Equal(expected, TeamRules.CappedTotal(sum), 9);
@@ -141,14 +143,14 @@ public sealed class TeamRulesTests
         Assert.Equal(-0.15 * 10, Sum(FightKind.Final, unprotected, Early, 30, "K9", power: 10), 9);
     }
 
-    // K10: fl toplamı < 2 → −2,5; rakip en ≥ 4 ise −3 (§8.62). K11: AP payı < %20 ya da > %80 → −2.
+    // K10: fl toplamı < 2 → −1,5; rakip en ≥ 4 ise −2 (§8.78). K11: AP payı < %20 ya da > %80 → −2.
     [Fact]
     public void Frontline_eksigi_ve_tek_tip_hasar_cezalandirilir()
     {
         IReadOnlyList<ChampionProfile> noFrontline = Team(Tags(frontline: 1), Tags(), Tags(), Tags(), Tags());
 
-        Assert.Equal(-3.0, Sum(FightKind.Final, noFrontline, Early, 20, "K10"), 9);   // erken comp en 7
-        Assert.Equal(-2.5, Sum(FightKind.Final, noFrontline, Scale, 20, "K10"), 9);   // scale comp en 3
+        Assert.Equal(-2.0, Sum(FightKind.Final, noFrontline, Early, 20, "K10"), 9);   // erken comp en 7
+        Assert.Equal(-1.5, Sum(FightKind.Final, noFrontline, Scale, 20, "K10"), 9);   // scale comp en 3
         Assert.Equal(-2.0, Sum(FightKind.Final, noFrontline, Early, 20, "K11"), 9);   // hepsi AD
         Assert.Equal(0.0, Sum(FightKind.Final, Early, Scale, 20, "K10") + Sum(FightKind.Final, Early, Scale, 20, "K11"), 9);
     }
@@ -157,7 +159,7 @@ public sealed class TeamRulesTests
     [Fact]
     public void Kombo_iki_sampiyon_birlikteyse_sayilir()
     {
-        var effects = TeamRules.Effects(FightKind.Final, Early, Scale, 20, _ => 5).Where(e => e.Rule == "K13").ToList();
+        var effects = TeamRules.Effects(FightKind.Final, Early, Scale, 20, _ => 5, scale: 1).Where(e => e.Rule == "K13").ToList();
         Assert.Equal(new[] { TeamSide.Blue, TeamSide.Red, TeamSide.Red }, effects.Select(e => e.Side));
         Assert.Equal(-2.0, effects.Sum(e => e.Signed), 9);
     }
@@ -191,7 +193,24 @@ public sealed class TeamRulesTests
     private static double Sum(
         FightKind kind, IReadOnlyList<ChampionProfile> blue, IReadOnlyList<ChampionProfile> red, int minute, string? rule = null,
         double power = 5) =>
-        TeamRules.Effects(kind, blue, red, minute, _ => power).Where(e => rule is null || e.Rule == rule).Sum(e => e.Signed);
+        TeamRules.Effects(kind, blue, red, minute, _ => power, scale: 1).Where(e => rule is null || e.Rule == rule).Sum(e => e.Signed);
+
+    // Takım savaşı ölçeği (§8.78): takım savaşında her kural × 1,5, kuralların oranı aynı; çatışma (K7) ölçeklenmez.
+    [Fact]
+    public void Takim_savasi_kurallari_olcekli_catisma_degil()
+    {
+        Assert.Equal(1.5, TeamRules.FightRuleScale);
+        foreach (var kind in new[] { FightKind.Objective, FightKind.Siege, FightKind.Final })
+        {
+            var scaled = TeamRules.Effects(kind, Early, Scale, 30, _ => 5).Select(e => e.Value);
+            var plain = TeamRules.Effects(kind, Early, Scale, 30, _ => 5, scale: 1).Select(e => e.Value * 1.5);
+            Assert.Equal(plain, scaled);
+        }
+
+        Assert.Equal(
+            TeamRules.Effects(FightKind.Skirmish, Early, Scale, 10, _ => 5, scale: 1).Select(e => e.Value),
+            TeamRules.Effects(FightKind.Skirmish, Early, Scale, 10, _ => 5).Select(e => e.Value));
+    }
 
     private static ChampionProfile ById(string id) => Early.Concat(Scale).Single(c => c.Id == id);
 

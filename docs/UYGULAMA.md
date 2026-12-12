@@ -1168,3 +1168,16 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Testler:** `LaneRulesTests` yeniden yazıldı (kademe değerleri, lane fazı sonu, nötr / başka koridor / boş tablo, bot'ta adc + destek ayrı, karne kaynağı ve metni, tablonun iki yönü ve doğrulaması, maçta CS farkına dönüşmesi). `DraftReportTests`: range testi counter testi oldu (Top b0 > r0 sert: K1 Mavi, 13 dk, ~510 altın). `MatchupFileTests` (Api): ayrıştırma, bozuk dosyalar, gömülü id'lerin hepsi havuzda, > 500 eşleşme. Mimari testi: `Matchup`, `Matchups` dışa açık. Parmak izi yenilendi (K3/K4 kalktı). Engine 263, Domain 165, Api 114, Gateway 52.
 
 **Denge:** DENGE.md "Koridor eşleşmesi".
+
+### 8.78 Uygulama: takım savaşı kuralları ×1,5 + denge turu (draft'ın ağırlığı 2-3. adım, DENGE.md, §16.8)
+
+**Kavram:** takım savaşında kuralların (K5-K14) toplamı savaşın d'sine eklenir, bölen 15. Kural farkı 4 sadece %56 kazandırıyordu: draft'ın kimliği (engage, koruma, frontline...) savaşta az hissediliyordu. Kuralları tek tek kurcalamak yerine tek düğme: takım savaşında bütün kural etkileri ve toplam tavan aynı oranla büyür; kuralların birbirine oranı (faz D dengesi) aynı kalır. Çatışma (K7) ve gank ölçeklenmez (Pick turu yeni oturdu, çatışmanın böleni 6 zaten dik).
+
+**Kod:**
+- `TeamRules.FightRuleScale = 1.5`; `Effects(..., double scale = FightRuleScale)` takım savaşı etkilerini ölçekler (çatışmayı değil); `CappedTotal` tavanı ±8 × 1,5 = ±12.
+- Döküm (`ScoreCategory.Synergy`, denge aracının "kural farkı" ekseni) ölçeksiz (`scale: 1`): eksen draft'ın kendisi, ağırlıktan bağımsız; senaryolar aynı eksende kıyaslanır.
+- Denge turu (aynı adım): K5 engage tavanı 4 → 3; K10 frontline eksik −2,5 / −3 → −1,5 / −2. Sebep: ölçek büyüyünce engage tank'lar (hem K5 hem K10 ödülü) bant dışına çıktı (Alistar %57,9), `fl` 0 ormancılar alta düştü (Akshan, Viego, Graves %44).
+
+**Testler:** `TeamRulesTests` kuralların ölçeksiz değerlerine bakar (`scale: 1`), K5 / K10 / tavan beklentileri yeni değerlerde; yeni test: takım savaşında her kural × 1,5, çatışma aynı. Parmak izi yenilendi. Engine 264, Domain 165, Api 114, Gateway 52.
+
+**Denge:** DENGE.md "Takım savaşı kuralları".
