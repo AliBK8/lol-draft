@@ -1181,3 +1181,18 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Testler:** `TeamRulesTests` kuralların ölçeksiz değerlerine bakar (`scale: 1`), K5 / K10 / tavan beklentileri yeni değerlerde; yeni test: takım savaşında her kural × 1,5, çatışma aynı. Parmak izi yenilendi. Engine 264, Domain 165, Api 114, Gateway 52.
 
 **Denge:** DENGE.md "Takım savaşı kuralları".
+
+### 8.79 Uygulama: ölçek sonrası kenarlar (veri, DENGE.md)
+
+**Kavram:** takım savaşı ölçeğinden (§8.78) sonra hata payıyla bile bant dışında kalan Alistar ve sürekli altta kalan Akshan, faz H yöntemiyle: tek değişiklik, geçici havuzda 60.000 draft, onaydan sonra `data/champions.json`. Kod değişmedi. Gürültü sınırındakilere (Seraphine, Lissandra, Orianna, Hwei, Galio, Zilean %55,1-55,8; Graves %44,8) dokunulmadı.
+
+| Şampiyon | Değişiklik | Sebep |
+|---|---|---|
+| Alistar | `peel` 3 → 2 | Tek başına takımın peel'ini 3 yapıp K9'u açıyordu; üstüne K5, K10 ve engage / dive silme. Asıl işi engage (Leona, Nautilus da peel 3 değil). %56,4 → %54,0 |
+| Akshan | `m` 7 → 8 | Takım savaşı etiketi yok (`en`, `fl`, `aoe` 0); ölçek büyüyünce daha çok acıdı. Değeri orta oyun çatışmasında. %44,6 → %45,9 (`pick` 3 denendi: %45,2) |
+
+Senaryolar Claude önerisi, kullanıcı K1'i onayladı (2026-12-13).
+
+**Testler:** Engine 264, Domain 165, Api 114, Gateway 52, web 70 (parmak izi test takımlarıyla, veriye bağlı değil).
+
+**Denge:** DENGE.md "Ölçek sonrası kenarlar".

@@ -607,3 +607,15 @@ S2'de: Mavi %50,6, süre 29,9, erken comp %46,3 / 35'ten önce %28,9, scale comp
 | Bilerek counter pick | — | +3,4 | (koridor aynı) |
 
 Okuma: draft artık belirgin: iki rastgele draft'tan iyisinin ~dörtte biri %65+ kazanıyor (eskiden ~yedide biri), yanlış pick −5 puana kadar acıtıyor. Kalan kenarlar şampiyon verisi meselesi (Alistar, peel'li büyücüler / `fl` 0 ormancılar, Akshan); faz H yöntemiyle, kullanıcı onayıyla.
+
+## Ölçek sonrası kenarlar (2026-12-13, §8.79)
+
+Takım savaşı ölçeğinden (S2) sonra şampiyon başına hata payı ±1,0-1,4. Kesin dışarıda: Alistar %56,4 (alt sınırı %55,2). Sürekli altta: Akshan %44,6 (son dört ölçümde %43,9-46,3). Gürültü sınırında: Seraphine, Lissandra, Orianna, Hwei, Galio, Zilean %55,0-55,7; Viego, Graves %44,9.
+
+| | S2 | **K1 (seçildi)**: Alistar `peel` 2 + Akshan `m` 8 | K2: Alistar `peel` 2 + Akshan `pick` 3 |
+|---|---|---|---|
+| Alistar / Akshan | %56,4 / %44,6 | %54,0 / %45,9 | %54,1 / %45,2 |
+| Bant dışı (Pyke, Draven dahil) | 12 | 9 | 10 |
+| Kural farkı 4 / 6 | %59,5 / %64,6 | %59,3 / %64,4 | %59,4 / %64,3 |
+
+K1'de: Mavi %50,6, Engage %54,3, Koruma %51,4, Pick %48,2, erken comp 35'ten önce %28,8. Engage destekler sırada: Alistar %54,0, Thresh %53,4, Nautilus %52,8, Leona %51,8. Bant dışı kalanlar gürültü sınırında: Seraphine %55,8, Lissandra %55,6, Orianna %55,5, Hwei / Galio %55,3, Zilean %55,1, Graves %44,8 (+ Draven %42,1, Pyke %40,1 bilinçli).
