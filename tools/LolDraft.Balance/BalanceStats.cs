@@ -241,7 +241,7 @@ internal sealed class BalanceStats(IdentityClassifier identities)
         }
     }
 
-    // Karnedeki kural satırları (kural, yer) başına birleştirilir; aynı kural iki tarafa da işlediyse (K3, K13) net etki.
+    // Karnedeki kural satırları (kural, yer) başına birleştirilir; aynı kural iki tarafa da işlediyse (K1 botta, K13) net etki.
     // Koridor: net altın = Σ işaret × etki. Savaş/gank: olay başına net puan = Σ işaret × etki × olay / Σ olay.
     // Net sıfır değilse kayırılan taraf o; kazanıp kazanmadığına bakılır. Koridorlar tek yer sayılır.
     private void AddRules(MatchResult result)

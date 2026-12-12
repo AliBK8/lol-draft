@@ -28,14 +28,19 @@ internal sealed partial class MatchRun
     private long _nextSeq;
     private MatchEnd? _end;
 
+    // Koridor eşleşmeleri (counter, K1; LaneRules): bütün maçlarda ortak, salt okunur.
+    private readonly Matchups _matchups;
+
     // Takımların oyun planı (DESIGN.md §4.10, Tactics.cs): [taraf].
     private readonly TeamTactics[] _tactics;
 
     /// <param name="interactive">
     /// true: ilk cevapsız karar anında durur (<see cref="IMatchSimulator.Play"/>); false: cevapsız karar planın varsayılanı.
     /// </param>
-    public MatchRun(MatchInput input, bool interactive)
+    /// <param name="matchups">Koridor eşleşmeleri (K1); verilmezse yok.</param>
+    public MatchRun(MatchInput input, bool interactive, Matchups? matchups = null)
     {
+        _matchups = matchups ?? Matchups.None;
         _blue = input.Blue;
         _red = input.Red;
         _random = new RandomStreams(input.Seed);

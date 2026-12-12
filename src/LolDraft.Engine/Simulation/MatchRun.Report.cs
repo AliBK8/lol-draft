@@ -52,7 +52,7 @@ internal sealed partial class MatchRun
 
     // Bir farm diliminde her koridor kuralının doğrudan etkisi: gerçek Δ ile kuralın katkısı çıkarılmış Δ'nın
     // farm altını farkı (kuralın tarafının gözünden). K2 için karşılaştırma yumuşatılmamış Δ'yla.
-    // Örnek: Δ = 0,7 (K1 +0,3 dahil), iki taraf koridorda: gerçek fark 1,5225 − 1,155 = 0,3675 CS;
+    // Örnek: Δ = 0,7 (K1 dahil; örnekte +0,3), iki taraf koridorda: gerçek fark 1,5225 − 1,155 = 0,3675 CS;
     // K1'siz Δ = 0,4: 1,47 − 1,26 = 0,21 CS → K1'in bu dilimdeki etkisi 0,1575 CS × 20 = +3,15 altın.
     private void ReportLaneFarm(Lane lane, ChampionProfile blue, ChampionProfile red, double t)
     {

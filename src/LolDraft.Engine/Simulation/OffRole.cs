@@ -7,8 +7,8 @@ namespace LolDraft.Engine.Simulation;
 /// <item>Oynaklık: lane fazında (dk &lt; 14) rol dışı oyuncunun olduğu koridorun gürültüsü × 1,5. Ortalamayı değiştirmez,
 /// sonucu iki yöne açar: koridor kartopuyla rol dışı ya ezer ya ezilir. Hikâye üretir ("Leona ADC... ve tuttu").</item>
 /// </list>
-/// Ortalama bonus bilerek yok: olsaydı rol dışı counterpick optimal strateji olurdu. Eşleşme avantajı zaten kurallardan
-/// gelir (ör. K1: ranged büyücü top'ta melee'ye karşı +0,3/dk); ceza onun bedelidir.
+/// Ortalama bonus bilerek yok: olsaydı rol dışı counterpick optimal strateji olurdu. Eşleşme avantajı zaten K1'den gelir
+/// (veride rol dışı yuvanın eşleşmesi varsa, ör. Yasuo top'ta Heimerdinger'e karşı); ceza onun bedelidir.
 /// Bilinen flex'ler (Jayce top) champions.json'da roles'a yazılır, cezasız ve sakin oynar.
 /// </summary>
 internal static class OffRole

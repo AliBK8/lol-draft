@@ -79,8 +79,6 @@ internal static class PoolCheck
             yield return $"{name}: tank ama econ {c.Economy}: tanklar genelde altınsız da işler (0-1)";
         if (c.PrimaryClass == ChampionClass.Enchanter && c.Tags.Peel + c.Tags.Disengage < 2)
             yield return $"{name}: enchanter ama peel + dis {c.Tags.Peel + c.Tags.Disengage}";
-        if (c.HasClass(ChampionClass.Assassin) && c.Tags.Mobility < 2)
-            yield return $"{name}: suikastçı ama mob {c.Tags.Mobility}: K3 (erken all-in) mob ≥ 2 ister, hiç çalışmaz";
 
         if (c.PrimaryClass == ChampionClass.Marksman && c.Range == AttackRange.Melee)
             yield return $"{name}: melee nişancı: lane'de melee formda mı? (range = koridor menzili, §16.2; Kayle gibi bilinçliyse sorun yok)";

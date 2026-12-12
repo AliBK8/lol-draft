@@ -555,3 +555,15 @@ Kullanıcının arkadaşının yorumu: "bir süre sonra hangi şampiyonu seçti�
   - Draft → koridor kopuk: 14. dk koridor farkının SS'si top 641 / mid 1.000 / bot 1.338 altın, draft'tan gelen kısmı 215 / 373 / 375 (draft payı %11 / %14 / %8); geri kalanı zar (dakika gürültüsü 0,8, gank, sürpriz).
   - K1 (top'ta range'li vs mesafe kapatamayan melee): 14. dk +233 altın, maçı %48,5 kazanıyor.
 - Okuma: oyuncunun elindeki kol neredeyse sadece draft; tek pick ~3 puan ve koridorda draft payı ~%10 olunca sonuç şans gibi hissediliyor. Kullanıcının kararı: kural ağırlıkları ve counter pick güçlenecek; asıl mekanik altın farkı (counter → koridor → altın → takım), son savaş durumdan ve şanstan. Görünürlük şimdilik yok.
+
+## Koridor eşleşmesi (2026-12-12, §8.77)
+
+Draft'ın ağırlığının 1. adımı. K1 counter tablosundan (counter +0,4/dk, sert +0,8/dk, dk < 14), K3 ve K4 kalktı. Ölçüm aracı aynı geçici araç (aynı zarlar, tablolu ve tablosuz motor).
+
+- **Koridor, kademeye göre** (14. dk o koridorda altın farkı; koridoru önde bitirme; maçı kazanma):
+  - Sert counter: top +800 / mid +820 / bot +1.135 altın; koridor önde %87 / %78 / %76; maç %57 / %55 / %58,5.
+  - Counter: +390 / +320 / +380 altın; maç ~%52-54.
+- **Bilerek counter pick** (o roldeki adaylardan rakibe counter olanı vs rastgele, aynı zarlar): top +4,5, mid +3,4, adc +2,2, destek +3,7 puan; ortalama +3,4. Sert counter varsa +3,8 ile +5,8. Eskiden tek pick ~+3 idi; şimdi counter pick'in üstüne ayrıca geliyor.
+- **Bütün draft:** gerçek kazanma ihtimalinin SS'si 8,4 → 8,6; tek pick SS 2,8 → 3,0.
+- **60.000 draft:** Mavi %50,7, ortalama 30,0 dk, 24,4 kill. K1 ortalama 356 altın (eskiden 93), net K1 üstünlüğü olan taraf %52,9 (eskiden %49,0). Kimlikler aynı; erken comp %46,3, 35'ten önce %28,6; scale comp geri dönüşü %38,0; 15. dk 3.000-4.999 önde %68,1, 5.000+ önde %78,5. Şampiyonlar: Alistar ve Lissandra %54,6 üstte; altta %46,1-46,4 (Graves, Blitzcrank, Pantheon, Shaco, Jayce, Akshan, Viego, Renekton, Teemo); Draven %43,4, Pyke %41,9 (bilinçli).
+- Okuma: zincir artık işliyor (counter → koridor → altın → maç) ama koridoru %90'a itmiyoruz: sert counter bile koridorun ~%20'sini rakibe bırakıyor, geride olanın şansı duruyor (§1). Öneri hedefi (counter koridoru %65-70, 14. dk +600-900) sert counter'da tuttu, düz counter'da altında. Sonraki adım: takım savaşı kuralları (K5-K14) ağırlıkları; altın → güç kartopuna gerekirse dokunulur.

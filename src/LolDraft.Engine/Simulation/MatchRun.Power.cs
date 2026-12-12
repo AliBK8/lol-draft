@@ -43,8 +43,8 @@ internal sealed partial class MatchRun
     //   r     = altın / (rolün iki oyuncusunun ortalama altını)     1 = başa baş, 1,1 = rakibinden %22 fazla
     //   G_eff = G_pot(dk) × (1 − rol dışı cezası) × clamp(1 + s × (r − 1), 0,5, 1,4)
     // Örnek r = 1,1: Jinx (econ 3) ×1,18, Draven (econ 2) ×1,135, Leona (econ 0) ×1,045.
-    // Rol dışı: Syndra (7-8-7) top'ta %20 cezayla 5. dk'da 7 → 5,6 (rakip Darius 8; K1 range baskısı +0,3 ile koridor
-    // hâlâ hafif Syndra'nın). Kendi rolünde çarpan tam 1: sonuç cezasız hesapla bit bit aynı.
+    // Rol dışı: Syndra (7-8-7) top'ta %20 cezayla 5. dk'da 7 → 5,6 (rakip Darius 8: koridor Darius'a kayar; eşleşme
+    // tablosunda top'ta Syndra–Darius ikilisi varsa K1 de eklenir). Kendi rolünde çarpan tam 1: sonuç cezasız hesapla bit bit aynı.
     // Oyun planı (DESIGN.md §4.10): Ejder & late 25. dk'dan sonra ×1,06, Erken baskı 20. dk'dan sonra ×0,94 (uyumla
     // ölçekli; Tactics.cs).
     // Plan çarpanı 1 ise hiç uygulanmaz (Dengeli bit bit aynı).

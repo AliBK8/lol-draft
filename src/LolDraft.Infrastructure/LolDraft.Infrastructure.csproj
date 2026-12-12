@@ -19,6 +19,8 @@
   <ItemGroup>
     <!-- Oyunun şampiyon listesi tek dosyada (denge aracıyla ortak); derlemeye gömülür, sunucuda dosya yolu aranmaz. -->
     <EmbeddedResource Include="../../data/champions.json" LogicalName="champions.json" />
+    <!-- Koridor eşleşmeleri (counter, K1): veri hattı 10_matchups.py yazar; aynı yoldan gömülür. -->
+    <EmbeddedResource Include="../../data/matchups.json" LogicalName="matchups.json" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,7 @@ namespace LolDraft.Engine.Simulation;
 
 /// <summary>
 /// Bir kuralın bir andaki etkisi: hangi kural, kimin lehine, ne kadar, hangi şampiyon yüzünden ve karnedeki metni
-/// ("Range üstünlüğü (Jayce)").
+/// ("Sert counter: Darius > Kayle").
 /// </summary>
 internal sealed record RuleEffect(string Rule, TeamSide Side, double Value, ChampionProfile Source, string Text)
 {
@@ -11,62 +11,49 @@ internal sealed record RuleEffect(string Rule, TeamSide Side, double Value, Cham
 }
 
 /// <summary>
-/// Koridor kuralları K1-K4 (DESIGN.md §16.8): draft'tan gelen koridor avantajı, Δ'ya eklenir.
-/// Saf: sadece şampiyonlara ve dakikaya bakar, zar atmaz.
+/// Koridor kuralları K1-K2 (DESIGN.md §16.8): draft'tan gelen koridor avantajı, Δ'ya eklenir (K1) ya da Δ'yı
+/// yumuşatır (K2). Saf: sadece şampiyonlara, eşleşme tablosuna ve dakikaya bakar, zar atmaz.
+/// Eski K3 (suikastçı all-in, dalga temizliği) ve K4 (bot engage) kalktı: gerçek eşleşme verisi (K1) onları da içerir
+/// (kullanıcı kararı, 2026-12-12; DENGE.md "Draft'ın ağırlığı").
 /// </summary>
 internal static class LaneRules
 {
     // Lane fazı: kurallar aksi belirtilmedikçe dk < 14.
     private const int LanePhaseEnd = 14;
 
-    // K1 Range baskısı (üst, orta): ranged vs melee → ranged'e +0,3/dk; melee'nin max(mob, en) ≥ 2 ise aradaki
-    // mesafeyi kapatır → +0,1. Örnek: Jayce vs Renekton (mob 2) +0,1 · Jayce vs Tank Top (mob 1, en 2) +0,1.
-    private const double RangeBonus = 0.3;
-    private const double RangeBonusVsGapCloser = 0.1;
-    private const int GapCloserThreshold = 2;
+    // K1 Koridor eşleşmesi (counter): data/matchups.json'daki kademe (Matchups) → koridor fazında dakika başı Δ.
+    //   counter (kademe 1) +0,4/dk · sert counter (kademe 2) +0,8/dk; bot'ta adc vs adc ve destek vs destek ayrı ayrı.
+    // Gerçek veri yön verir (kim kimi yener), büyüklüğü hedef belirler: sert counter koridoru ~%65-70 kazandırır,
+    // 14. dk'da +600-900 altın (DENGE.md "Draft'ın ağırlığı").
+    // Örnek: top Kled vs Olaf (sert) → Kled'e +0,8/dk; bot Caitlyn vs Nilah (counter) + Karma vs Taric (counter) → +0,8.
+    private const double CounterBonus = 0.4;
+    private const double HardCounterBonus = 0.8;
 
     // K2 Tank tamponu (üst, orta): koridorda tank (ana sınıf) varsa Δ × 0,7; iki tarafta da olsa bir kez.
     private const double TankDamping = 0.7;
 
-    // K3 Suikastçı all-in (orta): suikastçı (mob ≥ 2) vs büyücü/nişancı.
-    // dk < 10: suikastçıya +0,3 (erken all-in) · dk ≥ 18: büyücüye +0,2 (dalga temizliği, menzil).
-    private const int AllInEnd = 10;
-    private const int WaveclearStart = 18;
-    private const double AllInBonus = 0.3;
-    private const double WaveclearBonus = 0.2;
-    private const int AssassinMinMobility = 2;
-
-    // K4 Bot engage: destek en ≥ 2 ve rakip bot'un (adc + destek) peel + dis toplamı < 2 → bot'a +0,25/dk.
-    // Örnek: Leona vs Draven + Büyücü Destek (dis 1) → +0,25 · Leona vs Jinx + Lulu (peel 3, dis 2) → yok.
-    private const int EngageThreshold = 2;
-    private const int ProtectionThreshold = 2;
-    private const double BotEngageBonus = 0.25;
-
     /// <summary>
-    /// Koridordaki şampiyonlar: üst/orta tek kişi, bot (adc, destek). Etkiler kural sırasıyla (K1, K3, K4).
+    /// Koridordaki şampiyonlar: üst/orta tek kişi, bot (adc, destek). K1 etkileri: üst/orta bir, bot en fazla iki.
     /// </summary>
     public static IReadOnlyList<RuleEffect> Effects(
-        Lane lane, IReadOnlyList<ChampionProfile> blue, IReadOnlyList<ChampionProfile> red, int minute)
+        Lane lane, IReadOnlyList<ChampionProfile> blue, IReadOnlyList<ChampionProfile> red, int minute, Matchups matchups)
     {
         var effects = new List<RuleEffect>();
-        if (lane is Lane.Top or Lane.Mid)
-        {
-            if (minute < LanePhaseEnd)
-            {
-                RangePressure(TeamSide.Blue, blue[0], red[0], effects);
-                RangePressure(TeamSide.Red, red[0], blue[0], effects);
-            }
+        if (minute >= LanePhaseEnd)
+            return effects;
 
-            if (lane == Lane.Mid)
-            {
-                AssassinAllIn(TeamSide.Blue, blue[0], red[0], minute, effects);
-                AssassinAllIn(TeamSide.Red, red[0], blue[0], minute, effects);
-            }
-        }
-        else if (minute < LanePhaseEnd)
+        switch (lane)
         {
-            BotEngage(TeamSide.Blue, blue[1], red, effects);
-            BotEngage(TeamSide.Red, red[1], blue, effects);
+            case Lane.Top:
+                Matchup(ChampionRole.Top, blue[0], red[0], matchups, effects);
+                break;
+            case Lane.Mid:
+                Matchup(ChampionRole.Mid, blue[0], red[0], matchups, effects);
+                break;
+            default:
+                Matchup(ChampionRole.Bot, blue[0], red[0], matchups, effects);
+                Matchup(ChampionRole.Support, blue[1], red[1], matchups, effects);
+                break;
         }
 
         return effects;
@@ -90,35 +77,17 @@ internal static class LaneRules
         return (TankDamping, new RuleEffect("K2", side, 0, tank, $"Tank koridoru sakinleştirdi ({tank.Name})"));
     }
 
-    private static void RangePressure(TeamSide side, ChampionProfile ranged, ChampionProfile melee, List<RuleEffect> effects)
+    // K1: kademe kimin lehineyse o tarafa; nötr ikili etki üretmez. Etkinin şampiyonu counter'ı atan.
+    private static void Matchup(
+        ChampionRole role, ChampionProfile blue, ChampionProfile red, Matchups matchups, List<RuleEffect> effects)
     {
-        if (ranged.Range != AttackRange.Ranged || melee.Range != AttackRange.Melee)
+        var tier = matchups.Tier(role, blue.Id, red.Id);
+        if (tier == 0)
             return;
 
-        var closesGap = Math.Max(melee.Tags.Mobility, melee.Tags.Engage) >= GapCloserThreshold;
-        effects.Add(new RuleEffect("K1", side, closesGap ? RangeBonusVsGapCloser : RangeBonus, ranged,
-            $"Range üstünlüğü ({ranged.Name})"));
-    }
-
-    private static void AssassinAllIn(
-        TeamSide side, ChampionProfile assassin, ChampionProfile target, int minute, List<RuleEffect> effects)
-    {
-        var isAssassin = assassin.HasClass(ChampionClass.Assassin) && assassin.Tags.Mobility >= AssassinMinMobility;
-        var isTarget = target.HasClass(ChampionClass.Mage) || target.HasClass(ChampionClass.Marksman);
-        if (!isAssassin || !isTarget)
-            return;
-
-        if (minute < AllInEnd)
-            effects.Add(new RuleEffect("K3", side, AllInBonus, assassin, $"Erken all-in ({assassin.Name})"));
-        else if (minute >= WaveclearStart)
-            effects.Add(new RuleEffect("K3", side.Opponent(), WaveclearBonus, target, $"Dalga temizliği ({target.Name})"));
-    }
-
-    private static void BotEngage(
-        TeamSide side, ChampionProfile support, IReadOnlyList<ChampionProfile> rivals, List<RuleEffect> effects)
-    {
-        var protection = rivals.Sum(c => c.Tags.Peel + c.Tags.Disengage);
-        if (support.Tags.Engage >= EngageThreshold && protection < ProtectionThreshold)
-            effects.Add(new RuleEffect("K4", side, BotEngageBonus, support, $"Bot'ta engage baskısı ({support.Name})"));
+        var (side, winner, loser) = tier > 0 ? (TeamSide.Blue, blue, red) : (TeamSide.Red, red, blue);
+        var hard = Math.Abs(tier) == Matchups.MaxTier;
+        effects.Add(new RuleEffect("K1", side, hard ? HardCounterBonus : CounterBonus, winner,
+            $"{(hard ? "Sert counter" : "Counter")}: {winner.Name} > {loser.Name}"));
     }
 }

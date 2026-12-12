@@ -42,13 +42,13 @@ public enum RuleContext
 /// Bir kuralın maç boyunca etkisi, <paramref name="Side"/>'ın gözünden (DESIGN.md §16.8).
 /// Doğrudan etki: kuralın katkısı çıkarılınca o an ne değişirdi; sonraki kartopu sayılmaz.
 /// </summary>
-/// <param name="Rule">K1-K13.</param>
+/// <param name="Rule">K1, K2, K5-K14 (K3 ve K4 2026-12-12'de kalktı).</param>
 /// <param name="Count">Koridorda etkili olduğu dakika; savaşta/gank'ta etkili olduğu olay sayısı.</param>
 /// <param name="Impact">
 /// Koridorda: farm altını farkına toplam katkısı (altın). Savaşta ve gank'ta: kazanma/başarı ihtimaline ortalama katkısı
 /// (yüzde puan). Negatif = kural bu tarafın aleyhine (ör. frontline eksik).
 /// </param>
-/// <param name="Text">"Range üstünlüğü (Jayce)".</param>
+/// <param name="Text">"Sert counter: Darius > Kayle".</param>
 public sealed record RuleImpact(
     string Rule, TeamSide Side, RuleContext Context, string ChampionId, int Count, double Impact, string Text);
 

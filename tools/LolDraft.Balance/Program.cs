@@ -4,6 +4,7 @@
 using System.Text;
 using LolDraft.Balance;
 using LolDraft.Engine;
+using LolDraft.Infrastructure.Champions;
 
 // Çıktı dosyaya/boruya yönlendirilince de Türkçe karakterler bozulmasın.
 Console.OutputEncoding = Encoding.UTF8;
@@ -17,7 +18,15 @@ if (options.Check)
 }
 
 var drafter = new RandomDrafter(pool, options.Seed, options.OffRoleRate);
-var simulator = MatchEngine.CreateSimulator();
+// Koridor eşleşmeleri (K1): oyunla aynı dosya ve okuyucu (MatchupFile); --matchups none ile yok.
+Matchups? matchups = null;
+if (options.MatchupsPath is { } matchupsPath)
+{
+    using var matchupsFile = File.OpenRead(matchupsPath);
+    matchups = MatchupFile.Parse(matchupsFile);
+}
+
+var simulator = MatchEngine.CreateSimulator(matchups);
 var stats = new BalanceStats(new IdentityClassifier(pool));
 
 if (options.Plans)

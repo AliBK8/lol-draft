@@ -12,6 +12,7 @@ using LolDraft.Application.Matches;
 using LolDraft.Application.Tournaments;
 using LolDraft.Engine;
 using LolDraft.Infrastructure;
+using LolDraft.Infrastructure.Champions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.SignalR;
 
@@ -39,7 +40,8 @@ builder.Services.AddSingleton<EnterTournamentMatch>();
 builder.Services.AddSingleton<AdvanceTournaments>();
 
 // Simülasyon (4f): motor durumsuz, tek örnek paylaşılır. Draft bitince maçı oynatan senaryo ve replay okuma.
-builder.Services.AddSingleton(MatchEngine.CreateSimulator());
+// Koridor eşleşmeleri (K1) gömülü data/matchups.json'dan; bozuksa uygulama açılmaz.
+builder.Services.AddSingleton(MatchEngine.CreateSimulator(MatchupFile.LoadEmbedded()));
 builder.Services.AddSingleton<PlayMatch>();
 builder.Services.AddSingleton<PlanAdvisor>();
 builder.Services.AddSingleton<GetMatch>();

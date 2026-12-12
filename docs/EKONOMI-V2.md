@@ -163,10 +163,11 @@ Her kuralın adı, koşulu, etkili olduğu yer, ağırlığı ve karne metni var
 
 | # | Kural | Koşul | Etki | Karne metni |
 |---|---|---|---|---|
-| K1 | Range baskısı | ranged vs melee | +0,3/dk; melee'nin `max(mob, en)` ≥ 2 ise +0,1 | "Range üstünlüğü (Jayce)" |
+| K1 | Koridor eşleşmesi (counter) | `data/matchups.json`'da eşleşme var (top, mid, adc, destek; 2026-12-12, §8.77) | counter +0,4/dk · sert counter +0,8/dk | "Counter: Darius > Kayle" / "Sert counter: ..." |
+| ~~K1~~ | ~~Range baskısı~~ | ~~ranged vs melee~~ | 2026-12-12'de K1 counter'a dönüştü | |
 | K2 | Tank tamponu | koridorda tank var | iki tarafın Δ'sı × 0,7 | "Tank koridoru sakinleştirdi" |
-| K3 | Suikastçı all-in | mid: suikastçı (`mob` ≥ 2) vs mage/marksman | dk < 10: suikastçıya +0,3 · dk ≥ 18: büyücüye +0,2 | "Erken all-in (Zed)" / "Dalga temizliği (Orianna)" |
-| K4 | Bot engage | destek `en` ≥ 2 ve rakip bot `peel + dis` < 2 | bot'a +0,25/dk | "Bot'ta engage baskısı (Leona)" |
+| ~~K3~~ | ~~Suikastçı all-in~~ (2026-12-12'de kalktı, counter tablosu karşılıyor) | mid: suikastçı (`mob` ≥ 2) vs mage/marksman | dk < 10: suikastçıya +0,3 · dk ≥ 18: büyücüye +0,2 | "Erken all-in (Zed)" / "Dalga temizliği (Orianna)" |
+| ~~K4~~ | ~~Bot engage~~ (2026-12-12'de kalktı, counter tablosu karşılıyor) | destek `en` ≥ 2 ve rakip bot `peel + dis` < 2 | bot'a +0,25/dk | "Bot'ta engage baskısı (Leona)" |
 
 **Uygulama (adım 9a, `LaneRules.cs`):** saf statik sınıf; her kural `RuleEffect(kural, taraf, değer, kaynak şampiyon)` döndürür (karne, adım 10, bunları toplar). Koridorda `Δ = 0,1 × güç farkı + Σ kural + gürültü`, K2 tutarsa tüm Δ (gürültü dahil) × 0,7. Yorumlar:
 - K1 ve K2 sadece üst ve ortada: bot 2v2, oranın melee/tank'ı genelde engage destek (tampon değil); bot'u K4 karşılar. K1'de melee `max(mob, en)` ≥ 2 ise bonus +0,3 yerine +0,1.
@@ -174,6 +175,7 @@ Her kuralın adı, koşulu, etkili olduğu yer, ağırlığı ve karne metni var
 - K3: sınıf ana ya da ikincil (LeBlanc vs Kassadin: iki yöne de tutar, sıfırlanır). dk 10-17 arası etkisiz.
 - Kurallar toplanır: Zed vs Orianna 5. dk → K3 +0,3, K1 Orianna +0,1 → net +0,2.
 - Ağırlıklar şimdilik `LaneRules` sabitlerinde; JSON'a taşıma faz D'de (ayar orada denge aracıyla yapılacak).
+- **2026-12-12 (kullanıcı kararı, §8.77):** K1 artık gerçek counter verisi (counterstats.net, iki kademe), dört koridorda; bot'ta adc-adc ve destek-destek ayrı toplanır. K3 ve K4 kalktı (sınıf tahmini yerine tablo). Yukarıdaki K1 range / K3 / K4 notları tarih için duruyor. Ormancı eşleşmesi sonra.
 
 **Takım kuralları** (d'ye eklenir, olay türüne göre):
 
@@ -259,7 +261,7 @@ Bugünkü sinerji kuralları (frontline, engage, AP dengesi, kombo) K5, K10, K11
 
 **Uygulama (adım 10):** `MatchResult.Report` (`DraftReport`), `MatchRun.Report.cs`. Zar atmaz, maç akışını değiştirmez (denge aracı birebir aynı sonucu veriyor).
 - **Kurallar** (`RuleImpact`: kural, taraf, yer, kaynak şampiyon, sayı, etki, metin). Etki **doğrudan etki**dir: kuralın katkısı çıkarılınca o an ne değişirdi; kazanılan altının sonraki kartopu sayılmaz (onun için maçı kuralsız yeniden oynatmak gerekirdi).
-  - Koridor (K1-K4): her farm diliminde CS gerçek Δ'yla ve kuralın katkısı çıkarılmış Δ'yla (K2'de yumuşatılmamış Δ'yla) hesaplanır; farm altını farkına toplam katkı. Sayı = etkili olduğu dakika.
+  - Koridor (K1, K2; K3 ve K4 2026-12-12'de kalktı): her farm diliminde CS gerçek Δ'yla ve kuralın katkısı çıkarılmış Δ'yla (K2'de yumuşatılmamış Δ'yla) hesaplanır; farm altını farkına toplam katkı. Sayı = etkili olduğu dakika.
   - Savaş (objektif, kuşatma, son savaş, çatışma): kuralın tarafının kazanma ihtimali kuralla ve kuralsız d'yle; olay başına ortalama, yüzde puan. Split kararındaki "savaş olsa" hesabı yazılmaz. Gank: K7 payı doğrudan.
   - Her `RuleEffect` kendi karne metnini taşır ("Range üstünlüğü (Jayce)", "Poke, engage'e yakalandı (Jinx)", "Kombo: Leona + Draven").
   - İki yöne de tutan kural (LeBlanc vs Kassadin, K3) iki satır olur: ikisi de gerçekten işledi, birbirini götürür.

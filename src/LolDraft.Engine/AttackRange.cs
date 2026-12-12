@@ -1,6 +1,6 @@
 namespace LolDraft.Engine;
 
-/// <summary>Saldırı menzili; koridorda range baskısı buna bakar (DESIGN.md §16.8 K1).</summary>
+/// <summary>Saldırı menzili (DESIGN.md §16.2). Koridor üstünlüğü artık eşleşme tablosundan (K1, <see cref="Matchups"/>).</summary>
 public enum AttackRange
 {
     Melee,

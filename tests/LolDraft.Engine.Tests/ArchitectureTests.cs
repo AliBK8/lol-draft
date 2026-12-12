@@ -33,6 +33,8 @@ public sealed class ArchitectureTests
             "DecisionKind", "DecisionOption", "DecisionAnswer", "DecisionPoint", "MatchProgress", "Decisions", "DecisionEvent",
             // Konumlu simülasyon (DESIGN.md §17): replay'e giden iz.
             "TrackStep",
+            // Koridor eşleşmeleri (counter tablosu, K1): Infrastructure dosyadan okuyup motora verir.
+            "Matchup", "Matchups",
         ];
 
         var exported = typeof(IMatchSimulator).Assembly.GetExportedTypes().Select(t => t.Name);

@@ -5,7 +5,8 @@ namespace LolDraft.Engine;
 /// <summary>Simülatör sınıfı internal kalsın diye dışarıya sadece bu fabrika açılır.</summary>
 public static class MatchEngine
 {
-    public static IMatchSimulator CreateSimulator() => new MatchSimulator();
+    /// <param name="matchups">Koridor eşleşmeleri (data/matchups.json); verilmezse yok (bütün ikililer nötr).</param>
+    public static IMatchSimulator CreateSimulator(Matchups? matchups = null) => new MatchSimulator(matchups ?? Matchups.None);
 
     /// <summary>
     /// Şampiyonun bu yuvadaki rol dışı cezası (0 = kendi rolünde; DESIGN.md §16.8). Arayüz swap'ta gösterir;

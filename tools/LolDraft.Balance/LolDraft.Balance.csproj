@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <None Include="../../data/champions.json" Link="champions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/matchups.json" Link="matchups.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

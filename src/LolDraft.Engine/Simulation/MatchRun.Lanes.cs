@@ -42,11 +42,11 @@ internal sealed partial class MatchRun
         {
             // Δ = 0.1 × (G_eff_koridor_Mavi − G_eff_koridor_Kırmızı) + koridor kuralları + N(0, 0.8)   (DESIGN.md §16.6)
             // Gerçek güç farkı akışın yönünü belirler. Gürültü tek bir dakikayı çevirebilir ama güç farkı birikir.
-            // Kurallar (K1, K3, K4) draft'tan gelen koridor avantajı; K2 (tank tamponu) tüm Δ'yı yumuşatır.
+            // K1 (eşleşme, counter) draft'tan gelen koridor avantajı; K2 (tank tamponu) tüm Δ'yı yumuşatır.
             // Koridor içi kartopu: Δ → CS → altın → G_eff → Δ. Taban/tavan (0,5-1,4) ve ödül dengeler.
             var blue = LaneChampions(TeamSide.Blue, lane);
             var red = LaneChampions(TeamSide.Red, lane);
-            var rules = LaneRules.Effects(lane, blue, red, minute);
+            var rules = LaneRules.Effects(lane, blue, red, minute, _matchups);
             var rawDelta = LanePowerFactor * (LanePower(TeamSide.Blue, lane, minute, t0) - LanePower(TeamSide.Red, lane, minute, t0))
                            + rules.Sum(e => e.Signed)
                            + LaneRng.NextNormal() * LaneNoiseSigma * Volatility(minute, [.. blue, .. red]);

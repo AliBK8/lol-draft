@@ -1147,3 +1147,24 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Testler:** Engine 269, Domain 165, Api 107, Gateway 52, web 70 (parmak izi test takımlarıyla, veriye bağlı değil: değişmedi).
 
 **Denge:** DENGE.md "Şampiyon kenarları": Pyke ve Draven (bilinçli) dışında bütün şampiyonlar %46,0-54,6; genel tablo aynı.
+
+### 8.77 Uygulama: koridor eşleşmesi, K1 artık counter (DENGE.md "Koridor eşleşmesi", §16.8)
+
+**Kavram:** "Draft'ın ağırlığı" ölçümünün ilk adımı: counter → koridor → altın → takım zincirinin başı. Eskiden koridoru sınıf tahmini itiyordu (K1 range, K3 suikastçı, K4 bot engage), etkisi küçük ve çoğu zaman yanlış yöndeydi (K1 tutan taraf maçı %48,5 kazanıyordu). Artık gerçek counter verisi var: koridorda iki şampiyon tabloda eşleşiyorsa counter olan taraf lane fazı boyunca (dk < 14) her dakika Δ'ya itiş alır. Kademe: counter +0,4/dk, sert counter +0,8/dk. Bot'ta adc-adc ve destek-destek ayrı bakılır, toplanır. K2 (tank tamponu) aynen; K3 ve K4 kalktı (kullanıcı kararı). Ormancı eşleşmesi sonra.
+
+**Veri hattı:**
+- `data-pipeline/09_counters.py`: counterstats.net'ten şampiyon başına bir sayfa (robots.txt izin veriyor; dürüst User-Agent, istekler arası 3 sn, sayfalar `raw/counters/`'da önbellekte, repoya girmez). Sayfadaki koridor bölümleri ve "Counter Rating" (kazanma oranıyla doğrusal, 6,0 = %55) okunur → `out/counters-<yama>.json` (16.24: 7.552 satır).
+- `data-pipeline/10_matchups.py`: bütün `counters-*.json` anlık görüntülerinin ortalaması (meta: ara sıra yenile, ortalama zamanla yumuşar). Şampiyonun genel gücü çıkarılır: etki = m − (0,5 + taban_Y − taban_X), iki sayfanın ortalaması. |etki| ≥ 5 puan → sert counter (2), ≥ 2,5 → counter (1). Sadece havuzdaki id'ler. → `data/matchups.json` (satır başı bir eşleşme).
+- Sonuç (16.24): top 323 + 121 sert, mid 195 + 51, adc 45 + 11, destek 138 + 26.
+- Yenileme: `raw/counters/` silinir, `09` sonra `10` koşulur; eski anlık görüntüler `out/`'ta kalırsa ortalamaya girer.
+
+**Motor:**
+- `Matchups.cs` (public, değer nesnesi gibi): `Matchup(rol, kazanan, kaybeden, kademe)`; iki yönde sözlük (+kademe / −kademe). Doğrular: rol, kademe 1-2, kendine eşleşme yok, aynı ikili iki kez yok. `Matchups.None` boş tablo.
+- `MatchEngine.CreateSimulator(Matchups? matchups = null)`: tablo motora dışarıdan verilir (Engine dosya okumaz). Tablosuz motor eski K1/K3/K4'süz hâliyle koşar; test takımları ve parmak izi böyle.
+- `LaneRules.Effects(lane, blue, red, minute, matchups)`: K1 tablodan; karne metni "Counter: X > Y" / "Sert counter: X > Y". K3 ve K4 kodu ve range kodu silindi.
+
+**Altyapı:** `Infrastructure/Champions/MatchupFile.cs`: `Parse(Stream)` (bilinmeyen koridor, bozuk satır, geçersiz kademe → `InvalidDataException`), `LoadEmbedded()` (gömülü kaynak `matchups.json`). API `Program.cs` simülatörü tabloyla kurar; Dockerfile `data/matchups.json`'u kopyalar. Denge aracı: `--matchups yol|none` (varsayılan çıktı klasöründeki `matchups.json`); `PoolCheck`'teki K3 suikastçı uyarısı kalktı.
+
+**Testler:** `LaneRulesTests` yeniden yazıldı (kademe değerleri, lane fazı sonu, nötr / başka koridor / boş tablo, bot'ta adc + destek ayrı, karne kaynağı ve metni, tablonun iki yönü ve doğrulaması, maçta CS farkına dönüşmesi). `DraftReportTests`: range testi counter testi oldu (Top b0 > r0 sert: K1 Mavi, 13 dk, ~510 altın). `MatchupFileTests` (Api): ayrıştırma, bozuk dosyalar, gömülü id'lerin hepsi havuzda, > 500 eşleşme. Mimari testi: `Matchup`, `Matchups` dışa açık. Parmak izi yenilendi (K3/K4 kalktı). Engine 263, Domain 165, Api 114, Gateway 52.
+
+**Denge:** DENGE.md "Koridor eşleşmesi".

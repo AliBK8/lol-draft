@@ -33,25 +33,26 @@ public sealed class DraftReportTests
         Assert.True(allCombos > 0.8 * allFights, $"kombo {allCombos} / {allFights} savaş");
     }
 
-    // Koridor kuralının etkisi altın: eşit draft'ta Mavi üst range (karşısı mesafe kapatamayan melee) → K1 Mavi lehine
+    // Koridor kuralının etkisi altın: eşit draft'ta Mavi üst, Mavi'nin sert counter'ı (tablo: b0 > r0) → K1 Mavi lehine
     // 13 dakika, farm altını farkına pozitif katkı.
     [Fact]
-    public void Range_ustunlugu_koridorda_altin_olarak_raporlanir()
+    public void Counter_koridorda_altin_olarak_raporlanir()
     {
+        var simulator = MatchEngine.CreateSimulator(new Matchups([new Matchup(ChampionRole.Top, "b0", "r0", 2)]));
         var total = 0.0;
         for (var seed = 0u; seed < 200; seed++)
         {
             var even = TestTeams.Even(seed);
-            var blue = new TeamDraft(Champ("b0", Ranged), even.Blue.Jungle, even.Blue.Mid, even.Blue.Bot, even.Blue.Support);
+            var blue = new TeamDraft(Champ("b0", Melee), even.Blue.Jungle, even.Blue.Mid, even.Blue.Bot, even.Blue.Support);
             var red = new TeamDraft(Champ("r0", Melee), even.Red.Jungle, even.Red.Mid, even.Red.Bot, even.Red.Support);
-            var range = Assert.Single(_simulator.Simulate(new MatchInput(blue, red, even.Seed)).Report.Rules, r => r.Rule == "K1");
+            var counter = Assert.Single(simulator.Simulate(new MatchInput(blue, red, even.Seed)).Report.Rules, r => r.Rule == "K1");
 
-            Assert.Equal((TeamSide.Blue, RuleContext.TopLane, 13, "Range üstünlüğü (b0)"), (range.Side, range.Context, range.Count, range.Text));
-            total += range.Impact;
+            Assert.Equal((TeamSide.Blue, RuleContext.TopLane, 13, "Sert counter: b0 > r0"), (counter.Side, counter.Context, counter.Count, counter.Text));
+            total += counter.Impact;
         }
 
-        // Dilim başı ~0,16 CS × 20 altın, 13 dk × 6 dilim → ~250 altın (koridorda olmadığı dilimler hariç).
-        Assert.InRange(total / 200, 100, 400);
+        // Dakikada 0,8 itiş, 13 dk → ölçülen ~510 altın (koridorda olmadığı dilimler ve K2 sönümü hariç).
+        Assert.InRange(total / 200, 300, 800);
     }
 
     [Fact]
