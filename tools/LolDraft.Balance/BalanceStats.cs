@@ -248,7 +248,7 @@ internal sealed class BalanceStats(IdentityClassifier identities)
     {
         foreach (var group in result.Report.Rules.GroupBy(r => (Number: int.Parse(r.Rule[1..]), Context: Group(r.Context))))
         {
-            var lane = group.Key.Context == RuleContext.TopLane;
+            var lane = group.Key.Context is RuleContext.TopLane or RuleContext.Jungle;
             var events = group.Sum(r => r.Count);
             var net = group.Sum(r => Sign(r.Side) * r.Impact * (lane ? 1 : r.Count)) / (lane ? 1 : Math.Max(1, events));
 
@@ -292,7 +292,7 @@ internal sealed class BalanceStats(IdentityClassifier identities)
         }
     }
 
-    // Koridorlar tek grupta (TopLane anahtarıyla); diğerleri olduğu gibi.
+    // Koridorlar tek grupta (TopLane anahtarıyla); orman ayrı (Jungle); diğerleri olduğu gibi.
     private static RuleContext Group(RuleContext context) =>
         context is RuleContext.MidLane or RuleContext.BotLane ? RuleContext.TopLane : context;
 

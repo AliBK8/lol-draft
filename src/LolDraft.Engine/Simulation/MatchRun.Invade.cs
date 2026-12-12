@@ -31,6 +31,12 @@ internal sealed partial class MatchRun
     private const int InvadeMoveLead = 16;
     private const int InvadeMoveTail = 4;
 
+    // K1 orman counter'ı istilada (2026-12-13, §8.80): kademe başına (Mavi'nin gözünden, ±2) kimin gireceğine güç farkı +1
+    // (bölen 4: sert counter ~%62), istila çatışmasına d +1,5 (bölen 6: sert counter ~+%12). Counter ormancı erken
+    // düelloyu kazanır, rakibinin ormanına girmeye cesaret eder. Tablosuz motorda kademe 0: bit bit aynı.
+    private const double InvadeCounterSide = 1;
+    private const double InvadeCounterFight = 1.5;
+
     private static readonly JungleCamp[] InvadeCamps = [JungleCamp.Raptors, JungleCamp.Wolves, JungleCamp.Krugs];
 
     // Orman akışına istilanın temposu (+ = Mavi), _invadeTempoUntil dakikasına kadar (dahil).
@@ -59,7 +65,9 @@ internal sealed partial class MatchRun
     {
         // İstila eden: güçlü erken ormancı daha olası (gank'ı atan tarafla aynı eğri, %10-%90). Tek takım istila
         // planındaysa o takım (zar atılmaz); iki takım da planındaysa zar.
-        var blueProbability = Probability.Clamp(Probability.Logistic(junglePowerDiff / GankSideDivisor));
+        var tier = JungleTier;
+        var sideDiff = tier == 0 ? junglePowerDiff : junglePowerDiff + tier * InvadeCounterSide;
+        var blueProbability = Probability.Clamp(Probability.Logistic(sideDiff / GankSideDivisor));
         var (blueForced, redForced) = (Tactics(TeamSide.Blue).Knobs.ForceInvade, Tactics(TeamSide.Red).Knobs.ForceInvade);
         var side = blueForced != redForced
             ? blueForced ? TeamSide.Blue : TeamSide.Red
@@ -114,6 +122,10 @@ internal sealed partial class MatchRun
         var (blue, red) = side == TeamSide.Blue ? (invaders, defenders) : (defenders, invaders);
         var rules = TeamRules.Effects(FightKind.Skirmish, blue, red, minute, c => EffectivePower(c, minute, t));
         var d = EffectivePower(blue, minute, t) - EffectivePower(red, minute, t) + rules.Sum(e => e.Signed);
+        // K1 orman counter'ı: kademe × 1,5 (Mavi'nin gözünden). Karnede orman satırı farmdan; burası sadece zar.
+        var tier = JungleTier;
+        if (tier != 0)
+            d += tier * InvadeCounterFight;
         // İstila planı: istila eden takım çatışmada +3 (uyumla ölçekli; Tactics.cs).
         if (Tactics(side).InvadeFightBonus > 0)
             d += side.Sign() * Tactics(side).InvadeFightBonus;
@@ -154,6 +166,9 @@ internal sealed partial class MatchRun
         var helper = InvadeRng.NextIndex(2) == 0 ? team.Mid : team.Support;
         return comes && IsInLane(helper, t) ? [helper] : [];
     }
+
+    // İki ormancının eşleşme kademesi, Mavi'nin gözünden (+2 Mavi sert counter … −2 Kırmızı sert counter).
+    private int JungleTier => _matchups.Tier(ChampionRole.Jungle, _blue.Jungle.Id, _red.Jungle.Id);
 
     private void SetInvadeTempo(TeamSide winner, int minute, double tempo = InvadeTempo, int minutes = InvadeTempoMinutes)
     {

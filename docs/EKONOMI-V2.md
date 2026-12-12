@@ -164,6 +164,7 @@ Her kuralın adı, koşulu, etkili olduğu yer, ağırlığı ve karne metni var
 | # | Kural | Koşul | Etki | Karne metni |
 |---|---|---|---|---|
 | K1 | Koridor eşleşmesi (counter) | `data/matchups.json`'da eşleşme var (top, mid, adc, destek; 2026-12-12, §8.77) | counter +0,4/dk · sert counter +0,8/dk | "Counter: Darius > Kayle" / "Sert counter: ..." |
+| K1 orman | Ormancı eşleşmesi (2026-12-13, §8.80) | `matchups.json`'da `jg` eşleşmesi | orman akışına counter +0,2/dk · sert +0,4/dk (koridorun yarısı); istilada kim girer: güç farkı + kademe × 1, istila çatışması d + kademe × 1,5 | "Orman counter'ı: Zed > Taliyah" / "Sert orman counter'ı: ..." |
 | ~~K1~~ | ~~Range baskısı~~ | ~~ranged vs melee~~ | 2026-12-12'de K1 counter'a dönüştü | |
 | K2 | Tank tamponu | koridorda tank var | iki tarafın Δ'sı × 0,7 | "Tank koridoru sakinleştirdi" |
 | ~~K3~~ | ~~Suikastçı all-in~~ (2026-12-12'de kalktı, counter tablosu karşılıyor) | mid: suikastçı (`mob` ≥ 2) vs mage/marksman | dk < 10: suikastçıya +0,3 · dk ≥ 18: büyücüye +0,2 | "Erken all-in (Zed)" / "Dalga temizliği (Orianna)" |

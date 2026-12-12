@@ -70,12 +70,12 @@ internal static class BalanceReport
         w.WriteLine("## Kurallar (çalıştığı maç · ortalama doğrudan etki · net lehine olan taraf kazanıyor)");
         foreach (var ((number, context), (matches, decided, wins, impact)) in s.Rules)
         {
-            var lane = context == RuleContext.TopLane;
+            var lane = context is RuleContext.TopLane or RuleContext.Jungle;
             var effect = lane ? $"{impact / Math.Max(1, decided):0} altın" : $"{impact / Math.Max(1, decided):0.0} puan";
             Row(w, $"K{number} {ContextName(context)}",
                 $"{Pct(matches, s.Matches),6} maç · {effect,-10} · {Pct(wins, decided)}{Margin(wins, decided)}", "");
         }
-        w.WriteLine("  koridor: farm altını farkına maç başı katkı; savaş: olay başına kazanma şansı (yüzde puan)");
+        w.WriteLine("  koridor, orman: farm altını farkına maç başı katkı; savaş: olay başına kazanma şansı (yüzde puan)");
         w.WriteLine();
 
         w.WriteLine("## Kimlikler (en belirgin etiket, havuz ortalamasına göre; ≥ %125 değilse karma)");
@@ -124,6 +124,7 @@ internal static class BalanceReport
     private static string ContextName(RuleContext context) => context switch
     {
         RuleContext.TopLane => "koridor",
+        RuleContext.Jungle => "orman",
         RuleContext.Gank => "gank",
         RuleContext.Skirmish => "çatışma",
         RuleContext.Objective => "objektif",

@@ -29,6 +29,12 @@ internal static class LaneRules
     private const double CounterBonus = 0.4;
     private const double HardCounterBonus = 0.8;
 
+    // K1 orman (2026-12-13, §8.80): ormancı eşleşmesi orman akışına (_jungleDelta) aynı lane fazında, koridorun yarısı:
+    // orman akışı zaten koridorun yarı ağırlığında (güç 0,05 / 0,1). Counter +0,2/dk · sert counter +0,4/dk.
+    // İstiladaki payı MatchRun.Invade.cs'te (kim girer, çatışma).
+    private const double JungleCounterBonus = 0.2;
+    private const double JungleHardCounterBonus = 0.4;
+
     // K2 Tank tamponu (üst, orta): koridorda tank (ana sınıf) varsa Δ × 0,7; iki tarafta da olsa bir kez.
     private const double TankDamping = 0.7;
 
@@ -56,6 +62,15 @@ internal static class LaneRules
                 break;
         }
 
+        return effects;
+    }
+
+    /// <summary>K1 orman: iki ormancının eşleşmesi, lane fazında orman akışına (en fazla bir etki).</summary>
+    public static IReadOnlyList<RuleEffect> JungleEffects(ChampionProfile blue, ChampionProfile red, int minute, Matchups matchups)
+    {
+        var effects = new List<RuleEffect>();
+        if (minute < LanePhaseEnd)
+            Matchup(ChampionRole.Jungle, blue, red, matchups, effects);
         return effects;
     }
 
@@ -87,7 +102,17 @@ internal static class LaneRules
 
         var (side, winner, loser) = tier > 0 ? (TeamSide.Blue, blue, red) : (TeamSide.Red, red, blue);
         var hard = Math.Abs(tier) == Matchups.MaxTier;
-        effects.Add(new RuleEffect("K1", side, hard ? HardCounterBonus : CounterBonus, winner,
-            $"{(hard ? "Sert counter" : "Counter")}: {winner.Name} > {loser.Name}"));
+        var jungle = role == ChampionRole.Jungle;
+        var bonus = jungle
+            ? hard ? JungleHardCounterBonus : JungleCounterBonus
+            : hard ? HardCounterBonus : CounterBonus;
+        var label = (hard, jungle) switch
+        {
+            (true, true) => "Sert orman counter'ı",
+            (false, true) => "Orman counter'ı",
+            (true, false) => "Sert counter",
+            (false, false) => "Counter",
+        };
+        effects.Add(new RuleEffect("K1", side, bonus, winner, $"{label}: {winner.Name} > {loser.Name}"));
     }
 }

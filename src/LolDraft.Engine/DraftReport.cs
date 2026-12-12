@@ -36,6 +36,8 @@ public enum RuleContext
     Objective,
     Siege,
     FinalFight,
+    /// <summary>Orman akışı (K1 orman counter'ı, 2026-12-13); etkisi koridorlar gibi farm altını.</summary>
+    Jungle,
 }
 
 /// <summary>

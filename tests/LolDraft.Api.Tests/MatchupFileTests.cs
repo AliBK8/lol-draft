@@ -11,17 +11,18 @@ public sealed class MatchupFileTests
     [Fact]
     public void Gecerli_dosya_iki_yonlu_okunur()
     {
-        var table = Parse("""{ "lanes": { "top": [["kled", "olaf", 2, 9.0]], "sup": [["karma", "taric", 1, 3.1]] } }""");
+        var table = Parse("""{ "lanes": { "top": [["kled", "olaf", 2, 9.0]], "jg": [["zed", "taliyah", 2, 9.3]], "sup": [["karma", "taric", 1, 3.1]] } }""");
 
-        Assert.Equal(2, table.Count);
+        Assert.Equal(3, table.Count);
         Assert.Equal(2, table.Tier(ChampionRole.Top, "kled", "olaf"));
         Assert.Equal(-2, table.Tier(ChampionRole.Top, "olaf", "kled"));
         Assert.Equal(1, table.Tier(ChampionRole.Support, "karma", "taric"));
+        Assert.Equal(2, table.Tier(ChampionRole.Jungle, "zed", "taliyah"));
         Assert.Equal(0, table.Tier(ChampionRole.Mid, "kled", "olaf"));
     }
 
     [Theory]
-    [InlineData("""{ "lanes": { "jg": [["a", "b", 1]] } }""")]               // jungle henüz yok
+    [InlineData("""{ "lanes": { "bot": [["a", "b", 1]] } }""")]              // bilinmeyen koridor (adc olmalı)
     [InlineData("""{ "lanes": { "top": [["a", "b", 3]] } }""")]              // kademe 1-2
     [InlineData("""{ "lanes": { "top": [["a", "b"]] } }""")]                 // kademe eksik
     [InlineData("""{ "lanes": { "top": [["a", "a", 1]] } }""")]              // kendisiyle

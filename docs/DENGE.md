@@ -619,3 +619,11 @@ Takım savaşı ölçeğinden (S2) sonra şampiyon başına hata payı ±1,0-1,4
 | Kural farkı 4 / 6 | %59,5 / %64,6 | %59,3 / %64,4 | %59,4 / %64,3 |
 
 K1'de: Mavi %50,6, Engage %54,3, Koruma %51,4, Pick %48,2, erken comp 35'ten önce %28,8. Engage destekler sırada: Alistar %54,0, Thresh %53,4, Nautilus %52,8, Leona %51,8. Bant dışı kalanlar gürültü sınırında: Seraphine %55,8, Lissandra %55,6, Orianna %55,5, Hwei / Galio %55,3, Zilean %55,1, Graves %44,8 (+ Draven %42,1, Pyke %40,1 bilinçli).
+
+## Ormancı eşleşmesi (2026-12-13, §8.80)
+
+K1 orman: orman akışına counter +0,2 / sert +0,4 dk başı (koridorun yarısı), istilada kim girer (+1 / kademe) ve çatışma (+1,5 / kademe). Değerler Claude kararı.
+
+- **Ormanda kademeye göre** (geçici araç, 400 draft × 25 seed × 2): sert counter 14. dk +340-500 altın, ormancı önde %62-68; counter +144-182 altın, önde %56-57 (koridorda sert counter +800-1.200, önde %78-87). Maç oranı satırları sert kademede örnek az (75-175 çift), gürültülü. Orman farkının draft payı %9,7 (koridorlar %12-27).
+- **60.000 draft:** K1 orman maçların %19,5'inde, ortalama 194 altın; lehine olan %50,9 ±0,6 kazanıyor (koridor K1 %52,7). Genel tablo aynı: Mavi %50,6, süre 29,9, kural farkı 4 / 6 → %59,4 / %64,4, Engage %54,3, erken comp %46,6 / 35'ten önce %28,9, scale comp kurtarıyor %37,3, 15. dk 3.000-4.999 önde %68,4. Bant dışı sadece gürültü sınırındakiler (Seraphine / Lissandra %55,8, Orianna, Zilean, Hwei, Galio, Zac %55,0-55,3) + Pyke, Draven; Graves banda girdi.
+- Okuma: orman counter'ı altına dönüyor ama maça zayıf yansıyor (ormancının altını maçı koridordan az belirliyor, akış yarı ağırlıkta). Güçlendirmek gerekirse düğmeler: `JungleCounterBonus` (koridorla eşit 0,4 / 0,8), gank tarafına kademe; ayrı tur.

@@ -50,6 +50,7 @@ internal sealed partial class MatchRun
 
         // Ormancı kamp keser; orman akışında önde olan rakibin kamplarından da çalar (aynı kural).
         FarmPair(_blue.Jungle, _red.Jungle, _jungleDelta, t);
+        ReportJungleFarm(t);
 
         foreach (var support in (ChampionProfile[])[_blue.Support, _red.Support])
         {

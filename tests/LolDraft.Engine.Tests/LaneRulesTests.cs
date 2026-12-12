@@ -4,7 +4,7 @@ using static LolDraft.Engine.ChampionClass;
 
 namespace LolDraft.Engine.Tests;
 
-/// <summary>Koridor kuralları K1 (eşleşme, counter) ve K2 (tank tamponu) (DESIGN.md §16.8, DENGE.md "Draft'ın ağırlığı").</summary>
+/// <summary>Koridor kuralları K1 (eşleşme, counter; koridor ve orman) ve K2 (tank tamponu) (DESIGN.md §16.8, DENGE.md "Draft'ın ağırlığı").</summary>
 public sealed class LaneRulesTests
 {
     private static readonly ChampionProfile Jayce = Champ("jayce", Ranged, Fighter, Mage, new ChampionTags(poke: 3, mobility: 2));
@@ -125,6 +125,62 @@ public sealed class LaneRulesTests
 
         static ChampionProfile Top(string id) => Champ(id, Melee, Fighter, null, new ChampionTags(frontline: 2), power: 6);
     }
+
+    // K1 orman (§8.80): ormancı eşleşmesi orman akışına, koridorun yarısı ağırlıkta, aynı lane fazında.
+    [Theory]
+    [InlineData(2, 5, 0.4, "Sert orman counter'ı: jb > jr")]
+    [InlineData(1, 13, 0.2, "Orman counter'ı: jb > jr")]
+    [InlineData(2, 14, 0.0, null)]     // lane fazı bitti
+    public void Orman_counteri_lane_fazinda_yarim_agirlikta(int tier, int minute, double expected, string? text)
+    {
+        var table = new Matchups([new Matchup(ChampionRole.Jungle, "jb", "jr", tier)]);
+        var (jb, jr) = (Jungler("jb"), Jungler("jr"));
+
+        var effects = LaneRules.JungleEffects(jb, jr, minute, table);
+        Assert.Equal(expected, effects.Sum(e => e.Signed), 9);
+        Assert.Equal(-expected, LaneRules.JungleEffects(jr, jb, minute, table).Sum(e => e.Signed), 9);
+        Assert.Equal(text, effects.SingleOrDefault()?.Text);
+        // Orman eşleşmesi koridorda geçmez (top'ta aynı ikili nötr), tablosuz motorda etki yok.
+        Assert.Empty(LaneRules.Effects(Lane.Top, [jb], [jr], 5, table));
+        Assert.Empty(LaneRules.JungleEffects(jb, jr, 5, Matchups.None));
+    }
+
+    // Motorda: Mavi ormancı Kırmızı'yı sert counter'larsa 14. dk orman CS farkı ve karnede orman satırı (K1, 13 dk,
+    // farm altını). Karşılaştırma: aynı maçlar eşleşmesiz motorla.
+    [Fact]
+    public void Orman_counteri_macta_cs_farkina_ve_karneye_doner()
+    {
+        const int matches = 500;
+        var table = new Matchups([new Matchup(ChampionRole.Jungle, "jb", "jr", 2)]);
+        var (withRule, without, gold) = (0.0, 0.0, 0.0);
+        var (counter, plain) = (MatchEngine.CreateSimulator(table), MatchEngine.CreateSimulator());
+        for (var seed = 0u; seed < matches; seed++)
+        {
+            var even = TestTeams.Even(seed);
+            var blue = new TeamDraft(even.Blue.Top, Jungler("jb"), even.Blue.Mid, even.Blue.Bot, even.Blue.Support);
+            var red = new TeamDraft(even.Red.Top, Jungler("jr"), even.Red.Mid, even.Red.Bot, even.Red.Support);
+
+            var result = counter.Simulate(new MatchInput(blue, red, even.Seed));
+            withRule += JungleCsGap(result);
+            without += JungleCsGap(plain.Simulate(new MatchInput(blue, red, even.Seed)));
+            var rule = Assert.Single(result.Report.Rules, r => r.Rule == "K1");
+            Assert.Equal((TeamSide.Blue, RuleContext.Jungle, 13, "Sert orman counter'ı: jb > jr"), (rule.Side, rule.Context, rule.Count, rule.Text));
+            gold += rule.Impact;
+        }
+
+        // Sert orman counter'ı +0,4/dk: ölçülen ~16 CS (kartopu dahil) ve karnede ~330 altın (doğrudan farm etkisi).
+        Assert.InRange((withRule - without) / matches, 8, 25);
+        Assert.InRange(gold / matches, 200, 500);
+    }
+
+    private static double JungleCsGap(MatchResult result)
+    {
+        var frame = result.GoldFrames.First(f => f.Minute == 14);
+        return frame.Champions[1].Cs - frame.Champions[6].Cs;
+    }
+
+    private static ChampionProfile Jungler(string id) =>
+        Champ(id, Melee, Fighter, null, new ChampionTags(frontline: 1, mobility: 2), power: 6);
 
     private static double TopCsGap(MatchResult result)
     {

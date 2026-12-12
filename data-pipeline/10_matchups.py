@@ -17,7 +17,7 @@ Kademe (motor ham sayıyı değil kademeyi kullanır; küçük yama kaymaları k
 Koridorlar: top, mid, adc (adc vs adc), sup (sup vs sup). Jungle sonraki adımda (orman farmı ve istila; DENGE.md).
 Sadece havuzdaki şampiyonlar. Koridorda verisi olmayan ikili (seyrek eşleşme, rol dışı) oyunda 0.
 
-Çıktı biçimi: lanes[koridor] = [[kazanan, kaybeden, kademe, etki], ...] (etki bilgi için; motor kademeye bakar).
+Çıktı biçimi (koridor: top, jg, mid, adc, sup): lanes[koridor] = [[kazanan, kaybeden, kademe, etki], ...] (etki bilgi için; motor kademeye bakar).
 
 Çalıştırma:  python data-pipeline/10_matchups.py
 """
@@ -31,7 +31,7 @@ OUT = HERE / "out"
 POOL = HERE.parent / "data" / "champions.json"
 TARGET = HERE.parent / "data" / "matchups.json"
 
-LANES = ["top", "mid", "adc", "sup"]
+LANES = ["top", "jg", "mid", "adc", "sup"]  # jg: 2026-12-13 ormancı eşleşmesi (§8.80)
 COUNTER = 0.025   # kademe 1 eşiği (kazanma oranı, 2,5 puan)
 HARD = 0.05       # kademe 2 eşiği (5 puan)
 

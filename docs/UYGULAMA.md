@@ -1196,3 +1196,20 @@ Senaryolar Claude önerisi, kullanıcı K1'i onayladı (2026-12-13).
 **Testler:** Engine 264, Domain 165, Api 114, Gateway 52, web 70 (parmak izi test takımlarıyla, veriye bağlı değil).
 
 **Denge:** DENGE.md "Ölçek sonrası kenarlar".
+
+### 8.80 Uygulama: ormancı eşleşmesi (K1 orman, §16.8, DENGE.md "Ormancı eşleşmesi")
+
+**Kavram:** ormancının koridoru yok; counter'ı erken düelloda, istilada ve tempoda hissedilir. Motorda ormancının kolları: orman akışı (`_jungleDelta`, koridorun yarı ağırlığında: güç 0,05, gürültü 0,3), istila, gank tarafı. Counter ilk ikisine bağlandı; gank tarafı aynı (kapsam küçük kalsın).
+
+**Veri:** `10_matchups.py` artık `jg`'yi de yazar (veri 09'da zaten çekilmişti: 2.040 orman satırı). Orman: 245 counter + 49 sert counter; diğer koridorlar değişmedi. `MatchupFile` `jg` → `ChampionRole.Jungle`.
+
+**Motor:**
+- `LaneRules.JungleEffects`: lane fazında (dk < 14) orman akışına counter +0,2/dk, sert counter +0,4/dk (koridorun yarısı). Karne metni "Orman counter'ı: X > Y" / "Sert orman counter'ı: X > Y".
+- İstila (`MatchRun.Invade.cs`): kim girer → güç farkı + kademe × 1 (bölen 4: sert counter ~%62); istila çatışması → d + kademe × 1,5 (bölen 6: ~+%12). Karnede orman satırı sadece farmdan.
+- Karne: yeni `RuleContext.Jungle` (replay'de `jungle`); etkisi koridorlar gibi farm altını (`IsLane` artık ormanı da sayar; önce olay başına bölünüp ~25 altın görünüyordu, testte yakalandı). Farm raporu koridorla ortak (`ReportFarmRules`).
+- Tablosuz motor bit bit aynı (kademe 0'da hiçbir şey eklenmez): parmak izi değişmedi.
+- Denge aracı: "K1 orman" ayrı satır, altınla.
+
+**Testler:** `LaneRulesTests`: orman counter'ı kademe değerleri, lane fazı sonu, koridorda geçmez, tablosuz etki yok; maçta sert orman counter'ı 14. dk ~16 CS ve karnede K1 orman 13 dk ~330 altın. `MatchupFileTests`: `jg` okunur, bilinmeyen koridor (`bot`) reddedilir. Engine 268, Domain 165, Api 114, Gateway 52.
+
+**Denge:** DENGE.md "Ormancı eşleşmesi".

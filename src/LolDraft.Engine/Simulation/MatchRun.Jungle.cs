@@ -50,11 +50,17 @@ internal sealed partial class MatchRun
         var t0 = (minute - 1) * 60;
         var powerDiff = EffectivePower(_blue.Jungle, minute, t0) - EffectivePower(_red.Jungle, minute, t0);
 
-        // orman += 0.05 × (G_eff_jg_Mavi − G_eff_jg_Kırmızı) + N(0, 0.3) + istila temposu (±1, 3 dk; MatchRun.Invade.cs)
+        // orman += 0.05 × (G_eff_jg_Mavi − G_eff_jg_Kırmızı) + K1 orman counter'ı (lane fazı, ±0,2 / ±0,4)
+        //          + N(0, 0.3) + istila temposu (±1, 3 dk; MatchRun.Invade.cs)
         // Rol dışı ormancı varsa lane fazında gürültü × 1,5 (OffRole).
+        var rules = LaneRules.JungleEffects(_blue.Jungle, _red.Jungle, minute, _matchups);
         _jungleDelta = JunglePowerFactor * powerDiff
                        + JungleRng.NextNormal() * JungleNoiseSigma * Volatility(minute, _blue.Jungle, _red.Jungle)
                        + InvadeTempoAt(minute);
+        // Sıfırsa eklenmez (tablosuz motor bit bit aynı).
+        if (rules.Count > 0)
+            _jungleDelta += rules.Sum(e => e.Signed);
+        ReportJungleRules(rules, _jungleDelta);
         _scores.Add(ScoreCategory.Jungle, _jungleDelta);
 
         foreach (var (from, to) in GankWindows)

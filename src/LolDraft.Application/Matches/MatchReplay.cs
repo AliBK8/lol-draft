@@ -335,6 +335,7 @@ internal static class EngineNames
         RuleContext.Objective => "objective",
         RuleContext.Siege => "siege",
         RuleContext.FinalFight => "finalFight",
+        RuleContext.Jungle => "jungle",
         _ => throw new ArgumentOutOfRangeException(nameof(context), context, null),
     };
 }

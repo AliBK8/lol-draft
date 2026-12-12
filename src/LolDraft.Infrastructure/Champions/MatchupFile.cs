@@ -5,7 +5,7 @@ namespace LolDraft.Infrastructure.Champions;
 
 /// <summary>
 /// Koridor eşleşme dosyasının (data/matchups.json, veri hattı 10_matchups.py) tek okuyucusu; oyun da denge aracı da
-/// bunu kullanır. Biçim: lanes[top|mid|adc|sup] = [[kazanan, kaybeden, kademe, etki], ...] (etki bilgi için).
+/// bunu kullanır. Biçim: lanes[top|jg|mid|adc|sup] = [[kazanan, kaybeden, kademe, etki], ...] (etki bilgi için).
 /// Bozuk kayıt (bilinmeyen koridor, eksik alan, kademe 1-2 dışı, tekrar eden ikili) InvalidDataException: sunucu bozuk
 /// tabloyla açılmaz. Şampiyon kimlikleri burada havuza karşı denetlenmez (verisi olmayan ikili zaten nötr); havuzla
 /// tutarlılık testte (MatchupFileTests).
@@ -55,10 +55,11 @@ public static class MatchupFile
     private static ChampionRole ParseLane(string lane) => lane switch
     {
         "top" => ChampionRole.Top,
+        "jg" => ChampionRole.Jungle,
         "mid" => ChampionRole.Mid,
         "adc" => ChampionRole.Bot,
         "sup" => ChampionRole.Support,
-        _ => throw new InvalidDataException($"Bilinmeyen koridor: {lane} (top, mid, adc, sup)."),
+        _ => throw new InvalidDataException($"Bilinmeyen koridor: {lane} (top, jg, mid, adc, sup)."),
     };
 
     private sealed record MatchupJson(Dictionary<string, List<List<JsonElement>>>? Lanes);

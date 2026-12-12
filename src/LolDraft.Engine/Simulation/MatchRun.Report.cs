@@ -28,6 +28,9 @@ internal sealed partial class MatchRun
 
     private readonly LaneRuleState?[] _laneRules = new LaneRuleState?[Lanes.Length];
 
+    // Orman akışının kuralları (ScheduleJungle yazar): K1 orman counter'ı; K2 yok (çarpan 1).
+    private LaneRuleState? _jungleRules;
+
     private RuleTally Tally(RuleEffect effect, RuleContext context)
     {
         var key = (effect.Rule, effect.Side, context, effect.Source.Id, effect.Text);
@@ -54,9 +57,22 @@ internal sealed partial class MatchRun
     // farm altını farkı (kuralın tarafının gözünden). K2 için karşılaştırma yumuşatılmamış Δ'yla.
     // Örnek: Δ = 0,7 (K1 dahil; örnekte +0,3), iki taraf koridorda: gerçek fark 1,5225 − 1,155 = 0,3675 CS;
     // K1'siz Δ = 0,4: 1,47 − 1,26 = 0,21 CS → K1'in bu dilimdeki etkisi 0,1575 CS × 20 = +3,15 altın.
-    private void ReportLaneFarm(Lane lane, ChampionProfile blue, ChampionProfile red, double t)
+    private void ReportLaneFarm(Lane lane, ChampionProfile blue, ChampionProfile red, double t) =>
+        ReportFarmRules(_laneRules[(int)lane], LaneContext(lane), blue, red, t);
+
+    // Orman: koridorla aynı hesap (ormancının kamp farmı aynı SplitCs kuralıyla).
+    private void ReportJungleRules(IReadOnlyList<RuleEffect> effects, double delta)
     {
-        if (_laneRules[(int)lane] is not { } state)
+        _jungleRules = effects.Count > 0 ? new LaneRuleState(effects, delta, 1, null) : null;
+        foreach (var effect in effects)
+            Tally(effect, RuleContext.Jungle).Count++;
+    }
+
+    private void ReportJungleFarm(double t) => ReportFarmRules(_jungleRules, RuleContext.Jungle, _blue.Jungle, _red.Jungle, t);
+
+    private void ReportFarmRules(LaneRuleState? rules, RuleContext context, ChampionProfile blue, ChampionProfile red, double t)
+    {
+        if (rules is not { } state)
             return;
 
         var (bluePresent, redPresent) = (IsInLane(blue, t), IsInLane(red, t));
@@ -64,13 +80,13 @@ internal sealed partial class MatchRun
         foreach (var effect in state.Effects)
         {
             var without = (state.RawDelta - effect.Signed) * state.Factor;
-            Tally(effect, LaneContext(lane)).Impact +=
+            Tally(effect, context).Impact +=
                 FarmLead(effect.Side, actual, bluePresent, redPresent) - FarmLead(effect.Side, without, bluePresent, redPresent);
         }
 
         if (state.Damping is { } damping)
         {
-            Tally(damping, LaneContext(lane)).Impact +=
+            Tally(damping, context).Impact +=
                 FarmLead(damping.Side, actual, bluePresent, redPresent) - FarmLead(damping.Side, state.RawDelta, bluePresent, redPresent);
         }
     }
@@ -204,7 +220,9 @@ internal sealed partial class MatchRun
             Sum(GoldSource.Objective));
     }
 
-    private static bool IsLane(RuleContext context) => context is RuleContext.TopLane or RuleContext.MidLane or RuleContext.BotLane;
+    // Farm altını olarak raporlanan yerler (koridorlar ve orman); diğerleri olay başına ortalama puan.
+    private static bool IsLane(RuleContext context) =>
+        context is RuleContext.TopLane or RuleContext.MidLane or RuleContext.BotLane or RuleContext.Jungle;
 
     private static RuleContext LaneContext(Lane lane) => lane switch
     {
