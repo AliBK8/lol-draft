@@ -516,3 +516,42 @@ Her adım: kod → testler → denge aracıyla kısa ölçüm → bir sonraki ad
 - Okuma: Pick bantta (%47-53). Eksik olan buluşmaydı: eski yerde (avcının ormanı) zarı tutan pusuların %75'i buluşamıyordu. Eşleşmeler: Pick vs Split %52,2, vs Koruma %48,1, vs Dive %48,6, vs Poke %48,9; Engage vs Pick %55,2. Maç başı yakalanma 1,14.
 - Erken comp %45,9: %45'in üstünde, plan gereği `e` değerlerine bakılmadı. 35'ten önce bitirme %28,2, hedefin (%30-45) biraz altında, izleniyor. Diğerleri hata payında.
 - Şampiyonlarda kenar: üstte Sejuani %55,5 ±1,3, Alistar %54,7, Seraphine %54,5 (Orianna %56,0 → %54,3); altta Pick şampiyonları hâlâ kenarda: Blitzcrank %46,4, Nidalee %45,7, Shaco %45,2, Elise %45,1, ayrıca Ryze %45,1, Lucian %46,0 (Pyke %41,2 ve Draven %43,6 bilinçli). Kimlik dengelendi; şampiyon tek tek ayrı konu.
+
+## Şampiyon kenarları (2026-12-12, §8.76)
+
+60.000 draft (seed 1), faz H yöntemi: her şampiyona oyun bilgisine dayanan tek değişiklik, önce geçici havuzda (`--champions`), onaydan sonra `champions.json`'a.
+
+**Elise ve Nidalee (kullanıcının teşhisi: geç oyunda fazla düşüyorlar, erkenleri çok güçlü).** İki senaryo, ikisinde de toplam güç +1:
+
+| | Pick turu | A: `l` 3 → 4 | B: `e` 9 → 8, `l` 3 → 5 |
+|---|---|---|---|
+| Elise | %45,1 ±1,3 | %46,8 | %47,4 |
+| Nidalee | %45,7 ±1,3 | %47,0 | %47,0 |
+| Erken comp / 35'ten önce | %45,9 / %28,2 | %46,1 / %28,3 | %46,3 / %28,5 |
+
+- Teşhis doğru: geç güç ikisini de ~1,5-2 puan kaldırdı; `e` 9 → 8 bir şey kaybettirmedi (e9'un dokuzuncu puanı motorda az iş görüyordu). A ile B hata payında aynı; kullanıcı B'yi seçti (profil gerçeğe daha yakın).
+
+**Diğer kenarlar** (B'nin üstüne, hepsi birlikte):
+
+| Şampiyon | Değişiklik | Önce → sonra | Neden |
+|---|---|---|---|
+| Sejuani | `pick` 2 → 1 | %55,5 → %53,9 | ulti takım savaşı girişi, tek kişiyi yakalama aracı değil (Orianna'daki "her etiketten biraz") |
+| Alistar | `dis` 2 → 1 | %54,7 → %54,2 | headbutt-pulverize hem `peel` 3'te hem `dis` 2'de sayılıyordu; etkisi küçük, yüksekliğin asıl kaynağı değil |
+| Ryze | `en` 0 → 1 | %45,0 → %46,6 | ulti (realm warp) takımı kanattan savaşa sokar |
+| Shaco | `dis` 0 → 1 | %45,3 → %46,3 | kutuların korkutması girişi bozar |
+| Lucian | `l` 5 → 6 | %45,9 → %47,7 | Elise'le aynı teşhis: koridor zorbası, geç oyunda fazla düşüyordu |
+
+- Genel tablo aynı: Mavi %50,7, süre 30,0, kill 24,3, erken comp %46,5 / 35'ten önce %28,7, ezilen scale comp %36,9, Engage %53,0 · Pick %49,4 · Split %48,4, 15. dk 3.000-4.999 / 5.000+ önde %67,8 / %78,0.
+- Sonrası: Pyke %41,2 ve Draven %43,4 (bilinçli) dışında bütün şampiyonlar %46,0-54,6. Üst kenar Lissandra %54,6, Seraphine %54,5, Orianna %54,3; alt kenar Graves / Teemo %46,0 (hata payında bantta).
+
+## Draft'ın ağırlığı (2026-12-12, ölçüm; tasarım açık)
+
+Kullanıcının arkadaşının yorumu: "bir süre sonra hangi şampiyonu seçtiğimin pek önemi yokmuş gibi, şansa bağlı". Ölçüm aracı geçici (scratchpad, motorun public API'si; repoya girmedi). Havuz: şampiyon kenarları turundan sonra.
+
+- **Bütün draft** (1.000 rastgele draft × 50 seed × 2 ayna = 100.000 maç): draft'ın gerçek kazanma ihtimalinin SS'si 8,4 puan (gürültü düzeltilmiş). İki rastgele draft'tan iyisi tipik %56-57; ~%23'ünde %60+, ~%7'sinde %65+.
+- **Tek pick** (100 draft, bir yuvaya o roldeki ~39 şampiyonun hepsi, aynı zarlar; en iyi / en kötü zarların yarısıyla seçilip öbür yarısıyla ölçülür): seçimin gerçek etkisi SS 2,8 puan; en iyi seçim ortalamaya göre +3,3, en kötü −3,2 (alt sınır; gerçek tavan ~±5-6). Top 3,4 · Jungle 3,2 · Mid 2,5 · Bot 2,0 · Support 2,8.
+- **Koridor zinciri** (400 draft × 25 seed × 2 = 20.000 maç):
+  - Koridor → maç çalışıyor: 14. dk o koridorda 500-1.500 önde %59-60, 1.500+ önde %62-69 (top / mid / bot).
+  - Draft → koridor kopuk: 14. dk koridor farkının SS'si top 641 / mid 1.000 / bot 1.338 altın, draft'tan gelen kısmı 215 / 373 / 375 (draft payı %11 / %14 / %8); geri kalanı zar (dakika gürültüsü 0,8, gank, sürpriz).
+  - K1 (top'ta range'li vs mesafe kapatamayan melee): 14. dk +233 altın, maçı %48,5 kazanıyor.
+- Okuma: oyuncunun elindeki kol neredeyse sadece draft; tek pick ~3 puan ve koridorda draft payı ~%10 olunca sonuç şans gibi hissediliyor. Kullanıcının kararı: kural ağırlıkları ve counter pick güçlenecek; asıl mekanik altın farkı (counter → koridor → altın → takım), son savaş durumdan ve şanstan. Görünürlük şimdilik yok.

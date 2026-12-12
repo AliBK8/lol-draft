@@ -1130,3 +1130,20 @@ Doğrulama: 220 motor testi (3 yeni: aynı seed aynı akışlar, bir akış diğ
 **Testler:** Engine 269 (yeni: pusu anında avcı ile kurban izde aynı yerde; 300 maçta pusuların çoğu kill'e döner (eskiden ~%25); objektif öncesi kill savaştan 2-30 sn önce; sıradan yakalanma testleri pusuyu ayırır (`TestEvents.IsAmbush`); parmak izi yenilendi); Api 107, Domain 165, Gateway 52, web 70.
 
 **Denge:** DENGE.md "Pick turu": Pick %47,5 → %49,4 (bantta); erken comp %44,5 → %45,9, %45 çizgisinin üstünde (veriye bakma gerekmedi); diğerleri hata payında.
+
+### 8.76 Uygulama: şampiyon kenarları (veri, DENGE.md)
+
+**Kavram:** Pick turundan sonra kenarda kalan şampiyonlar faz H yöntemiyle ele alındı: oyun bilgisine dayanan tek değişiklik, geçici havuzda 60.000 draft, onaydan sonra `data/champions.json`. Kod değişmedi.
+
+| Şampiyon | Değişiklik | Karar |
+|---|---|---|
+| Elise, Nidalee | `e` 9 → 8, `l` 3 → 5 | Kullanıcının teşhisi ve iki senaryosu (A: sadece `l` 3 → 4); sonuçlar hata payında aynı, kullanıcı B'yi seçti |
+| Sejuani | `pick` 2 → 1 | Claude önerisi, kullanıcı onayladı |
+| Alistar | `dis` 2 → 1 | " |
+| Ryze | `en` 0 → 1 | " |
+| Shaco | `dis` 0 → 1 | " |
+| Lucian | `l` 5 → 6 | " |
+
+**Testler:** Engine 269, Domain 165, Api 107, Gateway 52, web 70 (parmak izi test takımlarıyla, veriye bağlı değil: değişmedi).
+
+**Denge:** DENGE.md "Şampiyon kenarları": Pyke ve Draven (bilinçli) dışında bütün şampiyonlar %46,0-54,6; genel tablo aynı.
