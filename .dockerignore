@@ -17,6 +17,9 @@ tools
 deploy
 data/*
 !data/champions.json
+# §8.70 yürüme grafiği (API motoru + gateway'deki web derlemesi), §8.77 counter tablosu (API).
+!data/map-graph.json
+!data/matchups.json
 **/*.db
 **/*.db-shm
 **/*.db-wal
