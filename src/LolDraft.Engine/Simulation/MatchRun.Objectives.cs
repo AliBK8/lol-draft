@@ -21,8 +21,15 @@ internal sealed partial class MatchRun
 
     // Ejder ruhu (ayar düğmeleri): bir kerelik puan + maçın geri kalanında takım savaşı d'sine bonus.
     // Ölçülü tutuldu: eşit maçta ruh tek başına savaşı ~%60'a çıkarır, maçı bitirmez.
+    // 2 → 3 (§8.82, kullanıcı: ejderler ve ruh güçlensin): ruhu alan 4 yığınla birlikte +5.
     private const double SoulValue = 6;
-    private const double SoulFightBonus = 2;
+    private const double SoulFightBonus = 3;
+
+    // Ejder yığını (§8.82, kullanıcı fikri; gerçek oyundaki gibi): alınan her ejder o takımın bütün takım savaşlarında
+    // (objektif, kuşatma, son savaş) d +0,5, maç boyu, ruhtan sonra da kalır; Elder sayılmaz. Eskiden bir ejder sadece
+    // 200 takım altını ve ruh sayacıydı, takas edenin kulesi (450) her durumda daha değerliydi: ejder kararında takas
+    // baskındı (DENGE.md). Örnek: Mavi 3 ejder, Kırmızı 1 → Mavi'ye d +1 (başa baş savaşta ~+1,5 puan).
+    private const double DragonStackBonus = 0.5;
 
     // Dinamik takvim: dakika → objektif. Herald ve son savaş sabit; ejder ve Elder alındıkça planlanır; Baron'un dakikası
     // maç içinde belli olur (MatchRun.Baron.cs).
@@ -199,7 +206,8 @@ internal sealed partial class MatchRun
         double flank = 0)
     {
         var siege = kind == FightKind.Siege;
-        var soulBonus = _soul is { } soul ? soul.Sign() * SoulFightBonus : 0;
+        var dragonBonus = (_soul is { } soul ? soul.Sign() * SoulFightBonus : 0)
+                        + DragonStackBonus * (_dragons[(int)TeamSide.Blue] - _dragons[(int)TeamSide.Red]);
         var blue = AliveAt(TeamSide.Blue, t).Except(absent ?? []).ToList();
         var red = AliveAt(TeamSide.Red, t).Except(absent ?? []).ToList();
 
@@ -216,7 +224,7 @@ internal sealed partial class MatchRun
         // Kurallar net toplamda tavanlı (TeamRules.CappedTotal): uç draft'ların cezaları sonsuz birikmesin.
         var ruleSum = rules.Sum(e => e.Signed);
         var d = (EffectivePower(blue, minute, t) - EffectivePower(red, minute, t)) + TeamRules.CappedTotal(ruleSum)
-                + soulBonus + BuffBonus(TeamSide.Blue, t, siege) - BuffBonus(TeamSide.Red, t, siege);
+                + dragonBonus + BuffBonus(TeamSide.Blue, t, siege) - BuffBonus(TeamSide.Red, t, siege);
         // Oyun planı (Tactics.cs): Ejder & late ejder/Elder'da +4,5, Herald'da −4,5 (uyumla ölçekli).
         // Sıfırsa eklenmez (Dengeli bit bit aynı).
         var plan = PlanFightBonus(TeamSide.Blue, kind, objective) - PlanFightBonus(TeamSide.Red, kind, objective);
