@@ -651,3 +651,25 @@ Kullanıcı kararları: orman counter'ı biraz güçlensin ama koridordan düş�
 - Orman 0,2 / 0,4 → 0,3 / 0,6 (A ve B'de): ortalama etki 194 → 291 altın, lehine olan %50,9 → %51,3; koridorun (%52,8) altında, istendiği gibi.
 - **Erken baskı** (`--plans`, 60.000 draft): koridor kazancı 0,15 → 0,25, 14 → 15. dk. Bütün planlara karşı %49,5 → %51,0; Dengeli'ye karşı uyan / nötr / uymayan %51,1 / %51,0 / %47,0 → %52,3 / %52,7 / %48,3 (örnekler ~1.300 maç, ±2,7: uyan ile nötr arası gürültü). Diğer planlar aynı.
 - **Açık (ayrı iş): Split %54,6-55,2 baskın** (hedef %47-53; matriste Ejder & late'e karşı %60, uymayan Split %57,9). Kule kuralı sebep değil: kural kapalıyken (ek ihtimaller 0) Split %55,2. Son plan ölçümü (§8.65, %50,9) ile bugün arasındaki turlardan biri (konumlu simülasyon, counter, ×1,5) yükseltti; teşhis sonra.
+
+## Ejder yığını + ruh 3 (2026-12-13, §8.82)
+
+Kullanıcı: ejderler ve ruh güçlensin, gerçek oyundaki gibi yığılsın. Her ejder takım savaşlarında d +0,5 (maç boyu, Elder hariç), ruh 2 → 3.
+
+- **Sebep:** ejder 200 takım altını + ruh sayacıydı, takas edenin kulesi 450 altın. Ejder kararında takas başa başta bile iyiydi.
+- Ölçüm: 10.000 draft (kullanıcı: 60.000 çok uzun; 6 koşu paralel ~5 dk), seed 1, aynı seed'le önce (§8.81) → sonra. Hata payı genel satırlarda ±0,7-1,3, karar hücrelerinde ±1,0, planlarda ±1,3.
+
+| | Önce (§8.81) | Sonra |
+|---|---|---|
+| Ejder kararı önde: savaş / takas | %64,5 / %66,7 | %66,7 / %67,0 |
+| Ejder kararı başa baş: savaş / takas | %49,0 / %51,0 | **%50,5 / %49,5** |
+| Ejder kararı geride: savaş / takas | %32,9 / %35,8 | %32,6 / %33,7 ✓ (geride olan için takas hâlâ biraz iyi) |
+| Ruh alınan maç / ruhu alan kazanıyor | %47,6 / %66,4 | %48,9 / **%70,7** ✓ |
+| 15. dk 3.000-4.999 / 5.000+ önde | %69,8 / %80,3 | %71,8 ✓ / %82,6 (hedef %70-80, hafif üstünde) |
+| Mavi / süre / kill / kule | %50,4 / 29,6 / 24,1 / 7,8 | %50,4 / 29,4 / 24,0 / 7,7 |
+| Erken comp / 35'ten önce, ezilen scale comp | %47,4 / %29,2, %33,6 | %49,1 / %31,3 ✓, %30,9 ✓ |
+| Engage / Split (kimlik) | %54,7 / %47,0 | %55,0 / %46,7 |
+| Kural farkı 4 / 6 | %58,9 / %64,6 | %60,0 / %65,6 |
+
+- **Planlar** (`--plans`, 10.000 draft): Split %55,1 → **%52,2 ✓** (bandın içinde). Split'in varsayılan ejder kararı takas: ejder değerlenince takas pahalılaştı. Matriste Split vs Ejder & late %62,0 → %57,8 (hâlâ yüksek), Dengeli'ye karşı uymayan Split %64,6 → %60,4 (uyum ters: örnek 144 maç, ±4). Diğerleri: Dengeli %48,4 · Ejder & late %49,4 → %50,5 · Erken baskı %51,4 → %52,2 · Bot baskısı %48,7 → %49,5 · Hızlı bitir %49,2 → %49,3 · İstila %47,9 → %48,0.
+- Okuma: §8.81'deki "Split baskın" sorununun büyük kısmı ejder takasının fazla değerli olmasıymış; ejderin değeri arttı, Split'in sabit takası artık bedelli. Kalan: Split vs Ejder & late ve uymayan Split (ayrı tur).

@@ -1228,3 +1228,17 @@ Senaryolar Claude önerisi, kullanıcı K1'i onayladı (2026-12-13).
 **Testler:** `TowerTests.Koridor_farki_kule_ihtimaline_eklenir` (9 durum); `LaneRulesTests` orman değerleri; parmak izi yenilendi. Engine 277, Domain 165, Api 114, Gateway 52.
 
 **Denge:** DENGE.md "Koridoru kazanan kuleye basar". Erken comp %46,6 → %47,5, 35'ten önce %28,9 → %30,3 ✓, ezilen scale comp %37,3 → %35,1, K1 orman %50,9 → %51,3, Erken baskı %49,5 → %51,0. Açık: Split planı %55 baskın (bu değişiklikten değil).
+
+### 8.82 Uygulama: ejder yığını + ruh 3 (§16.5 buff'lar, DENGE.md "Ejder yığını")
+
+**Kavram:** gerçek oyunda her ejder kalıcı bir buff verir; motorda bir ejder sadece 200 takım altını ve ruh sayacıydı. Ejder kararında takas eden ejderi bırakıp kule alıyordu (450 altın): kule her durumda ejderden değerliydi, takas baskındı (başa baş %51,0 / %49,0). Kullanıcı: ejderler ve ruh güçlensin, gerçek oyundaki gibi yığılsın.
+
+**Motor** (`MatchRun.Objectives.cs`, `FightContext`):
+- `DragonStackBonus = 0,5`: alınan her ejder o takımın bütün takım savaşlarında (objektif, kuşatma, son savaş) d +0,5, maç boyu; ruhtan sonra da kalır, Elder sayılmaz. Fark olarak girer: `0,5 × (Mavi ejder − Kırmızı ejder)`.
+- `SoulFightBonus` 2 → 3: ruhu alan 4 yığınla birlikte +5 (rakip 2 ejder aldıysa net +4).
+- Örnek: Mavi 3 ejder, Kırmızı 1 → Mavi'ye d +1, başa baş savaşta ~+1,5 puan (bölen 15).
+- Çatışmalara (yakalanma, gank, istila) girmez; sadece takım savaşı.
+
+**Testler:** parmak izi (`BalancedPlanFingerprintTests`) yenilendi; yeni test yok. Engine 277, Domain 165, Api 114, Gateway 52.
+
+**Denge** (10.000 draft, aynı seed, önce → sonra; DENGE.md "Ejder yığını"): ejder kararı başa baş savaş / takas %49,0 / %51,0 → %50,5 / %49,5 (takas baskınlığı kalktı), geride takas hâlâ biraz iyi (%32,6 / %33,7 ✓); ruhu alan %66,4 → %70,7 ✓; **Split planı %55,1 → %52,2** (bandın içinde: Split'in ejder kararı takas, ejder değerlenince takas pahalılaştı). 15. dk 5.000+ önde %80,3 → %82,6 (hedef %70-80, hafif üstünde).

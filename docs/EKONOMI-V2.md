@@ -152,7 +152,7 @@ d      = ΣG_eff(katılımcılar) farkı + kural bonusları (olay türüne göre
 p_Mavi = clamp(1 / (1 + e^(−d / bölen)), 0,1, 0,9)        bölen: takım savaşı 15, çatışma 6
 ```
 - Bugünkü `0,2 × toplam puan` ve ayrıca eklenen `sinerji farkı` kalkar (sinerji iki kez sayılıyordu, §9). Üstünlük altın üzerinden `ΣG_eff`'e girer.
-- **Buff'lar (uygulandı):** ejder ruhu kalıcı d +2 · Baron buff'ı 3 dk kuşatma d +4 ve kuşatma eşiği yarıya · Elder buff'ı 2 dk tüm takım savaşlarında (objektif, kuşatma, son savaş) d +6. Buff takıma aittir (ölen üye kaybetmez; sadeleştirme).
+- **Buff'lar (uygulandı):** ejder yığını: alınan her ejder kalıcı d +0,5 (Elder hariç, §8.82) · ejder ruhu kalıcı d +3 (§8.82'den önce +2) · Baron buff'ı 3 dk kuşatma d +4 ve kuşatma eşiği yarıya · Elder buff'ı 2 dk tüm takım savaşlarında (objektif, kuşatma, son savaş) d +6. Buff takıma aittir (ölen üye kaybetmez; sadeleştirme).
 - **Geri dönüş:** ayrı ×1,25 çarpanı kalktı (uygulandı); yerini ödül (16.4) aldı: geride olan kazandığında önde olanları öldürür, ödül toplar.
 - **Katılımcılar (faz H3, kullanıcı kararı):** savaşta sadece o an yaşayanlar var; ölüler ve split'tekiler ne güçleriyle ne etiketleriyle savaşa girer (eskiden takım savaşında ölüler de sayılıyordu; çatışma zaten sadece gelenlere bakıyordu). Objektiften hemen önce ölen savaşı 5'e 4 yapar (16.9 objektif öncesi yakalama).
 
