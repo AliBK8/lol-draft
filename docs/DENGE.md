@@ -689,3 +689,16 @@ Kullanıcı: ejderler ve ruh güçlensin, gerçek oyundaki gibi yığılsın. He
 - Split'in kendi düğmeleri ölçülebilir bir şey yapmıyor (kapalıyken aynı).
 - Uymayan Split satırı 10.000 draft'ta gürültü içinde (144 maç).
 - **Karar (kullanıcı): kabul.** Split bantta (%52,2, baskın değil); Ejder & late'e karşı %58 plan eşleşmesi, "üstün eşleşme %55-60" bandında: ejderi bırakıp haritayı alan, ejdere oynayanı yener. Açık (isteğe bağlı): Split düğmelerinin etkisizliği, plan uyumunun zayıflığıyla birlikte.
+
+## Locke, Zaahen, Yunara (2026-12-14, §8.83)
+
+Kitler internetten (Claude), taslak geçici 173'lük havuzda. Ölçüm: 6 seed × 10.000 draft paralel (60.000'e denk, şampiyon başına ±1,0-1,4; kullanıcı: tek 60.000 çok uzun).
+
+| Şampiyon | e-m-l, econ | Etiketler | Taslak | Son |
+|---|---|---|---|---|
+| Zaahen (top, dövüşçü) | 7-8-6, 1 | fl 2, en 1, pick 1, dive 1, split 2, mob 2, aoe 1 | %58,3 (en 2, dive 2, l 7; havuzun en güçlüsü) → %54,1 (en 1, dive 1) | **%52,4** (l 6) |
+| Locke (mid, suikastçı, AP) | 7-8-6, 2 | poke 1, pick 2, dive 2, mob 3, aoe 1 | %50,5 | **%50,5** |
+| Yunara (adc, nişancı, AP 0,3) | 4-7-8, 3 | poke 1, mob 1, aoe 1 | %48,8 / %47,3 (l 9, hiper taşıyıcı; Zaahen'in ilk taslağıyla / düzeltmeleriyle) | **%46,0** (kullanıcı: l 8; bandın alt sınırı) |
+
+- Genel tablo yerinde: Mavi %50,2-50,6, süre 29,3-29,5. Bant dışında eskiler: üstte Orianna %56,4, Azir / Ashe %55,9 / %55,8, Zac %55,7, Vi %55,4 (gürültü sınırı); altta Vladimir, Graves, Blitzcrank ~%44, bilinçli Draven %41,3, Pyke %40,6.
+- Yunara bandın alt sınırında: düğme geç 8 → 9 (hiper taşıyıcı, ~%47-49) ya da `aoe` 1 → 2 (Jinx gibi); kullanıcı isterse.

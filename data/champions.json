@@ -1,5 +1,5 @@
 {
-  "note": "Oyunun 170 şampiyonu (DESIGN.md §16.2 biçimi; tags içinde verilmeyen etiket 0). Gerçek oyundaki şampiyonların hepsi, Locke, Zaahen ve Yunara hariç (ilk 40 elle, sonraki 40 faz H, sonraki 45 parti 1, son 45 parti 2; koridor sayıları gerçek oyundaki gibi eşit değil, saf nişancıların hepsi var; aday listesi data-pipeline/06_champions.py), her koridorda farklı tipler. range = koridor menzili (§16.2). Kontrol: dotnet run --project tools/LolDraft.Balance -- --check",
+  "note": "Oyunun 173 şampiyonu (DESIGN.md §16.2 biçimi; tags içinde verilmeyen etiket 0). Gerçek oyundaki şampiyonların hepsi (ilk 40 elle, sonraki 40 faz H, sonraki 45 parti 1, sonraki 45 parti 2, son 3 kitleri internetten, §8.83; koridor sayıları gerçek oyundaki gibi eşit değil, saf nişancıların hepsi var; aday listesi data-pipeline/06_champions.py), her koridorda farklı tipler. range = koridor menzili (§16.2). Kontrol: dotnet run --project tools/LolDraft.Balance -- --check",
   "champions": [
     { "id": "renekton", "name": "Renekton", "roles": ["top"], "range": "melee", "classes": ["fighter"],
       "e": 9, "m": 6, "l": 4, "econ": 1, "ap": 0,
@@ -118,6 +118,9 @@
     { "id": "heimerdinger", "name": "Heimerdinger", "roles": ["top", "mid"], "range": "ranged", "classes": ["mage"],
       "e": 7, "m": 7, "l": 6, "econ": 1, "ap": 1,
       "tags": { "dis": 2, "poke": 2, "pick": 1, "aoe": 1 } },
+    { "id": "zaahen", "name": "Zaahen", "roles": ["top"], "range": "melee", "classes": ["fighter"],
+      "e": 7, "m": 8, "l": 6, "econ": 1, "ap": 0,
+      "tags": { "fl": 2, "en": 1, "pick": 1, "dive": 1, "split": 2, "mob": 2, "aoe": 1 } },
 
     { "id": "leesin", "name": "Lee Sin", "roles": ["jg"], "range": "melee", "classes": ["fighter", "assassin"],
       "e": 9, "m": 6, "l": 3, "econ": 1, "ap": 0,
@@ -336,6 +339,9 @@
     { "id": "mel", "name": "Mel", "roles": ["mid", "adc"], "range": "ranged", "classes": ["mage"],
       "e": 6, "m": 7, "l": 8, "econ": 2, "ap": 1,
       "tags": { "dis": 1, "peel": 1, "poke": 2, "pick": 1, "aoe": 1 } },
+    { "id": "locke", "name": "Locke", "roles": ["mid"], "range": "melee", "classes": ["assassin"],
+      "e": 7, "m": 8, "l": 6, "econ": 2, "ap": 1,
+      "tags": { "poke": 1, "pick": 2, "dive": 2, "mob": 3, "aoe": 1 } },
 
     { "id": "jinx", "name": "Jinx", "roles": ["adc"], "range": "ranged", "classes": ["marksman"],
       "e": 4, "m": 7, "l": 9, "econ": 3, "ap": 0,
@@ -412,6 +418,9 @@
     { "id": "swain", "name": "Swain", "roles": ["adc", "sup", "mid"], "range": "ranged", "classes": ["mage"],
       "e": 6, "m": 8, "l": 7, "econ": 1, "ap": 1,
       "tags": { "fl": 2, "en": 1, "pick": 2, "aoe": 2 } },
+    { "id": "yunara", "name": "Yunara", "roles": ["adc"], "range": "ranged", "classes": ["marksman"],
+      "e": 4, "m": 7, "l": 8, "econ": 3, "ap": 0.3,
+      "tags": { "poke": 1, "mob": 1, "aoe": 1 } },
 
     { "id": "leona", "name": "Leona", "roles": ["sup"], "range": "melee", "classes": ["tank"],
       "e": 8, "m": 6, "l": 5, "econ": 0, "ap": 1,

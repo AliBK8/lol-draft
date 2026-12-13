@@ -1242,3 +1242,23 @@ Senaryolar Claude önerisi, kullanıcı K1'i onayladı (2026-12-13).
 **Testler:** parmak izi (`BalancedPlanFingerprintTests`) yenilendi; yeni test yok. Engine 277, Domain 165, Api 114, Gateway 52.
 
 **Denge** (10.000 draft, aynı seed, önce → sonra; DENGE.md "Ejder yığını"): ejder kararı başa baş savaş / takas %49,0 / %51,0 → %50,5 / %49,5 (takas baskınlığı kalktı), geride takas hâlâ biraz iyi (%32,6 / %33,7 ✓); ruhu alan %66,4 → %70,7 ✓; **Split planı %55,1 → %52,2** (bandın içinde: Split'in ejder kararı takas, ejder değerlenince takas pahalılaştı). 15. dk 5.000+ önde %80,3 → %82,6 (hedef %70-80, hafif üstünde).
+
+### 8.83 Uygulama: Locke, Zaahen, Yunara (170 → 173)
+
+Yol §8.22'yle aynı (taslak geçici havuzda ölçülür, onaydan sonra yazılır). Farklar:
+
+| Konu | Nerede | Karar ve neden |
+|---|---|---|
+| Kit bilgisi | internet (LoL Wiki, Mobalytics, U.GG, Dot Esports, Strafe vb.) | Kullanıcı: Claude araştırsın, taslak çıkarsın. Kitten etiketlere: Zaahen dirilme + can çalma (fl 2), çekme (pick 1), duvar aşan atılma (mob 2), split 2, alan ultisi (aoe 1); Locke çivi atışı (poke 1, pick 2), kill'de sıfırlanan blink (mob 3, dive 2), zincirleme infaz (aoe 1); Yunara kritik vuruşlu nişancı, ulti dışında atılma yok (mob 1), sıçrayan vuruş (aoe 1), lazer (poke 1). Locke'un temel saldırı menzili kaynaklarda net değil: melee yazıldı. |
+| Taslak ölçümü | geçici havuz, 6 seed × 10.000 draft paralel | 60.000 draft'a denk, ~2,5 dk (tek koşu ~10 dk). Zaahen ilk taslakta (en 2, dive 2, l 7) %58,3 → en 1, dive 1 %54,1 → l 6 %52,4 (seçildi). Kullanıcı: Yunara geç 9 → 8 (hiper taşıyıcı tipinden çıkar: `l` ≥ 9 gerekir). |
+| Havuza yazma | `data/champions.json` | Her kayıt kendi koridor grubunun sonuna (Zaahen top, Locke mid, Yunara adc), 3 satırlık kompakt biçim; not satırı "gerçek oyundakilerin hepsi". Yazılan 173 kayıt ölçülen taslakla birebir karşılaştırıldı. |
+| Portreler | `npm run icons` | Data Dragon 16.24.1'e çıkmıştı: eski 170 portre bayt bayt aynı, 3 yeni portre + splash. Betiğin harita ikonlarına (kule, inhibitör, nexus) ve kaynak notlarına dokunduğu değişiklikler geri alındı (bu işle ilgisiz); `champions/SOURCE.txt`'e yeni üçün sürümü bir satır. |
+| Counter | `data/matchups.json` | Üçünün verisi yok: K1'de nötr. Counter verisi yenilenince girer (CLAUDE.md çalışma notu). |
+| K13 | `TeamRules.cs` | Yeni ikili yok. |
+| Sayıya bağlı test ve yorumlar | `ChampionEndpointsTests` (ad da), `LobbyEndpointsTests`, `HomePage.tsx` | 170 → 173 (bo5 fearless: 40 kilit, 133 kalır). |
+
+Doğrulama: .NET Domain 165, Engine 277, Api 114, Gateway 52; web lint + 70 test + build; `--check` 2 bilinçli uyarı (Kayle, Nilah).
+
+**CI (aynı commit):** CI §8.45'ten beri kırmızıydı, hep aynı test: `BalancedPlanFingerprintTests`. Teşhis: maç metni Windows'ta ve Linux konteynerinde (`mcr.microsoft.com/dotnet/sdk:10.0`) döküldü; 400 maçın olayları birebir aynı, sadece 2 maçta karnedeki kazanma ihtimali 17. hanede farklı (`Math.Exp` platformun kütüphanesinden, son bit). Kültür değil (invariant kültürle de yerelde geçiyordu). Düzeltme sadece testte: ihtimal parmak izine `"F9"` ile; yeni hash iki platformda aynı. Motor değişmedi.
+
+**Denge** (DENGE.md "Locke, Zaahen, Yunara"): Zaahen %52,4, Locke %50,5, Yunara %46,0 (bandın alt sınırı).
