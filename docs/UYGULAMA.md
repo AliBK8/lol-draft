@@ -1213,3 +1213,18 @@ Senaryolar Claude önerisi, kullanıcı K1'i onayladı (2026-12-13).
 **Testler:** `LaneRulesTests`: orman counter'ı kademe değerleri, lane fazı sonu, koridorda geçmez, tablosuz etki yok; maçta sert orman counter'ı 14. dk ~16 CS ve karnede K1 orman 13 dk ~330 altın. `MatchupFileTests`: `jg` okunur, bilinmeyen koridor (`bot`) reddedilir. Engine 268, Domain 165, Api 114, Gateway 52.
 
 **Denge:** DENGE.md "Ormancı eşleşmesi".
+
+### 8.81 Uygulama: koridoru kazanan kuleye basar + orman counter'ı 0,3 / 0,6 + Erken baskı (DENGE.md)
+
+**Kavram:** koridoru kazanan zaten minyon çalıyordu (Δ → farm, `SplitCs`) ve anlatıcı bütçesinden kill / plaka alıyordu; 14. dk'dan sonra kule ise sadece kişi sayısına bakıyordu: eşit sayıda önde olanın kuleye şansı yoktu. Eksik halka eklendi: altında önde olan kuleye de basar → kule altını → kuşatma şartı (bir koridorda iki kule) daha erken. Kullanıcı: "bu sadece erken comp için değil, oyun için böyle".
+
+**Motor:**
+- `MatchRun.LaneLeadTowerChance(ours, theirs, tier, goldLeadPerPlayer)`: savunan karşıdayken (eşit ya da üstün sayı) koridordakilerin kişi başı altın farkı 500+ → +%10, 1.500+ → +%20, `TierFactor` ile azalır; boş koridorda, azınlıkta ek yok. `TryLaneTower` bunu `TowerChance`'a ekler. Eşitlikte düşen kulenin metni "baskıyla".
+- Örnek: 16. dk Renekton 1'e 1 Kayle'dan 1.600 önde → dış kule %20 (önce %0).
+- İlk değerler (1.000 / 2.000 → %5 / %10) maç başı 0,07 kule getiriyordu (teşhis: bakışların %60'ında koridorda taraf yok); seçilen değerlerle 0,3.
+- `LaneRules`: `JungleCounterBonus` 0,2 → 0,3, `JungleHardCounterBonus` 0,4 → 0,6 (koridorun 3/4'ü).
+- `Tactics` Erken baskı: `LaneGain` 0,15 → 0,25, `LaneGainUntil` 14 → 15.
+
+**Testler:** `TowerTests.Koridor_farki_kule_ihtimaline_eklenir` (9 durum); `LaneRulesTests` orman değerleri; parmak izi yenilendi. Engine 277, Domain 165, Api 114, Gateway 52.
+
+**Denge:** DENGE.md "Koridoru kazanan kuleye basar". Erken comp %46,6 → %47,5, 35'ten önce %28,9 → %30,3 ✓, ezilen scale comp %37,3 → %35,1, K1 orman %50,9 → %51,3, Erken baskı %49,5 → %51,0. Açık: Split planı %55 baskın (bu değişiklikten değil).

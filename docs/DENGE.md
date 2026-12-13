@@ -627,3 +627,27 @@ K1 orman: orman akışına counter +0,2 / sert +0,4 dk başı (koridorun yarıs�
 - **Ormanda kademeye göre** (geçici araç, 400 draft × 25 seed × 2): sert counter 14. dk +340-500 altın, ormancı önde %62-68; counter +144-182 altın, önde %56-57 (koridorda sert counter +800-1.200, önde %78-87). Maç oranı satırları sert kademede örnek az (75-175 çift), gürültülü. Orman farkının draft payı %9,7 (koridorlar %12-27).
 - **60.000 draft:** K1 orman maçların %19,5'inde, ortalama 194 altın; lehine olan %50,9 ±0,6 kazanıyor (koridor K1 %52,7). Genel tablo aynı: Mavi %50,6, süre 29,9, kural farkı 4 / 6 → %59,4 / %64,4, Engage %54,3, erken comp %46,6 / 35'ten önce %28,9, scale comp kurtarıyor %37,3, 15. dk 3.000-4.999 önde %68,4. Bant dışı sadece gürültü sınırındakiler (Seraphine / Lissandra %55,8, Orianna, Zilean, Hwei, Galio, Zac %55,0-55,3) + Pyke, Draven; Graves banda girdi.
 - Okuma: orman counter'ı altına dönüyor ama maça zayıf yansıyor (ormancının altını maçı koridordan az belirliyor, akış yarı ağırlıkta). Güçlendirmek gerekirse düğmeler: `JungleCounterBonus` (koridorla eşit 0,4 / 0,8), gank tarafına kademe; ayrı tur.
+
+## Koridoru kazanan kuleye basar + orman 0,3 / 0,6 + Erken baskı (2026-12-13, §8.81)
+
+Kullanıcı kararları: orman counter'ı biraz güçlensin ama koridordan düşük kalsın; koridoru kazanan kuleye de bassın ("baskılı olup rakibini ezerse kill, kule, minyon: bu sadece erken comp için değil, oyun için böyle"); Erken baskı planının uyumu biraz artsın. Değerler Claude kararı.
+
+- **Teşhis** (5.000 draft, geçici sayaçlar): 14. dk'dan sonra anlatıcı koridorlara maç başı ~95 kez bakıyor; bakışların %60'ında tarafın o koridorda kimsesi yok (düzen, grup, objektif, recall), %14'ünde karşılıklı eşit sayı. Eşitlikte kule hiç yoktu: koridoru ezen CS çalıyor ve kill alıyor (Δ → farm, anlatıcı bütçesi), kuleye dokunamıyordu.
+- Kural: savunan karşıdayken (eşit ya da üstün sayı) kişi başı altın farkı eşiği geçen tarafın kule ihtimaline ek, kule katmanıyla azalır (iç ×0,5, inhibitör ×0,35).
+
+60.000 draft (seed 1):
+
+| | Önce (§8.80) | A: 1.000 / 2.000 → %5 / %10 | **B (seçildi): 500 / 1.500 → %10 / %20** |
+|---|---|---|---|
+| Kuralın kulesi, maç başı | — | 0,07 | 0,30 |
+| Maç başı kule | 7,6 | 7,6 | 7,8 |
+| Erken comp kazanıyor / 35'ten önce | %46,6 / %28,9 | %46,7 / %29,7 | **%47,5 / %30,3 ✓** |
+| Ezilen scale comp kurtarıyor (%25-35) | %37,3 | %36,9 | **%35,1** |
+| 15. dk 3.000-4.999 / 5.000+ önde | %68,4 / %79,0 | %68,8 / %79,1 | %69,3 / %80,1 |
+| K1 koridor / K1 orman (lehine olan) | %52,7 / %50,9 | %52,6 / %51,2 | %52,8 / %51,3 |
+| Mavi / süre / kill | %50,6 / 29,9 / 24,4 | %50,6 / 29,8 / 24,3 | %50,8 / 29,6 / 24,1 |
+| Kural farkı 4 / 6, Engage | %59,4 / %64,4, %54,3 | aynı | %59,3 / %64,0, %54,4 |
+
+- Orman 0,2 / 0,4 → 0,3 / 0,6 (A ve B'de): ortalama etki 194 → 291 altın, lehine olan %50,9 → %51,3; koridorun (%52,8) altında, istendiği gibi.
+- **Erken baskı** (`--plans`, 60.000 draft): koridor kazancı 0,15 → 0,25, 14 → 15. dk. Bütün planlara karşı %49,5 → %51,0; Dengeli'ye karşı uyan / nötr / uymayan %51,1 / %51,0 / %47,0 → %52,3 / %52,7 / %48,3 (örnekler ~1.300 maç, ±2,7: uyan ile nötr arası gürültü). Diğer planlar aynı.
+- **Açık (ayrı iş): Split %54,6-55,2 baskın** (hedef %47-53; matriste Ejder & late'e karşı %60, uymayan Split %57,9). Kule kuralı sebep değil: kural kapalıyken (ek ihtimaller 0) Split %55,2. Son plan ölçümü (§8.65, %50,9) ile bugün arasındaki turlardan biri (konumlu simülasyon, counter, ×1,5) yükseltti; teşhis sonra.

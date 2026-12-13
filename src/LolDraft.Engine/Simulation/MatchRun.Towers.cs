@@ -5,7 +5,8 @@ namespace LolDraft.Engine.Simulation;
 /// <summary>
 /// Kule baskısı (DESIGN.md §4.11 C): anlatıcı dakikasında koridordaki kişi sayıları (harita düzenine göre, müsait
 /// olanlar: ölü ya da nehir çatışması, objektif, kuşatma, gank'taki yok) kule ihtimaline döner. Boş koridor ya da sayı
-/// üstünlüğü kule getirebilir; eşitlikte sadece K6 poke itişi (TryPokePush). Ayrıca savaş sonrası itiş ve split kulesi.
+/// üstünlüğü kule getirebilir; eşitlikte koridorda altınca önde olan (LaneLeadTowerChance) ya da K6 poke itişi
+/// (TryPokePush). Ayrıca savaş sonrası itiş ve split kulesi.
 /// </summary>
 internal sealed partial class MatchRun
 {
@@ -71,6 +72,32 @@ internal sealed partial class MatchRun
             : Math.Min(OutnumberChancePerPlayer * (ours - theirs), OutnumberMaxChance);
         return chance * TierFactor[tier];
     }
+
+    // Koridoru kazanan kuleye de basar (§8.81, kullanıcı kararı): karşıda rakip varken (sayıca eşit ya da üstün) önde olanın
+    // kişi başı altın farkı (koridordakilerin ortalaması) 500+ ise +%10, 1.500+ ise +%20; kule katmanıyla azalır. Eskiden
+    // eşitlikte kule hiç yoktu: koridoru ezen CS ve kill alıyor, kuleye dokunamıyordu (erken comp kuşatma şartını
+    // sağlayamıyordu, DENGE.md). Boş koridorda ek yok (ihtimal zaten yüksek). 14. dk'dan sonra koridorlar çoğu zaman
+    // boş ya da dağınık (bakışların %60'ında taraf yok): 1.000 / 2.000 → %5 / %10 maç başı 0,07 kule getiriyordu, bu
+    // değerler 0,3. Örnek: 16. dk Renekton 1'e 1 Kayle'dan 1.600 önde → dış kule %20 (önce %0); 2'ye 1'de 600 önde →
+    // %15 + %10 = %25.
+    private const double LaneLeadSmall = 500;
+    private const double LaneLeadLarge = 1500;
+    private const double LaneLeadSmallChance = 0.10;
+    private const double LaneLeadLargeChance = 0.20;
+
+    internal static double LaneLeadTowerChance(int ours, int theirs, int tier, double goldLeadPerPlayer)
+    {
+        if (theirs == 0 || ours < theirs || goldLeadPerPlayer < LaneLeadSmall)
+            return 0;
+        var chance = goldLeadPerPlayer >= LaneLeadLarge ? LaneLeadLargeChance : LaneLeadSmallChance;
+        return chance * TierFactor[tier];
+    }
+
+    // Koridordaki iki grubun kişi başı altın farkı (bizim ortalama − onların ortalaması); biri boşsa 0.
+    private double LaneGoldLeadPerPlayer(IReadOnlyList<ChampionProfile> ours, IReadOnlyList<ChampionProfile> theirs, double t) =>
+        ours.Count == 0 || theirs.Count == 0
+            ? 0
+            : ours.Average(c => _gold.GoldAt(c, t)) - theirs.Average(c => _gold.GoldAt(c, t));
 
     // Kuleyi yıkar: sıradaki kule (dış → iç → inhibitör).
     // scored: koridor fırsatı kendi puanını getirir (koridor kategorisine +4, inhibitör +6). Savaş sonrası kule ise
@@ -151,11 +178,14 @@ internal sealed partial class MatchRun
             if (tier >= TowersPerLane)
                 continue;
 
-            var theirs = PresentIn(side.Opponent(), lane, t).Count;
-            var chance = TowerChance(PresentIn(side, lane, t).Count, theirs, tier);
+            var ours = PresentIn(side, lane, t);
+            var rivals = PresentIn(side.Opponent(), lane, t);
+            var theirs = rivals.Count;
+            var leadChance = LaneLeadTowerChance(ours.Count, theirs, tier, LaneGoldLeadPerPlayer(ours, rivals, t));
+            var chance = TowerChance(ours.Count, theirs, tier) + leadChance;
             if (chance > 0 && TowerRng.NextDouble() < chance)
             {
-                var how = theirs == 0 ? "" : " sayı üstünlüğüyle";
+                var how = theirs == 0 ? "" : ours.Count > theirs ? " sayı üstünlüğüyle" : " baskıyla";
                 TakeTowerOnFoot(side, lane, t, $"{side.DisplayName()}, {LaneName(lane)} koridorda{how}", scored: true);
                 return true;
             }

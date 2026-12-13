@@ -29,11 +29,11 @@ internal static class LaneRules
     private const double CounterBonus = 0.4;
     private const double HardCounterBonus = 0.8;
 
-    // K1 orman (2026-12-13, §8.80): ormancı eşleşmesi orman akışına (_jungleDelta) aynı lane fazında, koridorun yarısı:
-    // orman akışı zaten koridorun yarı ağırlığında (güç 0,05 / 0,1). Counter +0,2/dk · sert counter +0,4/dk.
-    // İstiladaki payı MatchRun.Invade.cs'te (kim girer, çatışma).
-    private const double JungleCounterBonus = 0.2;
-    private const double JungleHardCounterBonus = 0.4;
+    // K1 orman (2026-12-13, §8.80-8.81): ormancı eşleşmesi orman akışına (_jungleDelta) aynı lane fazında, koridorun
+    // 3/4'ü. 0,2 / 0,4 (yarısı) maça zayıf yansıyordu (lehine olan %50,9, koridor %52,7); kullanıcı kararı: koridordan
+    // düşük kalsın. Counter +0,3/dk · sert counter +0,6/dk. İstiladaki payı MatchRun.Invade.cs'te (kim girer, çatışma).
+    private const double JungleCounterBonus = 0.3;
+    private const double JungleHardCounterBonus = 0.6;
 
     // K2 Tank tamponu (üst, orta): koridorda tank (ana sınıf) varsa Δ × 0,7; iki tarafta da olsa bir kez.
     private const double TankDamping = 0.7;

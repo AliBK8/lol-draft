@@ -96,6 +96,21 @@ public sealed class TowerTests
     public void Kule_ihtimali_kisi_sayisina_ve_kuleye_gore(int ours, int theirs, int tier, double expected) =>
         Assert.Equal(expected, MatchRun.TowerChance(ours, theirs, tier), 9);
 
+    // Koridoru kazanan kuleye basar (§8.81): rakip karşıdayken (eşit ya da üstün sayı) kişi başı 500+ önde %10, 1.500+
+    // %20, kule katmanıyla azalır; boş koridorda, azınlıkta ya da 500'ün altında ek yok.
+    [Theory]
+    [InlineData(1, 1, 0, 2500, 0.20)]
+    [InlineData(1, 1, 0, 1500, 0.20)]
+    [InlineData(1, 1, 0, 800, 0.10)]
+    [InlineData(1, 1, 0, 499, 0)]
+    [InlineData(2, 2, 1, 1500, 0.10)]
+    [InlineData(2, 1, 0, 600, 0.10)]
+    [InlineData(1, 2, 0, 3000, 0)]
+    [InlineData(1, 0, 0, 3000, 0)]
+    [InlineData(1, 1, 2, 2000, 0.07)]
+    public void Koridor_farki_kule_ihtimaline_eklenir(int ours, int theirs, int tier, double lead, double expected) =>
+        Assert.Equal(expected, MatchRun.LaneLeadTowerChance(ours, theirs, tier, lead), 9);
+
     // K6 poke itişi: fırsat kuralının tek istisnası (rakip koridordayken de düşer). Test takımlarında poke'u fazla
     // olan Kırmızı (scale 4, erken 2): poke'la kuleyi sadece o alır, 14. dakikadan önce değil.
     [Fact]

@@ -51,7 +51,7 @@ internal sealed partial class MatchRun
                            + rules.Sum(e => e.Signed)
                            + LaneRng.NextNormal() * LaneNoiseSigma * Volatility(minute, [.. blue, .. red]);
             // Oyun planı (planın tarafının gözünden, uyumla ölçekli; Tactics.cs): Ejder & late 20. dk'ya kadar her koridorda
-            // −0,225; Erken baskı 14. dk'ya kadar her koridorda +0,15; Bot baskısı 14. dk'ya kadar bot +0,25, top −0,25.
+            // −0,225; Erken baskı 15. dk'ya kadar her koridorda +0,25; Bot baskısı 14. dk'ya kadar bot +0,25, top −0,25.
             // Sıfırsa eklenmez.
             var planShift = Tactics(TeamSide.Blue).LaneShift(lane, minute) - Tactics(TeamSide.Red).LaneShift(lane, minute);
             if (planShift != 0)

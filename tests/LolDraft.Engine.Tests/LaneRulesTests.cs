@@ -126,10 +126,10 @@ public sealed class LaneRulesTests
         static ChampionProfile Top(string id) => Champ(id, Melee, Fighter, null, new ChampionTags(frontline: 2), power: 6);
     }
 
-    // K1 orman (§8.80): ormancı eşleşmesi orman akışına, koridorun yarısı ağırlıkta, aynı lane fazında.
+    // K1 orman (§8.80-8.81): ormancı eşleşmesi orman akışına, koridorun 3/4'ü ağırlıkta, aynı lane fazında.
     [Theory]
-    [InlineData(2, 5, 0.4, "Sert orman counter'ı: jb > jr")]
-    [InlineData(1, 13, 0.2, "Orman counter'ı: jb > jr")]
+    [InlineData(2, 5, 0.6, "Sert orman counter'ı: jb > jr")]
+    [InlineData(1, 13, 0.3, "Orman counter'ı: jb > jr")]
     [InlineData(2, 14, 0.0, null)]     // lane fazı bitti
     public void Orman_counteri_lane_fazinda_yarim_agirlikta(int tier, int minute, double expected, string? text)
     {

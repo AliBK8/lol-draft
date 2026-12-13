@@ -129,10 +129,12 @@ internal sealed record PlanKnobs
             DragonFightBonus = 4.5, LatePowerGain = 0.06, LatePowerFrom = 25,
             HeraldFightPenalty = 4.5, LanePenalty = 0.225, LanePenaltyUntil = 20,
         },
-        // Erken baskı: 14. dk'ya kadar koridorlarda önde, 2 ek gank penceresi, erken çatışmada önde; 20. dk'dan sonra söner.
+        // Erken baskı: 15. dk'ya kadar koridorlarda önde, 2 ek gank penceresi, erken çatışmada önde; 20. dk'dan sonra söner.
+        // Koridor kazancı 0,15 → 0,25, 14 → 15. dk (§8.81, kullanıcı: uyan Erken baskı %51,1, nötrle aynıydı): uyan
+        // takım +0,31; kazanç kulelerin açıldığı ilk dakikaya uzanır, koridor farkı kuleye döner (MatchRun.Towers.cs).
         GamePlan.EarlyPressure => new()
         {
-            LaneGain = 0.15, LaneGainUntil = 14,
+            LaneGain = 0.25, LaneGainUntil = 15,
             ExtraGankChance = 1, EarlySkirmishBonus = 3, EarlySkirmishUntil = 15,
             LatePowerLoss = 0.06, LatePowerLossFrom = 20,
         },
