@@ -673,3 +673,19 @@ Kullanıcı: ejderler ve ruh güçlensin, gerçek oyundaki gibi yığılsın. He
 
 - **Planlar** (`--plans`, 10.000 draft): Split %55,1 → **%52,2 ✓** (bandın içinde). Split'in varsayılan ejder kararı takas: ejder değerlenince takas pahalılaştı. Matriste Split vs Ejder & late %62,0 → %57,8 (hâlâ yüksek), Dengeli'ye karşı uymayan Split %64,6 → %60,4 (uyum ters: örnek 144 maç, ±4). Diğerleri: Dengeli %48,4 · Ejder & late %49,4 → %50,5 · Erken baskı %51,4 → %52,2 · Bot baskısı %48,7 → %49,5 · Hızlı bitir %49,2 → %49,3 · İstila %47,9 → %48,0.
 - Okuma: §8.81'deki "Split baskın" sorununun büyük kısmı ejder takasının fazla değerli olmasıymış; ejderin değeri arttı, Split'in sabit takası artık bedelli. Kalan: Split vs Ejder & late ve uymayan Split (ayrı tur).
+
+## Split teşhisi (2026-12-14)
+
+§8.82'den sonra kalan: Split vs Ejder & late %57,8, Dengeli'ye karşı uymayan Split %60,4. Split planının parçaları tek tek kapatıldı (`--plans`, 10.000 draft, seed 1, geçici kopyalar):
+
+| Deney | Split genel | Split vs Ejder & late | Uymayan Split (144 maç, ±8) |
+|---|---|---|---|
+| Şimdiki hâl | %52,2 | %57,8 | %60,4 |
+| Ejder varsayılanı savaş (takas değil) | %50,4 | **%50,1** | %58,3 |
+| Düzen eğilimi yok (`SplitLayoutTilt` 0) | %51,7 | %57,0 | %58,3 |
+| Split düğmeleri kapalı (`SplitAnyTag`, `AnswerChanceCut`, `DuelBonus`) | %52,3 | %58,0 | %60,4 |
+
+- Ejder & late'e karşı üstünlüğün tamamı sabit ejder takasından: Ejder & late'in gücü ejder savaşında (+4,5); Split savaşmayınca boşa gider, Split o sırada yan koridorda kule alır.
+- Split'in kendi düğmeleri ölçülebilir bir şey yapmıyor (kapalıyken aynı).
+- Uymayan Split satırı 10.000 draft'ta gürültü içinde (144 maç).
+- **Karar (kullanıcı): kabul.** Split bantta (%52,2, baskın değil); Ejder & late'e karşı %58 plan eşleşmesi, "üstün eşleşme %55-60" bandında: ejderi bırakıp haritayı alan, ejdere oynayanı yener. Açık (isteğe bağlı): Split düğmelerinin etkisizliği, plan uyumunun zayıflığıyla birlikte.
